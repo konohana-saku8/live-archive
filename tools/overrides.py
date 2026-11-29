@@ -11,6 +11,10 @@
 
 存的是改完的 jp/zh 和当初的原文（orig），导出时只要这一行存在就直接替换，
 不再跑 asr_fixes——覆盖写的就是最终文本，避免两条规则互相打架。
+
+带 `"drop": true` 的条目表示删掉这一行（如测试 ASR 的录音）。逐字稿侧真删，
+字幕侧把译文置空让 _blocks 跳过——字幕行数不能少，否则 timing 的 zip 对齐会错位，
+而且时间轴 0 点要留在原片开头，字幕才和视频对得上。
 """
 import json
 import os
@@ -42,24 +46,37 @@ def keys(times):
 
 
 def apply_lines(recs, ov):
-    """site/data/sessions/*.json 的 records：[[t, jp, zh, kind], ...] 就地改文本。"""
+    """site/data/sessions/*.json 的 records：[[t, jp, zh, kind], ...]
+
+    就地改文本；带 drop 的行从结果里去掉（返回新列表，调用方要用返回值）。
+    """
     if not ov:
         return recs
+    out = []
     for k, rec in zip(keys([r[0] for r in recs]), recs):
         o = ov.get(k)
+        if o and o.get('drop'):
+            continue
         if o:
             rec[1] = o.get('jp', rec[1])
             rec[2] = o.get('zh', rec[2])
-    return recs
+        out.append(rec)
+    return out
 
 
 def apply_db(records, ov, fmt):
-    """export_subs 的 records：[(ts, jp, zh), ...]，fmt 把 ts 转成 HH:MM:SS。"""
+    """export_subs 的 records：[(ts, jp, zh), ...]，fmt 把 ts 转成 HH:MM:SS。
+
+    drop 的行保留占位、译文置空：行数不变才能和 timing 对齐；_blocks 见空译文跳过。
+    """
     if not ov:
         return records
     times = [fmt(r[0]) for r in records]
     out = []
     for k, (ts, jp, zh) in zip(keys(times), records):
         o = ov.get(k)
-        out.append((ts, o.get('jp', jp), o.get('zh', zh)) if o else (ts, jp, zh))
+        if o and o.get('drop'):
+            out.append((ts, jp, ''))
+        else:
+            out.append((ts, o.get('jp', jp), o.get('zh', zh)) if o else (ts, jp, zh))
     return out

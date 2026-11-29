@@ -54,7 +54,8 @@ def main():
         # 单行覆盖最后套：它写的就是最终文本，不再和 FIXES 叠
         ov = all_ov.get(name[:-5])
         if ov:
-            overrides.apply_lines(recs, ov)
+            recs = overrides.apply_lines(recs, ov)
+            payload['count'] = len(recs)
         payload['records'] = recs
         path = os.path.join(out_dir, name)
         old = None
