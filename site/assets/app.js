@@ -625,7 +625,7 @@
         '</div>' +
         '<div class="hero-copy">' +
           '<div class="kicker">LIVE TRANSCRIPT ARCHIVE</div>' +
-          '<h1><span class="accent">' + esc(D.meta.streamer) + '</span><span class="thin">的</span>深夜<span class="thin">。</span></h1>' +
+          '<h1><span class="accent">' + esc(D.meta.shortName || D.meta.streamer) + '</span><span class="thin">的</span>深夜<span class="thin">。</span></h1>' +
           '<p class="lead">' + D.meta.sessionCount + ' 场直播的逐字稿，从 <b>' + D.meta.firstDate + '</b> 到 <b>' + D.meta.lastDate +
           '</b>，共 ' + num(D.meta.total) + ' 条。内容包括夜间杂谈、SC 回应、问答与科普段落；' +
           '全部中日对照，可按场次浏览，也可全文检索。</p>' +

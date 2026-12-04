@@ -603,6 +603,7 @@ def main():
     data = {
         'meta': {
             'streamer': profile['streamer'],
+            'shortName': profile.get('shortName', profile['streamer']),
             'title': profile['title'],
             'total': len(recs_out),
             'records': len(recs_out),
