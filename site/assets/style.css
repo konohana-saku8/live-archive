@@ -115,7 +115,28 @@ body.is-home .amb-veil{
   82%{opacity:var(--o)}
   100%{transform:translate3d(var(--w),-108vh,0) scale(1.15);opacity:0}
 }
-@media(max-width:720px){.amb-scene{opacity:.3}.amb-embers{display:none}}
+/* 手机竖屏背景：四张竖构图交叉淡入淡出，周期 32s（每张亮 8s）。
+   位于遮罩之下，首页标题仍由原遮罩托底；桌面端整层不显示。 */
+.amb-mobile{display:none}
+@keyframes ambMobileCycle{
+  0%{opacity:0}
+  3%{opacity:1}
+  22%{opacity:1}
+  25%,100%{opacity:0}
+}
+@media(max-width:720px){
+  .amb-scene,.amb-far{display:none}
+  .amb-embers{display:none}
+  .amb-mobile{display:block;position:absolute;inset:-4%}
+  .amb-mobile i{
+    position:absolute;inset:0;opacity:0;
+    background:var(--u) center 38%/cover no-repeat;
+    filter:brightness(.62) saturate(.92);
+    animation:ambMobileCycle 32s linear infinite;
+    animation-delay:var(--d);
+    will-change:opacity;
+  }
+}
 
 .glow{
   position:fixed;inset:0;pointer-events:none;z-index:0;
