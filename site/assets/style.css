@@ -124,7 +124,7 @@ body.is-home .amb-veil{
   .amb-mobile{display:block;position:absolute;inset:-4%}
   .amb-mobile i{
     position:absolute;inset:0;
-    background:var(--u,url("/brand/mobile-sunset.webp")) center 38%/cover no-repeat;
+    background:var(--u,url("../brand/mobile-sunset.webp")) center 38%/cover no-repeat;
     filter:brightness(.62) saturate(.92);
   }
 }

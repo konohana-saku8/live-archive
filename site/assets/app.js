@@ -1177,6 +1177,27 @@
     return out.length ? out : [''];
   }
 
+  /* 卡片底图跟着「当下屏幕上真正显示的那张背景」走：
+     手机竖屏那张是把竖构图按 cover 铺满整屏，卡片也用它铺满整张；
+     其余宽度用固定那张首页暮色神社，横图只做顶部氛围带。
+     取 computed backgroundImage 而不是 --scene / --u：浏览器已经把相对地址
+     解析成绝对 URL，站点挂在 /live-archive/ 这种子路径下也不会拼错。 */
+  function bgUrlOf(el) {
+    if (!el) return '';
+    var v = getComputedStyle(el).backgroundImage || '';
+    var mm = /url\(\s*["']?([^"')]+)["']?\s*\)/.exec(v);
+    return mm ? mm[1] : '';
+  }
+
+  function pageBackdrop() {
+    var mob = document.querySelector('.amb-mobile');
+    if (mob && getComputedStyle(mob).display !== 'none') {
+      var u = bgUrlOf(mob.querySelector('i'));
+      if (u) return u;
+    }
+    return 'brand/home-autumn.webp';
+  }
+
   function makeQuoteCard(q, btn) {
     var W = 720, PAD = 64, TW = W - PAD * 2;
     var JP_FONT = '600 35px "Yu Gothic", "Noto Sans JP", "Microsoft YaHei", sans-serif';
@@ -1277,7 +1298,36 @@
     fill();
     var img = new Image();
     img.onload = function () {
-      // 底图是 16:9 横图，卡片是竖版：按宽度等比缩放、顶部对齐。
+      // 手机端那张是竖构图，比例和卡片一致：按 cover 铺满整张卡，不留横图的顶带。
+      if (img.height > img.width) {
+        var s = Math.max(W / img.width, H / img.height);
+        var dw = Math.round(img.width * s), dh = Math.round(img.height * s);
+        // 和页面上 .amb-mobile i 那层 brightness(.62) saturate(.92) 对齐，
+        // 免得卡片里那张图比屏幕上看到的亮一大截。老 Safari 不认 ctx.filter，
+        // 下面的暗层要能单独撑住可读性。
+        x.globalAlpha = 0.66;
+        if ('filter' in x) x.filter = 'brightness(.58) saturate(.9)';
+        x.drawImage(img, Math.round((W - dw) / 2), Math.round((H - dh) / 2), dw, dh);
+        if ('filter' in x) x.filter = 'none';
+        x.globalAlpha = 1;
+        // 铺满整张卡后，光靠透明度过不干净，整体压一层，顶部再重一档
+        x.fillStyle = 'rgba(10,7,6,.46)';
+        x.fillRect(0, 0, W, H);
+        var headTop = x.createLinearGradient(0, 0, 0, 400);
+        headTop.addColorStop(0, 'rgba(10,7,6,.6)');
+        headTop.addColorStop(1, 'rgba(10,7,6,0)');
+        x.fillStyle = headTop;
+        x.fillRect(0, 0, W, 400);
+        // 底部也收一点，版权那行不至于贴在图最亮的地方
+        var footBot = x.createLinearGradient(0, H - 300, 0, H);
+        footBot.addColorStop(0, 'rgba(10,7,6,0)');
+        footBot.addColorStop(1, 'rgba(10,7,6,.72)');
+        x.fillStyle = footBot;
+        x.fillRect(0, H - 300, W, 300);
+        content(); save();
+        return;
+      }
+      // 其余宽度是 16:9 横图，卡片是竖版：按宽度等比缩放、顶部对齐。
       // 直接用 drawImage(img, 0, 0, W, H) 铺满会把横图横向挤扁。
       var ih = Math.round(W * img.height / img.width);
       // 短摘录的卡片只有 760 高，整张横图铺上去会占掉一半版心、抢正文，
@@ -1320,7 +1370,7 @@
       content(); save();
     };
     img.onerror = function () { content(); save(); };
-    img.src = 'brand/home-autumn.webp';
+    img.src = pageBackdrop();
   }
 
   // 触底自动加载：不用按钮，滚动到接近底部就再铺一批。
