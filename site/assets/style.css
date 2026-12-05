@@ -180,16 +180,9 @@ body.is-home .amb-veil{
 .brand-text em{font-style:normal;font-size:9px;letter-spacing:.34em;color:rgba(255,172,120,.66);margin-top:3px}
 .nav{display:flex;gap:4px;margin-left:auto}
 .nav a{
-  display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;flex:0 0 auto;
   padding:7px 14px;border-radius:999px;font-size:13px;color:var(--dim);
   transition:.2s;letter-spacing:.04em;white-space:nowrap;
 }
-/* 栏目图标：统一 20 格线稿、1.55 描边，靠 currentColor 跟随文字；
-   未选中压一点透明度，悬停 / 选中时回到实色，避免六枚图标抢字。 */
-.nav .ni{width:16px;height:16px;flex:0 0 auto;opacity:.8;transition:opacity .2s}
-.nav a:hover .ni{opacity:1;stroke-width:1.7}
-/* 选中项压在橙底上，细描边会被抗锯齿吃淡，加一点线宽才和文字同色 */
-.nav a.on .ni{opacity:1;stroke-width:1.9}
 .nav a:hover{color:var(--ink);background:rgba(255,255,255,.05)}
 .nav a.on{color:#1a0d07;background:linear-gradient(140deg,var(--fire-soft),var(--fire));font-weight:600}
 
@@ -206,16 +199,6 @@ body.is-home .amb-veil{
   font:10px/1 var(--mono);color:var(--dim-2);border:1px solid var(--line);
   border-radius:5px;padding:3px 5px;
 }
-/* 821–1000px 这段桌面布局最挤：六个栏目各带图标后会顶到搜索框，
-   胶囊被 flex 压扁、文字挤出边界。这里把脉宽收一档，仍是一行不换行。 */
-@media(min-width:821px) and (max-width:1000px){
-  .nav{gap:2px}
-  .nav a{padding:6px 9px;font-size:12.5px;gap:5px}
-  .nav .ni{width:14px;height:14px}
-  .nav-search{padding:6px 8px 6px 10px;gap:5px}
-  .nav-search kbd{display:none}
-}
-
 /* 窄屏导航：横向栏目条收进右侧抽屉，标题栏只留品牌 / 搜索 / 三杠按钮。
    原来 8 个栏目挤成一整行 11px 小字、还要占掉第二行标题栏，手机上既难点开
    也压住正文；改成竖向列表后每项都是一整条可点区域。 */
@@ -268,9 +251,8 @@ body.is-home .amb-veil{
   }
   .nav a{
     padding:14px 16px;border-radius:12px;font-size:15px;letter-spacing:.02em;
-    color:var(--ink-2);gap:12px;
+    color:var(--ink-2);
   }
-  .nav .ni{width:18px;height:18px;opacity:.9}
   .nav a:hover,.nav a:focus-visible{background:rgba(255,255,255,.05);color:var(--ink)}
   .nav a.on{
     color:#1a0d07;font-weight:600;
