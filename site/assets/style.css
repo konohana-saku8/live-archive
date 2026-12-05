@@ -154,9 +154,18 @@ body.is-home .amb-veil{
   position:sticky;top:0;z-index:50;
   display:flex;align-items:center;justify-content:space-between;
   padding:14px 40px;
-  /* 不用 backdrop-filter：背景层每帧在动，毛玻璃会强制逐帧重采样整条 header */
-  background:rgba(10,8,7,.9);
-  border-bottom:1px solid var(--line);
+  /* 不用 backdrop-filter：背景层每帧在动，毛玻璃会强制逐帧重采样整条 header。
+     用深暖棕渐变 + 顶部一层极淡火光，避免纯黑死板；底色仍够实，滚动时不透字。 */
+  background:
+    radial-gradient(1000px 190px at 50% -75%,rgba(255,122,69,.15),transparent 70%),
+    linear-gradient(180deg,rgba(30,21,16,.97),rgba(13,9,7,.95));
+  border-bottom:1px solid rgba(255,150,100,.16);
+  box-shadow:0 14px 36px -30px rgba(0,0,0,.92);
+}
+/* 底边一条暖色渐隐细线，像火光扫过，替掉原来那条生硬的灰分隔 */
+.top::after{
+  content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,transparent 0%,rgba(255,140,90,.30) 22%,rgba(255,186,140,.5) 50%,rgba(255,140,90,.30) 78%,transparent 100%);
 }
 .brand{display:flex;align-items:center;gap:11px}
 .brand-mark{
@@ -168,7 +177,7 @@ body.is-home .amb-veil{
 }
 .brand-text{display:flex;flex-direction:column;line-height:1.15;white-space:nowrap;flex:0 0 auto}
 .brand-text strong{font-size:15px;letter-spacing:.16em;font-weight:600}
-.brand-text em{font-style:normal;font-size:9px;letter-spacing:.34em;color:var(--dim-2);margin-top:3px}
+.brand-text em{font-style:normal;font-size:9px;letter-spacing:.34em;color:rgba(255,172,120,.66);margin-top:3px}
 .nav{display:flex;gap:4px;margin-left:auto}
 .nav a{
   padding:7px 14px;border-radius:999px;font-size:13px;color:var(--dim);
@@ -180,7 +189,8 @@ body.is-home .amb-veil{
 /* ---------- 全站搜索 ---------- */
 .nav-search{
   display:flex;align-items:center;gap:7px;margin-left:10px;padding:6px 9px 6px 12px;
-  border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.025);
+  border:1px solid rgba(255,140,90,.16);border-radius:999px;
+  background:linear-gradient(150deg,rgba(255,122,69,.07),rgba(255,122,69,.02));
   font-size:12.5px;color:var(--dim);cursor:pointer;transition:.2s;
 }
 .nav-search:hover{color:var(--ink);border-color:rgba(255,122,69,.4);background:rgba(255,122,69,.06)}
