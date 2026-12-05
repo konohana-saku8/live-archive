@@ -320,7 +320,7 @@ main{position:relative;z-index:2;max-width:1240px;margin:0 auto;padding:0 40px 9
 }
 .hero p.lead b{color:var(--ink-2);font-weight:500}
 
-.stats{display:flex;flex-wrap:wrap;gap:0;margin:44px 0 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stats{display:flex;flex-wrap:wrap;gap:0;margin:44px 0 0;padding:6px 24px;border-radius:14px;border:1px solid var(--line)}
 .stat{flex:1 1 150px;padding:20px 26px 20px 0;border-right:1px solid var(--line)}
 /* 分隔线左侧留出呼吸位，避免数字与标签压在竖线上；首块仍与标题左边缘对齐 */
 .stat + .stat{padding-left:26px}
@@ -1462,12 +1462,17 @@ body.has-player{padding-bottom:82px}
   --glass-edge:rgba(255,255,255,.12);
   --glass-shine:inset 0 1px 0 rgba(255,255,255,.09),inset 0 0 0 1px rgba(255,255,255,.028);
 }
-.glass,.qcard,.latest,.dside,.dentry,.dcard,.hm,.cal-picker,.cs-card,.bgm,.sd,.about .box{
+.glass,.qcard,.latest,.dside,.dentry,.dcard,.hm,.cal-picker,.cs-card,.bgm,.sd,.stats,.about .box{
   -webkit-backdrop-filter:var(--glass-blur);
   backdrop-filter:var(--glass-blur);
   border-color:var(--glass-edge);
   background:linear-gradient(160deg,var(--glass-tint),rgba(24,17,14,.30));
   box-shadow:var(--glass-shine);
+}
+/* 首屏统计条单独压深一点：它背后是人物暗色衣服，太透会和背景融成一片 */
+.stats{
+  background:linear-gradient(160deg,rgba(20,14,12,.62),rgba(20,14,12,.42)) !important;
+  box-shadow:var(--glass-shine),0 10px 30px -18px rgba(0,0,0,.9);
 }
 /* 悬浮态保留原来的上浮与暖色描边，但别把玻璃底盖掉 */
 .qcard:hover{
@@ -1475,7 +1480,7 @@ body.has-player{padding-bottom:82px}
   box-shadow:var(--glass-shine),0 22px 46px -30px rgba(0,0,0,.9);
 }
 @media(max-width:720px){
-  .glass,.qcard,.latest,.dside,.dentry,.dcard,.hm,.cal-picker,.cs-card,.bgm,.sd,.about .box{
+  .glass,.qcard,.latest,.dside,.dentry,.dcard,.hm,.cal-picker,.cs-card,.bgm,.sd,.stats,.about .box{
     -webkit-backdrop-filter:none;backdrop-filter:none;
   }
 }
