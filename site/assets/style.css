@@ -19,7 +19,7 @@
   --scene:url("../brand/scene-girls.webp");
 }
 /* 首页换一张无人物、左侧留白的夜景，其他栏目沿用原来的插画 */
-body.is-home{--scene:url("../brand/home-night.webp")}
+body.is-home{--scene:url("../brand/home-autumn.webp")}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 body{
@@ -62,7 +62,7 @@ button{font-family:inherit;color:inherit;background:none;border:none;cursor:poin
 /* 远景：预渲染的模糊图（tools/prepare_art.py --far），运行时只做 GPU transform */
 .amb-far{
   display:none;position:absolute;inset:-10%;
-  background:url("../brand/home-night-far.webp") center 42%/cover no-repeat;
+  background:url("../brand/home-autumn-far.webp") center 42%/cover no-repeat;
   opacity:.36;
   transform:translate3d(0,0,0) scale(1.2);
   will-change:transform;
@@ -75,8 +75,8 @@ body.is-home .amb-far{display:block}
   transform:translate3d(0,0,0) scale(1.08);
   will-change:transform;
 }
-/* 新夜景本来就暗，首页别再按亮插画那套压；左侧仍压重一点托住白字 */
-body.is-home .amb-scene{opacity:.82;filter:brightness(1.12) saturate(.95)}
+/* 红叶暮景本身偏亮，首页不再重压；左侧仍压一点托住白字 */
+body.is-home .amb-scene{opacity:.88;filter:brightness(1.08) saturate(1)}
 /* 左侧压得比右侧重：文字主要在左半边与居中栏，不能让插画抢对比度 */
 .amb-veil{
   position:absolute;inset:0;
@@ -86,8 +86,8 @@ body.is-home .amb-scene{opacity:.82;filter:brightness(1.12) saturate(.95)}
 }
 body.is-home .amb-veil{
   background:
-    linear-gradient(90deg,rgba(10,8,7,.82) 0%,rgba(10,8,7,.50) 38%,rgba(10,8,7,.08) 74%,rgba(10,8,7,.28) 100%),
-    linear-gradient(180deg,rgba(10,8,7,.44) 0%,transparent 34%,transparent 62%,rgba(10,8,7,.72) 100%);
+    linear-gradient(90deg,rgba(10,8,7,.66) 0%,rgba(10,8,7,.38) 38%,rgba(10,8,7,.04) 74%,rgba(10,8,7,.18) 100%),
+    linear-gradient(180deg,rgba(10,8,7,.28) 0%,transparent 34%,transparent 62%,rgba(10,8,7,.58) 100%);
 }
 /* 固定渐变圆 + translate3d 跟随鼠标：改 gradient 的中心会逼浏览器每帧重绘整屏 */
 .amb-light{
