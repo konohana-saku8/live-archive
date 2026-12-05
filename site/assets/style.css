@@ -339,8 +339,8 @@ body:not(.is-home) .hero h1 .accent{
 .stat:last-child{border-right:none}
 .stat b{display:block;font-family:var(--jp);font-size:32px;font-weight:500;letter-spacing:.02em;line-height:1.2}
 .stat b .cv{font-variant-numeric:tabular-nums}
-.stat b i{font-style:normal;font-size:14px;color:var(--dim-2);margin-left:4px}
-.stat span{font-size:11px;letter-spacing:.18em;color:var(--dim-2)}
+.stat b i{font-style:normal;font-size:15px;color:var(--dim);margin-left:4px}
+.stat span{font-size:13px;letter-spacing:.12em;color:var(--ink-2)}
 .hero-cta{display:flex;gap:12px;margin-top:34px;flex-wrap:wrap}
 .btn{
   display:inline-flex;align-items:center;gap:9px;
