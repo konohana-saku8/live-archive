@@ -1456,3 +1456,59 @@ body.has-player{padding-bottom:82px}
   .hm-cell{transition:none}
   .kw,.qacts button{transition:none}
 }
+
+/* ---------- 液态玻璃卡片 ----------
+   卡片自带半透明底和模糊，首屏压在插画上也不会融成一片；往下滚是干净深底，
+   玻璃感靠内高光和亮边维持。参数是集中变量，想调强弱改这几行即可。
+   移动端关掉 backdrop-filter（逐帧重采样代价高），靠底色和高光保留层次。 */
+:root{
+  --glass-tint:rgba(255,255,255,.052);
+  --glass-blur:blur(16px) saturate(1.12);
+  --glass-edge:rgba(255,255,255,.11);
+  --glass-shine:inset 0 1px 0 rgba(255,255,255,.09),inset 0 0 0 1px rgba(255,255,255,.028);
+}
+.glass,.qcard,.latest,.dside,.dentry,.dcard,.hm,.cal-picker,.cs-card,.bgm,.sd,.about .box{
+  -webkit-backdrop-filter:var(--glass-blur);
+  backdrop-filter:var(--glass-blur);
+  border-color:var(--glass-edge);
+  background:linear-gradient(160deg,var(--glass-tint),rgba(255,255,255,.012));
+  box-shadow:var(--glass-shine);
+}
+/* 悬浮态保留原来的上浮与暖色描边，但别把玻璃底盖掉 */
+.qcard:hover{
+  border-color:rgba(255,122,69,.34);
+  box-shadow:var(--glass-shine),0 22px 46px -30px rgba(0,0,0,.9);
+}
+@media(max-width:720px){
+  .glass,.qcard,.latest,.dside,.dentry,.dcard,.hm,.cal-picker,.cs-card,.bgm,.sd,.about .box{
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+  }
+}
+
+/* ---------- 液态玻璃卡片 ----------
+   卡片自带半透明底和模糊，首屏压在插画上也不会融成一片；往下滚是干净深底，
+   玻璃感靠内高光和亮边维持。参数是集中变量，想调强弱改这几行即可。
+   移动端关掉 backdrop-filter（逐帧重采样代价高），靠底色和高光保留层次。 */
+:root{
+  --glass-tint:rgba(255,255,255,.052);
+  --glass-blur:blur(16px) saturate(1.12);
+  --glass-edge:rgba(255,255,255,.11);
+  --glass-shine:inset 0 1px 0 rgba(255,255,255,.09),inset 0 0 0 1px rgba(255,255,255,.028);
+}
+.glass,.qcard,.latest,.dside,.dentry,.dcard,.hm,.cal-picker,.cs-card,.bgm,.sd,.about .box{
+  -webkit-backdrop-filter:var(--glass-blur);
+  backdrop-filter:var(--glass-blur);
+  border-color:var(--glass-edge);
+  background:linear-gradient(160deg,var(--glass-tint),rgba(255,255,255,.012));
+  box-shadow:var(--glass-shine);
+}
+/* 悬浮态保留原来的上浮与暖色描边，但别把玻璃底盖掉 */
+.qcard:hover{
+  border-color:rgba(255,122,69,.34);
+  box-shadow:var(--glass-shine),0 22px 46px -30px rgba(0,0,0,.9);
+}
+@media(max-width:720px){
+  .glass,.qcard,.latest,.dside,.dentry,.dcard,.hm,.cal-picker,.cs-card,.bgm,.sd,.about .box{
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+  }
+}
