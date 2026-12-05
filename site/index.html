@@ -71,11 +71,16 @@
     <a href="#/about" data-nav="about">关于</a>
   </nav>
   <button class="nav-search" id="searchOpen" type="button" title="全站搜索 (Ctrl+K)" aria-label="打开全站搜索">
-    <span class="ns-ico" aria-hidden="true">&#8983;</span>
+    <svg class="ns-ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.6" cy="8.6" r="5.4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12.7 12.7 16.4 16.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
     <span class="ns-text">搜索</span>
     <kbd>Ctrl K</kbd>
   </button>
+  <!-- 窄屏才出现：把上面那条横向栏目收进右侧抽屉，三条杠点开、原地变 ✕ -->
+  <button class="nav-toggle" id="navToggle" type="button" aria-label="打开栏目" aria-expanded="false" aria-controls="nav">
+    <span></span><span></span><span></span>
+  </button>
 </header>
+<div class="nav-mask" id="navMask" hidden></div>
 
 <main id="app"></main>
 
@@ -163,7 +168,7 @@
 <div class="sd-mask" id="searchMask" hidden></div>
 <section class="sd" id="searchDlg" role="dialog" aria-modal="true" aria-label="全站搜索" hidden>
   <div class="sd-head">
-    <span class="sd-ico" aria-hidden="true">&#8983;</span>
+    <svg class="sd-ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.6" cy="8.6" r="5.4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12.7 12.7 16.4 16.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
     <input id="searchInput" type="text" placeholder="搜索逐字稿、摘录、日记、场次…" autocomplete="off" spellcheck="false" aria-label="搜索关键词">
     <button class="sd-esc" id="searchClose" type="button" aria-label="关闭搜索">Esc</button>
   </div>

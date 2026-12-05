@@ -194,26 +194,73 @@ body.is-home .amb-veil{
   font-size:12.5px;color:var(--dim);cursor:pointer;transition:.2s;
 }
 .nav-search:hover{color:var(--ink);border-color:rgba(255,122,69,.4);background:rgba(255,122,69,.06)}
-.nav-search .ns-ico{font-size:16px;line-height:1;color:var(--fire-soft)}
+.nav-search .ns-ico{width:15px;height:15px;flex:0 0 auto;color:var(--fire-soft)}
 .nav-search kbd{
   font:10px/1 var(--mono);color:var(--dim-2);border:1px solid var(--line);
   border-radius:5px;padding:3px 5px;
 }
-/* 窄屏标题栏改成两行：第一行品牌 + 搜索，第二行导航整条铺开，
-   8 个栏目全部可见，不再挤成需要横向滑动的暗带。 */
+/* 窄屏导航：横向栏目条收进右侧抽屉，标题栏只留品牌 / 搜索 / 三杠按钮。
+   原来 8 个栏目挤成一整行 11px 小字、还要占掉第二行标题栏，手机上既难点开
+   也压住正文；改成竖向列表后每项都是一整条可点区域。 */
+.nav-toggle{display:none}
+.nav-mask{position:fixed;inset:0;z-index:89;background:rgba(6,5,4,.68)}
+.nav-mask[hidden]{display:none}
 @media(max-width:820px){
-  .top{flex-wrap:wrap;padding:10px 14px 8px}
+  .top{padding:10px 14px}
   .nav-search kbd,.nav-search .ns-text{display:none}
-  .nav-search{margin-left:auto;padding:7px 9px;flex:0 0 auto}
-  .nav{
-    order:3;flex:0 0 100%;margin:8px 0 0;
-    justify-content:center;gap:1px;flex-wrap:wrap;overflow:visible;
+  .nav-search{margin-left:auto;padding:7px 9px;flex:0 0 auto;border-radius:10px}
+
+  .nav-toggle{
+    display:flex;flex-direction:column;justify-content:center;gap:4px;
+    width:36px;height:34px;margin-left:8px;padding:0 8px;flex:0 0 auto;
+    border:1px solid rgba(255,140,90,.18);border-radius:10px;
+    background:linear-gradient(150deg,rgba(255,122,69,.08),rgba(255,122,69,.02));
+    position:relative;z-index:4;cursor:pointer;   /* 抽屉拉开后仍露在最上面，原地变 ✕ */
   }
-  .nav a{flex:0 0 auto;padding:6px 5px;font-size:12px;letter-spacing:0}
-}
-/* 320px 级别的老机型再收一点左右内边距，保证 8 个栏目仍是一行 */
-@media(max-width:340px){
-  .nav a{padding:6px 3px}
+  .nav-toggle span{
+    display:block;height:2px;border-radius:2px;
+    background:linear-gradient(90deg,var(--fire-soft),var(--fire));
+    transition:transform .3s cubic-bezier(.22,.61,.36,1),opacity .18s;
+  }
+  body.nav-open .nav-toggle span:nth-child(1){transform:translateY(6px) rotate(45deg)}
+  body.nav-open .nav-toggle span:nth-child(2){opacity:0;transform:scaleX(.35)}
+  body.nav-open .nav-toggle span:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
+
+  .nav{
+    position:fixed;top:0;right:0;bottom:0;width:min(78vw,300px);z-index:3;
+    display:flex;flex-direction:column;gap:2px;
+    margin:0;padding:60px 12px 20px;
+    background:
+      linear-gradient(90deg,rgba(255,122,69,.10),rgba(255,122,69,0) 26%),
+      radial-gradient(420px 260px at 100% -8%,rgba(255,122,69,.16),transparent 70%),
+      linear-gradient(180deg,rgba(26,18,14,.99),rgba(12,8,6,.995));
+    border-left:1px solid rgba(255,160,110,.30);
+    box-shadow:-30px 0 80px -34px rgba(0,0,0,.95),inset 1px 0 0 rgba(255,190,150,.10);
+    overflow-y:auto;overscroll-behavior:contain;
+    transform:translateX(102%);visibility:hidden;
+    transition:transform .34s cubic-bezier(.22,.61,.36,1),visibility 0s linear .34s;
+  }
+  body.nav-open .nav{
+    transform:none;visibility:visible;
+    transition:transform .34s cubic-bezier(.22,.61,.36,1),visibility 0s;
+  }
+  /* 抽屉顶端这行小标题，正好和左上角的三杠（已变 ✕）同一水平 */
+  .nav::before{
+    content:"栏目";position:absolute;left:28px;top:21px;
+    font-size:11px;letter-spacing:.34em;color:rgba(255,172,120,.62);
+  }
+  .nav a{
+    padding:14px 16px;border-radius:12px;font-size:15px;letter-spacing:.02em;
+    color:var(--ink-2);
+  }
+  .nav a:hover,.nav a:focus-visible{background:rgba(255,255,255,.05);color:var(--ink)}
+  .nav a.on{
+    color:#1a0d07;font-weight:600;
+    background:linear-gradient(140deg,var(--fire-soft),var(--fire));
+    box-shadow:0 12px 26px -18px rgba(255,122,69,.9);
+  }
+  body.nav-open{overflow:hidden}
+  body.nav-open .top{z-index:95}   /* 抬到遮罩之上，抽屉与按钮才不被压暗 */
 }
 .sd-mask{position:fixed;inset:0;z-index:100;background:rgba(6,5,4,.7)}
 .sd-mask[hidden],.sd[hidden]{display:none}
@@ -227,7 +274,7 @@ body.search-open{overflow:hidden}
   overflow:hidden;
 }
 .sd-head{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
-.sd-ico{font-size:20px;line-height:1;color:var(--fire-soft)}
+.sd-ico{width:19px;height:19px;flex:0 0 auto;color:var(--fire-soft)}
 .sd-head input{
   flex:1;min-width:0;background:none;border:none;outline:none;
   color:var(--ink);font:15px/1.5 var(--sans);

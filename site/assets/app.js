@@ -2821,6 +2821,41 @@
   update();
 })();
 
+/* ---------- 窄屏导航抽屉 ----------
+   820px 以下，标题栏那条横向栏目收进右侧抽屉：三杠按钮开合，点链接 / 点遮罩 /
+   Esc / 换页都会关掉。宽屏下抽屉样式不生效，按钮也不显示，这套监听形同空转。
+   桌面端不动：`#nav` 仍是标题栏里那排胶囊，只是窄屏时才变成 fixed 面板。 */
+(function () {
+  'use strict';
+  var btn = document.getElementById('navToggle');
+  var nav = document.getElementById('nav');
+  var mask = document.getElementById('navMask');
+  if (!btn || !nav || !mask) return;
+  var mq = window.matchMedia('(max-width:820px)');
+
+  function set(open) {
+    var on = !!open && mq.matches;
+    document.body.classList.toggle('nav-open', on);
+    btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+    btn.setAttribute('aria-label', on ? '关闭栏目' : '打开栏目');
+    mask.hidden = !on;
+  }
+  function isOpen() { return document.body.classList.contains('nav-open'); }
+
+  btn.addEventListener('click', function () { set(!isOpen()); });
+  mask.addEventListener('click', function () { set(false); });
+  nav.addEventListener('click', function (e) {
+    if (e.target.closest('a')) set(false);
+  });
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && isOpen()) set(false);
+  });
+  // 换一页就收起来：hashchange 在本模块路由之后触发，不会打断页面切换
+  window.addEventListener('hashchange', function () { set(false); });
+  if (mq.addEventListener) mq.addEventListener('change', function () { set(false); });
+  else if (mq.addListener) mq.addListener(function () { set(false); });
+})();
+
 /* ---------- 离线可用 ----------
    manifest 动态注入，避免打包器改写路径；SW 同源注册，失败也不影响站点正常使用。 */
 (function () {
