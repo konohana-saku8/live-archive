@@ -6,9 +6,9 @@
   --line:rgba(255,255,255,.075);
   --line-strong:rgba(255,255,255,.14);
   --ink:#f4eee6;
-  --ink-2:#d8cec2;
-  --dim:#b8ab9d;
-  --dim-2:#938678;
+  --ink-2:#e2d8cc;
+  --dim:#cdbfb0;
+  --dim-2:#ad9e8e;
   --fire:#ff7a45;
   --fire-soft:#ffa172;
   --gold:#e8c489;
@@ -329,6 +329,11 @@ body:not(.is-home) .hero .kicker,
 body:not(.is-home) .hero h1,
 body:not(.is-home) .hero p.lead{
   text-shadow:0 2px 14px rgba(0,0,0,.95),0 1px 3px rgba(0,0,0,.9);
+}
+/* 渐变字配 text-shadow 会把渐变压成灰色块；改用 drop-shadow 沿字形投影，保住火羽同款金橙渐变 */
+body:not(.is-home) .hero h1 .accent{
+  text-shadow:none;
+  filter:drop-shadow(0 2px 10px rgba(0,0,0,.85));
 }
 
 .stats{display:flex;flex-wrap:wrap;gap:0;margin:44px 0 0;padding:6px 24px;border-radius:14px;border:1px solid var(--line)}
@@ -1464,26 +1469,23 @@ body.has-player{padding-bottom:82px}
 }
 
 /* ---------- 液态玻璃卡片 ----------
-   背景铺满视口常驻，卡片用深色半透明毛玻璃把浅字从亮插画里托出来，
-   既保留透出背景的玻璃感，又让文字始终读得清。参数是集中变量，想调强弱改这几行即可。
+   配方参照首页「直播间 / 主页」那条：暖色微光 + 淡亮面 + 亮边 + 阴影。
+   不铺灰实底——改用 backdrop-filter 里的 brightness 把透出的背景压暗，
+   这样玻璃通透暖和、不发灰，浅字又压得住。想调强弱改下面几个变量即可。
    移动端关掉 backdrop-filter（逐帧重采样代价高），靠底色和高光保留层次。 */
 :root{
-  --glass-tint:rgba(24,17,14,.46);
-  --glass-blur:blur(16px) saturate(1.12);
-  --glass-edge:rgba(255,255,255,.12);
-  --glass-shine:inset 0 1px 0 rgba(255,255,255,.09),inset 0 0 0 1px rgba(255,255,255,.028);
+  --glass-blur:blur(15px) brightness(.62) saturate(1.1);
+  --glass-warm:radial-gradient(120% 200% at 0% 0%,rgba(255,122,69,.15),rgba(255,122,69,0) 55%);
+  --glass-face:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.02));
+  --glass-edge:rgba(255,255,255,.15);
+  --glass-shine:inset 0 1px 0 rgba(255,255,255,.09),0 22px 46px -36px rgba(0,0,0,.95);
 }
 .glass,.qcard,.latest,.dside,.dentry,.dcard,.hm,.cal-picker,.cs-card,.bgm,.sd,.stats,.about .box{
   -webkit-backdrop-filter:var(--glass-blur);
   backdrop-filter:var(--glass-blur);
   border-color:var(--glass-edge);
-  background:linear-gradient(160deg,var(--glass-tint),rgba(24,17,14,.30));
+  background:var(--glass-warm),var(--glass-face);
   box-shadow:var(--glass-shine);
-}
-/* 首屏统计条单独压深一点：它背后是人物暗色衣服，太透会和背景融成一片 */
-.stats{
-  background:linear-gradient(160deg,rgba(20,14,12,.62),rgba(20,14,12,.42)) !important;
-  box-shadow:var(--glass-shine),0 10px 30px -18px rgba(0,0,0,.9);
 }
 /* 悬浮态保留原来的上浮与暖色描边，但别把玻璃底盖掉 */
 .qcard:hover{
