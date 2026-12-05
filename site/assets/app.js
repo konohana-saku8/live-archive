@@ -528,7 +528,8 @@
     }).join('');
   }
 
-  // 开播热力图：按周排列的方格，颜色深浅表示那天开了几场。
+  // 收录热力图：按周排列的方格，颜色深浅表示那天收录了几场。
+  // 主播几乎每天开播，这张图记的是整理进度，不是开播与否。
   // 只画最近 16 周，覆盖当前存档跨度；格子上带标题并链到对应日期的存档页。
   function heatmapHTML() {
     var weeks = 16, cell = 0;
@@ -549,7 +550,7 @@
         var n = byDay[key] ? byDay[key].length : 0;
         var future = dt > today;
         var lv = n >= 2 ? 3 : n === 1 ? 2 : 0;
-        var label = key + ' · ' + (n ? n + ' 场直播' : '没有直播');
+        var label = key + ' · ' + (n ? '收录 ' + n + ' 场' : '这天还没收录');
         days.push('<a class="hm-cell lv' + lv + (future ? ' future' : '') + '"' +
           (n ? ' href="#/archive?d=' + key + '"' : '') +
           ' title="' + label + '" aria-label="' + label + '"></a>');
@@ -559,7 +560,7 @@
     }
     var total = D.sessions.length;
     return '<div class="hm">' +
-      '<div class="hm-head"><div><b>开播日历</b><span>最近 ' + weeks + ' 周 · 共 ' + total + ' 场</span></div>' +
+      '<div class="hm-head"><div><b>收录日历</b><span>最近 ' + weeks + ' 周 · 共 ' + total + ' 场</span></div>' +
         '<div class="hm-legend"><i class="lv0"></i><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><span>少 → 多</span></div></div>' +
       '<div class="hm-grid">' + cols.join('') + '</div>' +
       '<div class="hm-dow"><span>一</span><span>三</span><span>五</span><span>日</span></div>' +
@@ -695,7 +696,7 @@
           : '<div class="empty">还没有日记。</div>') +
       '</section>' +
       '<section class="sec rv">' +
-        '<div class="sec-head"><h2>开播热力</h2><a class="more" href="#/archive">打开存档 →</a></div>' +
+        '<div class="sec-head"><h2>收录热力</h2><a class="more" href="#/archive">打开存档 →</a></div>' +
         heatmapHTML() +
       '</section>' +
 

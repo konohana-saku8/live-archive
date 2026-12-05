@@ -7,8 +7,8 @@
   --line-strong:rgba(255,255,255,.14);
   --ink:#f4eee6;
   --ink-2:#d8cec2;
-  --dim:#9a8d80;
-  --dim-2:#6f6459;
+  --dim:#b8ab9d;
+  --dim-2:#938678;
   --fire:#ff7a45;
   --fire-soft:#ffa172;
   --gold:#e8c489;
@@ -53,12 +53,18 @@ button{font-family:inherit;color:inherit;background:none;border:none;cursor:poin
 ::-webkit-scrollbar-corner{background:transparent}
 
 /* ---------- 氛围层 ----------
-   全部 fixed 且 pointer-events:none，位于 main(z=2) 之下，不挡文字也不吃点击。
+   限高首屏、随文档滚走并向下渐隐：往下翻露出干净深底，浅灰小字不用靠厚遮罩托。
+   各层 pointer-events:none，位于 main(z=2) 之下，不挡文字也不吃点击。
    伪 3D 靠各层按「深度」用不同倍率/方向位移 + 轻微 rotateX/rotateY 倾斜。
    性能口径：JS 每帧只写这几个层的 inline transform，不写 :root 自定义属性
    （否则整棵文档树每帧都要重算样式）；远景的模糊/压暗烘进图片，光晕靠位移
    而不是逐帧重绘渐变，卡片倾斜降频更新。 */
-.ambient{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.ambient{
+  position:absolute;top:0;left:0;right:0;height:100vh;
+  z-index:0;pointer-events:none;overflow:hidden;
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 56%,transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 56%,transparent 100%);
+}
 /* 远景：预渲染的模糊图（tools/prepare_art.py --far），运行时只做 GPU transform */
 .amb-far{
   display:none;position:absolute;inset:-10%;
@@ -77,12 +83,10 @@ body.is-home .amb-far{display:block}
 }
 /* 红叶暮景本身偏亮，首页不再重压；左侧仍压一点托住白字 */
 body.is-home .amb-scene{opacity:.88;filter:brightness(1.08) saturate(1)}
-/* 左侧压得比右侧重：文字主要在左半边与居中栏，不能让插画抢对比度 */
+/* 背景只在首屏，遮罩只托住左侧标题即可，不必把整幅插画压黑 */
 .amb-veil{
   position:absolute;inset:0;
-  background:
-    linear-gradient(90deg,rgba(10,8,7,.88) 0%,rgba(10,8,7,.66) 38%,rgba(10,8,7,.34) 74%,rgba(10,8,7,.60) 100%),
-    linear-gradient(180deg,rgba(10,8,7,.58) 0%,transparent 32%,transparent 62%,rgba(10,8,7,.78) 100%);
+  background:linear-gradient(90deg,rgba(10,8,7,.72) 0%,rgba(10,8,7,.44) 38%,transparent 76%);
 }
 body.is-home .amb-veil{
   background:
@@ -1297,8 +1301,7 @@ body.notice-open{overflow:hidden}
 body.is-night{--scene:url("../brand/home-night.webp")}
 body.is-night .amb-scene{opacity:.78;filter:brightness(1.05) saturate(.95)}
 body.is-night .amb-veil{background:
-  linear-gradient(90deg,rgba(10,8,7,.86) 0%,rgba(10,8,7,.6) 40%,rgba(10,8,7,.3) 78%,rgba(10,8,7,.55) 100%),
-  linear-gradient(180deg,rgba(10,8,7,.5) 0%,transparent 32%,transparent 62%,rgba(10,8,7,.75) 100%)}
+  linear-gradient(90deg,rgba(10,8,7,.76) 0%,rgba(10,8,7,.46) 40%,transparent 78%)}
 
 /* ---------- 跟稿播放条（底部固定） ----------
    跟稿播放时页面会一直往下滚，控件必须始终够得到，所以做成 fixed 浮层，
@@ -1355,7 +1358,7 @@ body.has-player{padding-bottom:82px}
 .scback{display:inline-block;margin-top:10px;font-size:11px;color:var(--dim-2);transition:color .2s}
 .scback:hover{color:var(--fire-soft)}
 
-/* ---------- 首页开播热力图 ---------- */
+/* ---------- 首页收录热力图 ---------- */
 .hm{padding:22px 24px 16px;border:1px solid var(--line);border-radius:14px;
   background:rgba(255,255,255,.02);max-width:760px}
 .hm-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
