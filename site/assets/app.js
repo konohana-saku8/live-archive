@@ -258,7 +258,7 @@
   }
   function num(n) { return n.toLocaleString('en-US'); }
   function tname(i) { return D.topics[i] ? D.topics[i][0] : '杂聊'; }
-  function tcolor(i) { return D.topics[i] ? D.topics[i][1] : '#4a4f5e'; }
+  function tcolor(i) { return D.topics[i] ? D.topics[i][1] : '#c9bcab'; }
   function sess(id) { return D.sessions[id]; }
   // 场次时段：绝大多数场是零点前后开播的深夜档，白天场、傍晚场是少数，
   // 只写日期的标签会让人以为又是深夜场，所以按开播小时给少数场补一个角标。

@@ -42,7 +42,7 @@ TOPICS = [
     ('开播/收尾', '#8fa3b8', r'おやすみ|またね|バイバイ|こぶた|小豚|コブタ|お疲れ様|お疲れさま|晚安|再见|下播|コブタイム'),
     ('中日文化', '#6fb59e', r'中国語|中文|汉语|中国の|中国的|中日|翻訳|翻译|漢詩|春節|春节|火鍋|火锅|簡体|繁体'),
 ]
-OTHER = ('日常杂聊', '#4a4f5e')
+OTHER = ('日常杂聊', '#c9bcab')
 TOPIC_NAMES = [t[0] for t in TOPICS] + [OTHER[0]]
 TOPIC_COLORS = [t[1] for t in TOPICS] + [OTHER[1]]
 OTHER_ID = len(TOPICS)
