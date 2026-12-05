@@ -1221,7 +1221,7 @@
       x.fillStyle = '#ff9a6a';
       x.font = '600 19px "Microsoft YaHei", sans-serif';
       x.fillText('火羽ひのめ · 直播存档', PAD, 62);
-      x.fillStyle = '#8d837d';
+      x.fillStyle = '#d2c7be';
       x.font = '500 18px "Microsoft YaHei", sans-serif';
       x.fillText(q.date.replace('-', '.') + '  ' + q.t + '   ·   ' + q.tag, PAD, 94);
 
@@ -1280,25 +1280,47 @@
       // 底图是 16:9 横图，卡片是竖版：按宽度等比缩放、顶部对齐。
       // 直接用 drawImage(img, 0, 0, W, H) 铺满会把横图横向挤扁。
       var ih = Math.round(W * img.height / img.width);
+      // 短摘录的卡片只有 760 高，整张横图铺上去会占掉一半版心、抢正文，
+      // 所以图最多占卡片高度的 46%，多出来的部分从下往上裁掉。
+      var showH = Math.min(ih, Math.round(H * 0.46));
       var layer = document.createElement('canvas');
-      layer.width = W; layer.height = ih;
+      layer.width = W; layer.height = showH;
       var lx = layer.getContext('2d');
-      lx.globalAlpha = 0.18;
+      // 底图用首页那张暮色红叶神社，和站内视觉同一套。图本身偏暗，
+      // 叠得太淡等于没图，这里给到 .52 并靠下方的淡出把文字区让出来。
+      lx.globalAlpha = 0.52;
       lx.drawImage(img, 0, 0, W, ih);
-      // 下沿淡出到透明，叠在卡片底色上不会留一条硬边
       lx.globalAlpha = 1;
+      // 整体薄压一层，保证压在图上那几段正文也有足够对比
+      lx.fillStyle = 'rgba(10,7,6,.2)';
+      lx.fillRect(0, 0, W, showH);
+      // 顶部再压重一点：站名与日期那两行小字正落在图上最亮的地方
+      var topFade = lx.createLinearGradient(0, 0, 0, Math.min(260, showH));
+      topFade.addColorStop(0, 'rgba(10,7,6,.86)');
+      topFade.addColorStop(.45, 'rgba(10,7,6,.5)');
+      topFade.addColorStop(1, 'rgba(10,7,6,0)');
+      lx.fillStyle = topFade;
+      lx.fillRect(0, 0, W, Math.min(260, showH));
+      // 头部两行小字（站名 / 日期·标签）落在图上最亮的位置，
+      // 再补一层短渐变把这一条压住，标题正文不受影响。
+      var headShade = lx.createLinearGradient(0, 0, 0, 150);
+      headShade.addColorStop(0, 'rgba(10,7,6,.3)');
+      headShade.addColorStop(1, 'rgba(10,7,6,0)');
+      lx.fillStyle = headShade;
+      lx.fillRect(0, 0, W, Math.min(150, showH));
+      // 下沿淡出到透明，叠在卡片底色上不会留一条硬边
       lx.globalCompositeOperation = 'destination-out';
-      var fadeH = Math.min(160, ih);
-      var fade = lx.createLinearGradient(0, ih - fadeH, 0, ih);
+      var fadeH = Math.min(230, showH);
+      var fade = lx.createLinearGradient(0, showH - fadeH, 0, showH);
       fade.addColorStop(0, 'rgba(0,0,0,0)');
       fade.addColorStop(1, 'rgba(0,0,0,1)');
       lx.fillStyle = fade;
-      lx.fillRect(0, ih - fadeH, W, fadeH);
+      lx.fillRect(0, showH - fadeH, W, fadeH);
       x.drawImage(layer, 0, 0);
       content(); save();
     };
     img.onerror = function () { content(); save(); };
-    img.src = 'brand/scene-girls.webp';
+    img.src = 'brand/home-autumn.webp';
   }
 
   // 触底自动加载：不用按钮，滚动到接近底部就再铺一批。
