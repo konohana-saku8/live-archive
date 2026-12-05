@@ -211,7 +211,25 @@ body.is-home .amb-veil{
 .nav-mask{position:fixed;inset:0;z-index:89;background:rgba(6,5,4,.68)}
 .nav-mask[hidden]{display:none}
 @media(max-width:820px){
-  .top{padding:10px 14px}
+  /* 手机上标题栏透明：底色交给背景图，只在最顶部留一层很淡的压暗托住
+     品牌名与两个工具按钮；滚动后正文会从底下穿过，再压深成一条读得清的
+     深棕（见 body.is-scrolled）。桌面端仍是实底渐变条，不改。 */
+  .top{
+    padding:10px 14px;
+    background:none;border-bottom:0;box-shadow:none;
+  }
+  .top::before{
+    content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+    background:linear-gradient(180deg,rgba(12,9,7,.70),rgba(12,9,7,.26) 58%,rgba(12,9,7,0));
+    opacity:.6;transition:opacity .28s;
+  }
+  body.is-scrolled .top::before{
+    opacity:1;
+    background:linear-gradient(180deg,#15100c,#0c0907);
+    box-shadow:0 12px 30px -26px rgba(0,0,0,.95);
+  }
+  .top::after{opacity:0;transition:opacity .28s}
+  body.is-scrolled .top::after{opacity:1}
   .nav-search kbd,.nav-search .ns-text{display:none}
   .nav-search{margin-left:auto;padding:7px 9px;flex:0 0 auto;border-radius:10px}
 

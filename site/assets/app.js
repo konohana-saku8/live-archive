@@ -494,6 +494,8 @@
     var p = h > 0 ? Math.min(1, Math.max(0, window.pageYOffset / h)) : 0;
     progEl.firstElementChild.style.transform = 'scaleX(' + p.toFixed(4) + ')';
     progEl.classList.toggle('on', window.pageYOffset > 40);
+    // 页头在手机上是透明的，滚动后正文会从底下穿过，压深一层保住品牌名与按钮
+    document.body.classList.toggle('is-scrolled', window.pageYOffset > 24);
   }
   window.addEventListener('scroll', updateProgress, { passive: true });
   window.addEventListener('resize', updateProgress, { passive: true });
