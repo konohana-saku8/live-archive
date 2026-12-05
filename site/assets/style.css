@@ -77,10 +77,13 @@ body.is-home .amb-far{display:block}
 }
 /* 红叶暮景本身偏亮，首页不再重压；左侧仍压一点托住白字 */
 body.is-home .amb-scene{opacity:.88;filter:brightness(1.08) saturate(1)}
-/* 遮罩只在首页保留（托住左侧大标题）；其他页面内容都有玻璃卡片托底，不需要整屏压暗 */
-.amb-veil{display:none}
-body.is-home .amb-veil{
+/* 非首页一层很浅的整屏遮罩：把亮插画压到刚好让文字浮出来，不盖掉背景。
+   首页遮罩更重些，因为左侧大标题直接压在插画上。 */
+.amb-veil{
   display:block;position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(10,8,7,.34) 0%,rgba(10,8,7,.22) 55%,rgba(10,8,7,.4) 100%);
+}
+body.is-home .amb-veil{
   background:
     linear-gradient(90deg,rgba(10,8,7,.66) 0%,rgba(10,8,7,.38) 38%,rgba(10,8,7,.04) 74%,rgba(10,8,7,.18) 100%),
     linear-gradient(180deg,rgba(10,8,7,.28) 0%,transparent 34%,transparent 62%,rgba(10,8,7,.58) 100%);
@@ -317,18 +320,11 @@ main{position:relative;z-index:2;max-width:1240px;margin:0 auto;padding:0 40px 9
   max-width:600px;color:var(--dim);font-size:15px;margin:22px 0 0;line-height:1.9;
 }
 .hero p.lead b{color:var(--ink-2);font-weight:500}
-/* 非首页无整屏遮罩：hero 文字背后垫一块羽化暗底（伪元素，不占布局不挡点击），
-   只在文字区域渐隐，不像整屏遮罩；再配一层文字阴影托住笔画。 */
-body:not(.is-home) .hero-copy{position:relative}
-body:not(.is-home) .hero-copy::before{
-  content:"";position:absolute;z-index:-1;pointer-events:none;
-  inset:-40px -6% -30px -34px;
-  background:radial-gradient(ellipse 78% 90% at 32% 48%,rgba(10,8,7,.82),rgba(10,8,7,.5) 52%,transparent 82%);
-}
+/* 非首页只有浅遮罩，hero 文字靠一层阴影托住笔画，不再垫局部黑底 */
 body:not(.is-home) .hero .kicker,
 body:not(.is-home) .hero h1,
 body:not(.is-home) .hero p.lead{
-  text-shadow:0 2px 14px rgba(0,0,0,.95),0 1px 3px rgba(0,0,0,.9);
+  text-shadow:0 2px 12px rgba(0,0,0,.8),0 1px 3px rgba(0,0,0,.75);
 }
 /* 渐变字配 text-shadow 会把渐变压成灰色块；改用 drop-shadow 沿字形投影，保住火羽同款金橙渐变 */
 body:not(.is-home) .hero h1 .accent{
@@ -1311,8 +1307,7 @@ body.notice-open{overflow:hidden}
 /* 凌晨档逐字稿切夜景（首页已有 is-home 夜景，这里复用图片与压暗口径） */
 body.is-night{--scene:url("../brand/home-night.webp")}
 body.is-night .amb-scene{opacity:.78;filter:brightness(1.05) saturate(.95)}
-/* 夜景页也不压暗，内容靠玻璃卡片托底 */
-body.is-night .amb-veil{display:none}
+/* 夜景页沿用非首页的浅遮罩，不额外压暗 */
 
 /* ---------- 跟稿播放条（底部固定） ----------
    跟稿播放时页面会一直往下滚，控件必须始终够得到，所以做成 fixed 浮层，
