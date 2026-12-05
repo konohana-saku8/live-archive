@@ -25,13 +25,8 @@
     (function () {
       var el = document.querySelector('.amb-mobile i');
       if (!el) return;
-      var pool = [
-        'brand/mobile-sunset.webp',
-        'brand/mobile-moonlit.webp',
-        'brand/mobile-window.webp',
-        'brand/mobile-teatime.webp'
-      ];
-      el.style.setProperty('--u', "url('" + pool[Math.floor(Math.random() * pool.length)] + "')");
+      var pool = ['sunset', 'moonlit', 'window', 'teatime'];
+      el.setAttribute('data-bg', pool[Math.floor(Math.random() * pool.length)]);
     })();
   </script>
   <div class="amb-veil"></div>

@@ -122,11 +122,16 @@ body.is-home .amb-veil{
   .amb-scene,.amb-far{display:none}
   .amb-embers{display:none}
   .amb-mobile{display:block;position:absolute;inset:-4%}
+  /* 四张竖图的地址只写在样式表里：写在行内 style 的自定义属性会被按本文件
+     的位置解析成 assets/brand/… 而 404（背景整层空掉，只剩压暗的雾）。 */
   .amb-mobile i{
     position:absolute;inset:0;
-    background:var(--u,url("../brand/mobile-sunset.webp")) center 38%/cover no-repeat;
+    background:url("../brand/mobile-sunset.webp") center 38%/cover no-repeat;
     filter:brightness(.62) saturate(.92);
   }
+  .amb-mobile i[data-bg=moonlit]{background-image:url("../brand/mobile-moonlit.webp")}
+  .amb-mobile i[data-bg=window]{background-image:url("../brand/mobile-window.webp")}
+  .amb-mobile i[data-bg=teatime]{background-image:url("../brand/mobile-teatime.webp")}
 }
 
 .glow{
