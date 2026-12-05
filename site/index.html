@@ -19,13 +19,21 @@
 <div class="ambient" aria-hidden="true">
   <div class="amb-far"></div>
   <div class="amb-scene"></div>
-  <!-- 手机竖屏专用背景：四张竖构图轮播，桌面端不显示 -->
-  <div class="amb-mobile">
-    <i style="--u:url('../brand/mobile-sunset.webp');--d:0s"></i>
-    <i style="--u:url('../brand/mobile-moonlit.webp');--d:8s"></i>
-    <i style="--u:url('../brand/mobile-window.webp');--d:16s"></i>
-    <i style="--u:url('../brand/mobile-teatime.webp');--d:24s"></i>
-  </div>
+  <!-- 手机竖屏专用背景：每次打开随机取四张里的一张，只加载一张，不做动画 -->
+  <div class="amb-mobile"><i></i></div>
+  <script>
+    (function () {
+      var el = document.querySelector('.amb-mobile i');
+      if (!el) return;
+      var pool = [
+        '/brand/mobile-sunset.webp',
+        '/brand/mobile-moonlit.webp',
+        '/brand/mobile-window.webp',
+        '/brand/mobile-teatime.webp'
+      ];
+      el.style.setProperty('--u', "url('" + pool[Math.floor(Math.random() * pool.length)] + "')");
+    })();
+  </script>
   <div class="amb-veil"></div>
   <div class="amb-light"></div>
   <div class="amb-embers">
