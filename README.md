@@ -30,7 +30,7 @@ tools/
   export.py              db → site/data/sessions/*.json
   gen_data.py            site/data → .build/：data.js、subs、版本号
   build.py               调 Vite 构建 dist/（等价于 npm run build）
-  publish.py             导出 → 校验 → git commit → push
+  publish.py             导出 → 校验 → git commit（默认不推送；推送走 git push）
 .build/                  构建前的数据暂存，不入库（gen_data.py 生成）
 ```
 
@@ -38,13 +38,17 @@ tools/
 
 **没有定时任务，直播结束后手动跑一次。**（原先有一个每小时 :20 的 Windows 计划任务，因为每次都会
 弹出控制台窗口，已移除。）流程是：导出 → 构建 → **提交到本地**（review 模式，不上传）；
-你确认内容没问题后，再运行 `publish.cmd --push` 推送，随后 GitHub Actions 自动发布。
+你确认内容没问题后，直接在仓库根 `git push origin main`，随后 GitHub Actions 自动发布。
+**不要跑 `publish.cmd --push` / `python tools/publish.py --push`**：它会重跑 export + build，并自动 commit
+一个只有时间戳的 data 提交；AI 收尾时 `dist/` 已最新，直接 push 即可。origin 的 fetch/push 走 443
+（`ssh://git@ssh.github.com:443/...`）。capture 手机地址可能变，一律以 `~/.ssh/config` 的 `v20` 为准，不写死 IP。
+入口与流程见 [.skills/live-archive-daily/SKILL.md](.skills/live-archive-daily/SKILL.md)。
 
 入口：
 
 ```bat
 publish.cmd                :: 导出 + 构建 + 本地提交（不推送，等 review）
-publish.cmd --push         :: 确认内容后执行，推送到 GitHub
+publish.cmd --push         :: 旧入口，不推荐；确认后请直接 git push origin main
 publish.cmd --force        :: 刚下播就想发，跳过静默判断
 publish.cmd --dry-run      :: 只报告会改什么，不写文件、不提交
 ```
@@ -57,7 +61,7 @@ npm run dev                               # 开发模式：http://localhost:8799
 npm run build                             # 生成 dist/（等价于 python tools/build.py）
 python -m http.server 8799 -d dist        # 预览构建产物，固定 8799（占住 dist/，重建前先停）
 python tools/publish.py                    # 导出 → 构建校验 → commit（默认不推送）
-python tools/publish.py --push             # 同上，但提交后推送
+python tools/publish.py --push             # 旧入口，不推荐（会重跑 export+build 并加时间戳 data 提交）
 ```
 
 首次使用或依赖变动后跑一次 `npm install`；配置先复制模板：
@@ -71,9 +75,9 @@ copy config.example.toml config.toml
 所以不需要单独执行；数据改动也会触发整页刷新。
 
 `publish.py` 的判断顺序：最后一条记录静默不足 `quiet_min`（默认 10 分钟）就认为还在直播，直接退出；
-导出后数据无变化则不提交；**默认不推送**——本地提交后由人工 review，确认后用 `--push` 推送
-（或在 `config.toml` 里把 `[publish] auto_push` 改为 `true`，让脚本自己推送）。
-所有动作记录在 `.state/publish.log`。
+导出后数据无变化则不提交；**默认不推送**——本地提交后由人工 review。实际推送一律手动
+`git push origin main`，不要用 `--push`（会重跑 export + build 并产生只有时间戳的 data 提交）；
+也别开 `[publish] auto_push`。所有动作记录在 `.state/publish.log`。
 
 发布后约 40 秒生效。看到新内容再刷新页面，若仍是旧数据，多半是浏览器缓存——
 `data.js` 带内容哈希，正常情况下会自动失效。

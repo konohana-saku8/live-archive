@@ -80,12 +80,15 @@ python -m http.server 8799 -d dist        # 固定 8799（预览产物；dev ser
 
 # 发布（review 模式：只到本地提交）
 publish.cmd                 # 等价于 python tools/publish.py
-publish.cmd --push          # 人工确认之后才推
+publish.cmd --push          # 旧入口，不推荐；确认后直接 git push origin main
 publish.cmd --force         # 刚下播就想发，跳过「静默 10 分钟」判断
 publish.cmd --dry-run
+git push origin main        # 人工确认后的唯一推送方式（origin 走 443）
 ```
 
 `publish.py` 的判断顺序：最后一条记录静默 < `quiet_min`（10 分钟）→ 认为还在播，退出；导出无变化 → 不提交；**默认不推送**。
+`publish.cmd --push` / `publish.py --push` 会重跑 export + build，并自动 commit 一个只有时间戳的 data 提交；
+`dist/` 已最新时不要用它，直接 `git push origin main`。origin 的 fetch/push 走 443（`ssh://git@ssh.github.com:443/...`）。
 
 数据产出由 `vite.config.mjs` 在 dev/build 启动时调用 `tools/gen_data.py` 完成（`data.js`、版本哈希、
 subs 都落在 `.build/public/`），Vite 只负责打包与发布，产物路径与版本号规则和旧版一致。
@@ -173,6 +176,7 @@ CI：`.github/workflows/pages.yml`，`site/**` / `tools/**` / 构建配置有推
 - 只导 `config.toml [capture] mid` 这位 up 主，按 `pub_ts` 倒序；正文开头的零宽空格由导出脚本去掉。正文、译文和配图都为空的动态（`DYNAMIC_TYPE_LIVE_RCMD` 开播推送）不导出，否则挂进日记会变成空卡片。
 - **不在站上单独成页**：gen_data 按日期把动态挂进对应那篇日记的 `diary[].dyn`（同一天两场按时间就近分配，例如 16:32 归 16:33 那场），日记详情页在正文前渲染这一栏；当天没有日记、或那篇没有动态，就都不出现。`DATA.dynamics` 顶层数组已取消，总数仍在 `meta.dynamicCount`。
 - capture 本机库通常为空，脚本默认 ssh 到 `v20` 只读查手机库；加 `--db PATH` 才切本地库。重新抓过动态后重跑导出 + 构建。
+- 手机地址可能随搬家 / 换网络变化，**一律以 `~/.ssh/config` 的 `v20` 为准，文档和脚本都不写死 IP**；换了网络只改 ssh config，不改导出脚本或日记。
 
 `quotes.json`（list）
 

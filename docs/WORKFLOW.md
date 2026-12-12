@@ -9,7 +9,7 @@
 
 **开播前**：`run.bat` 起 danmaku-it（或 gui.bat 开悬浮窗）+ 起 LiveTranslate。
 
-**下播后**（一场不落，编辑器为主）：
+**下播后**（一场不落；编辑器与 AI 收尾二选一，AI 入口见 [.skills/live-archive-daily/SKILL.md](../.skills/live-archive-daily/SKILL.md)）：
 
 1. **导出新场次**：`python tools/export.py`
    - 建议先 `python tools/export.py --dry-run`：只打印同样的报告，不写文件、不删文件。
@@ -30,7 +30,7 @@
    - 版本哈希要变
 5. 起本地预览（`python -m http.server 8799 -d dist`），把页面交给用户看，**不截图自查**
 6. `git add site/data && git commit`（**不 push**），汇报：时长/条数/日记标题/新增摘录表/ahead 数
-7. 用户确认后才 `publish.cmd --push`
+7. 用户确认后才 `git push origin main`（origin 走 443；不要跑 `publish.cmd --push` / `python tools/publish.py --push`——会重跑 export + build 并自动 commit 一个只有时间戳的 data 提交）。capture 地址以 `~/.ssh/config` 的 `v20` 为准，不写死 IP
 
 **手动兜底**：不启动编辑器时，摘录仍可直接改 `site/data/quotes.json`（`jp/zh` 作锚点，或写 `sel` 精确选段），逐字稿修正写 `site/data/overrides.json`；链路与编辑器完全相同。
 

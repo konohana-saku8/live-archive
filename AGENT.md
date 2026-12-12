@@ -23,7 +23,7 @@ LiveTranslate 和 danmaku-it 都往这个库里写，live-archive 从里面读�
                 （编辑器 / 人工）→ site/data/quotes.json · diary.json
                                   · overrides.json · tags.json
                 build.py  → dist/
-                publish.py→ git commit →（人工确认）→ push
+                publish.py→ 本地 commit →（人工确认）→ git push origin main
                              ▼
              GitHub Pages: https://konohana-saku8.github.io/live-archive/
 ```
@@ -59,6 +59,12 @@ LiveTranslate 和 danmaku-it 都往这个库里写，live-archive 从里面读�
 
 编辑器写入 `site/data/quotes.json`（`session` / `sel` / `tags` / `title`）、`site/data/overrides.json`（逐行修正）和 `site/data/tags.json`；不会回写 DB。要把近期逐字稿修正写回 `TranslationHistory`，用 `python tools/writeback_overrides.py --since YYYY-MM-DD --dry-run`，确认后去掉 `--dry-run`（默认原文+译文，写前自动备份）。窗口图标是 `editor/icon.png`。
 
+### 下播后的入口：AI 收尾
+
+用户说「整理今天的直播 / 收尾 / 这场完了 / 挑点摘录」时，走直接改 JSON 的流程，**不一定要开编辑器**。入口 skill 在 [.skills/live-archive-daily/SKILL.md](.skills/live-archive-daily/SKILL.md)，只给触发词与流程骨架，按顺序读 [WRITING-RULES.md](docs/WRITING-RULES.md)（写作口径）、[EXCERPT_RULES.md](docs/EXCERPT_RULES.md)（引用格式与查找）、[WORKFLOW.md](docs/WORKFLOW.md)、[SITE.md](docs/SITE.md)。**规范一律以仓库文档为准**，skill 只管触发和索引；当场指定优先。
+
+capture 手机地址**以 `~/.ssh/config` 的 `v20` 为准，不写死 IP**（搬家 / 换网络只改 ssh config）。默认只本地提交；用户明说后才 `git push origin main`（origin 走 443），不要跑 `publish.py --push`（会重跑 export + build 并自动 commit 只有时间戳的 data 提交）。
+
 ---
 
 ## 文档地图
@@ -69,7 +75,8 @@ LiveTranslate 和 danmaku-it 都往这个库里写，live-archive 从里面读�
 |---|---|---|
 | [DATABASE.md](docs/DATABASE.md) | 枢纽库表结构、两代翻译器、SC 矫正锚点 | 校译文、查 SC、写 SQL 前 |
 | [SITE.md](docs/SITE.md) | 站点目录、命令、Cloudflare、切场、数据 schema | 改导出 / 构建 / 部署 |
-| [WRITING-RULES.md](docs/WRITING-RULES.md) | 写作口径 23 条（默认口径，当场指定优先） | 写日记 / 挑摘录前 |
+| [.skills/live-archive-daily/SKILL.md](.skills/live-archive-daily/SKILL.md) | AI 收尾入口：触发词 → 流程骨架 → 仓库文档索引 | 用户说「整理今天的直播 / 收尾」时 |
+| [WRITING-RULES.md](docs/WRITING-RULES.md) | 写作口径 25 条（默认口径，当场指定优先） | 写日记 / 挑摘录前 |
 | [EXCERPT_RULES.md](docs/EXCERPT_RULES.md) | 摘录与引用规范（含意译不得冒充原文） | 挑摘录、引用她原话前 |
 | [CULTURE.md](docs/CULTURE.md) | 直播间梗、人物、称呼与文化背景 | 校人名 / 判断是不是玩梗 |
 | [FRONTEND.md](docs/FRONTEND.md) | 装饰图、性能、话题、搜索、日历、时间轴、各视图 | 改前端交互 |
