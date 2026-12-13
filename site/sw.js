@@ -1,7 +1,7 @@
 /* 离线缓存：首次打开后把页面骨架、样式、脚本、数据和场景图存下来，
    之后断网也能翻已缓存的内容。改动本文件时把 CACHE 的版本号 +1，
    旧缓存会在 activate 阶段清掉。 */
-var CACHE = 'live-archive-v4';
+var CACHE = 'live-archive-v5';
 var SCOPE = self.registration.scope;
 
 // 固定路径的静态资源；assets/ 下的三个文件 URL 上带 ?v=<hash>，构建后才知道，
@@ -73,6 +73,13 @@ self.addEventListener('fetch', function (e) {
       }).catch(function () {
         return caches.match(SCOPE).then(function (hit) {
           return hit || caches.match(SCOPE + 'index.html');
+        }).then(function (hit) {
+          // 断网且入口从未缓存过：必须给 respondWith 一个真正的 Response，
+          // 返回 undefined 会触发 "Failed to convert value to 'Response'"，
+          // 让页面拿到 net::ERR_FAILED 而不是可预期的离线提示。
+          return hit || new Response('Site unavailable offline', {
+            status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+          });
         });
       })
     );
@@ -89,7 +96,15 @@ self.addEventListener('fetch', function (e) {
           caches.open(CACHE).then(function (c) { c.put(req, copy); });
         }
         return res;
-      }).catch(function () { return hit; });
+      }).catch(function () {
+        // 网络失败且没有缓存：返回一个可控的 503，绝不能把 undefined 交给
+        // respondWith——那会抛 "Failed to convert value to 'Response'"，
+        // 页面侧只看到 net::ERR_FAILED，且 SW 自己留一条未捕获异常。
+        return hit || new Response('', {
+          status: 503, headers: { 'Content-Type': 'application/json; charset=utf-8' }
+        });
+      });
+      // 有缓存就先用缓存顶上（stale-while-revalidate），无缓存才等网络结果。
       return hit || net;
     })
   );
