@@ -457,6 +457,7 @@
       return;
     }
     else if (r.view === 'timeline') { setNav('timeline'); renderTimeline(); }
+    else if (r.view === 'stats') { setNav('stats'); renderStats(); }
     // 存档只有一个页面：日历选日 → 选场次 → 同页展开逐字稿
     else if (r.view === 'archive') {
       setNav('archive');
@@ -2321,6 +2322,164 @@
     box.innerHTML = hits.map(function (r) { return rowHTML(r, q, true); }).join('') ||
       '<div class="empty">没有找到包含「' + esc(q) + '」的记录。</div>';
     syncTimelineRows();
+  }
+
+  /* ---------- stats：capture 场次数据看板 ----------
+     stats.json 是按需取的静态快照（export_stats.py 产出），不进 data.js。
+     看板默认停在最近一场，可切到任意一场；涨跌一律跟前一场比，涨红跌绿。 */
+  var ST = { rows: null, inflight: null, cur: null };
+
+  function loadStats() {
+    if (ST.rows) return Promise.resolve(ST.rows);
+    if (ST.inflight) return ST.inflight;
+    var v = (D.meta && D.meta.statsVer) || '';
+    ST.inflight = fetch('stats.json' + (v ? '?v=' + v : ''), { credentials: 'same-origin' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (data) { ST.rows = (data && data.sessions) || []; return ST.rows; });
+    return ST.inflight;
+  }
+
+  function statDelta(cur, prev, invert) {
+    if (prev == null || !isFinite(prev) || !isFinite(cur)) return '<span class="st-eq">—</span>';
+    var diff = cur - prev;
+    var rate = prev ? Math.abs(diff / prev * 100) : 0;
+    var cls = diff > 0 ? (invert ? 'down' : 'up') : diff < 0 ? (invert ? 'up' : 'down') : 'eq';
+    var sign = diff > 0 ? '+' : diff < 0 ? '−' : '';
+    return '<span class="st-' + cls + '">' + sign +
+      (rate >= 0.05 ? rate.toFixed(1) + '%' : num(Math.abs(diff))) + '</span>';
+  }
+
+  // mini 走势：把每分钟的四个计数归一化后画成折线，只表达形状不标刻度
+  function sparkline(rows, idx, color) {
+    if (!rows || !rows.length) return '';
+    var vals = rows.map(function (r) { return (r.trend && r.trend[idx]) || 0; });
+    var hi = Math.max.apply(null, vals) || 1;
+    var w = 100, h = 30;
+    var pts = vals.map(function (v, i) {
+      var x = vals.length > 1 ? i / (vals.length - 1) * w : 0;
+      var y = h - (v / hi) * (h - 4) - 2;
+      return x.toFixed(1) + ',' + y.toFixed(1);
+    }).join(' ');
+    return '<svg class="st-spark" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" ' +
+      'aria-hidden="true"><polyline points="' + pts + '" fill="none" stroke="' + color +
+      '" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+  }
+
+  function statRank(title, pairs, suffix) {
+    if (!pairs || !pairs.length) return '';
+    var hi = pairs[0][1] || 1;
+    return '<div class="st-rank"><h4>' + esc(title) + '</h4><ol>' +
+      pairs.map(function (p, i) {
+        return '<li><em>' + (i + 1) + '</em><span>' + esc(p[0] || '匿名') + '</span>' +
+          '<b>' + num(p[1]) + (suffix || '') + '</b>' +
+          '<i style="width:' + Math.max(2, p[1] / hi * 100).toFixed(1) + '%"></i></li>';
+      }).join('') + '</ol></div>';
+  }
+
+  function statCard(o) {
+    return '<article class="st-card" style="--accent:' + o.color + '">' +
+      '<div class="st-card-head"><span class="st-idx">' + o.idx + '</span><h3>' + esc(o.title) +
+      '</h3><span class="st-unit">' + esc(o.unit) + '</span></div>' +
+      '<div class="st-value">' + o.value + statDelta(o.cur, o.prev, o.invert) + '</div>' +
+      sparkline(o.rows, o.trend, o.color) +
+      '<div class="st-metrics">' + o.metrics + '</div>' +
+      o.rank + '</article>';
+  }
+
+  function paintStats(rows, tok) {
+    if (!rows.length) {
+      app.innerHTML = '<div class="empty">还没有场次统计。运行 export_stats.py 导出一次即可。</div>';
+      setFoot();
+      return;
+    }
+    var i = Math.max(0, rows.findIndex(function (r) { return r.key === ST.cur; }));
+    if (!ST.cur) i = rows.length - 1;
+    var s = rows[i], prev = i > 0 ? rows[i - 1] : null;
+    var p = function (key) { return prev ? prev[key] : null; };
+    var ev = s.events || {}, pev = prev && prev.events || {};
+    var otherEvents = Object.keys(ev).reduce(function (n, k) {
+      return n + (k === 'gift' ? 0 : ev[k]);
+    }, 0);
+    var prevOther = prev ? Object.keys(pev).reduce(function (n, k) {
+      return n + (k === 'gift' ? 0 : pev[k]);
+    }, 0) : null;
+    var transRate = s.sc ? Math.round(s.scTrans / s.sc * 100) : 0;
+
+    var cards = [
+      statCard({
+        idx: '01', title: '弹幕', unit: '条', color: '#ff9a6c', rows: rows, trend: 0,
+        value: num(s.dm), cur: s.dm, prev: p('dm'),
+        metrics: '<div><span>表情</span><b>' + num(s.emoji) + '</b></div>' +
+          '<div><span>带勋章</span><b>' + num(s.guard) + '</b></div>' +
+          '<div><span>每分钟</span><b>' + (s.dm && s.trend
+            ? Math.round(s.dm / Math.max(1, s.trend.length)) : '—') + '</b></div>',
+        rank: statRank('发言活跃', s.topDm)
+      }),
+      statCard({
+        idx: '02', title: 'Super Chat', unit: '元', color: '#e8c489', rows: rows, trend: 1,
+        value: '¥' + num(s.scAmt), cur: s.scAmt, prev: p('scAmt'),
+        metrics: '<div><span>条数</span><b>' + num(s.sc) + ' ' +
+          statDelta(s.sc, p('sc')) + '</b></div>' +
+          '<div><span>最高</span><b>¥' + num(s.scMax) + '</b></div>' +
+          '<div><span>有译文</span><b>' + transRate + '%</b></div>',
+        rank: statRank('金额贡献', s.topSc, ' 元')
+      }),
+      statCard({
+        idx: '03', title: '礼物', unit: '次', color: '#8fc4d8', rows: rows, trend: 2,
+        value: num(s.gift), cur: s.gift, prev: p('gift'),
+        metrics: '<div><span>总个数</span><b>' + num(s.giftNum) + '</b></div>' +
+          '<div><span>种类</span><b>' + (s.topGift ? s.topGift.length : 0) + '+</b></div>' +
+          '<div><span>较前场</span><b>' + statDelta(s.giftNum, p('giftNum')) + '</b></div>',
+        rank: statRank('送出个数', s.topGift)
+      }),
+      statCard({
+        idx: '04', title: '互动事件', unit: '次', color: '#b9a7e0', rows: rows, trend: 3,
+        value: num(otherEvents), cur: otherEvents, prev: prevOther,
+        metrics: '<div><span>红包</span><b>' + (ev.red_pocket || 0) + '</b></div>' +
+          '<div><span>上舰</span><b>' + (ev.guard || 0) + '</b></div>' +
+          '<div><span>分享</span><b>' + (ev.share || 0) + '</b></div>' +
+          '<div><span>关注</span><b>' + (ev.follow || 0) + '</b></div>' +
+          '<div><span>删 SC</span><b>' + (ev.sc_delete || 0) + '</b></div>',
+        rank: statRank('捧场次数', s.givers)
+      })
+    ];
+
+    var opts = rows.map(function (r) {
+      return '<option value="' + esc(r.key) + '"' + (r.key === s.key ? ' selected' : '') + '>' +
+        esc(r.dateLong || r.date) + ' ' + esc(r.start) + '–' + esc(r.end) + '</option>';
+    }).join('');
+
+    app.innerHTML =
+      '<section class="st-head">' +
+        '<div class="kicker">STREAM DATA · 场次数据</div>' +
+        '<h1>数据<span class="accent">看板</span></h1>' +
+        '<p class="lead">每场直播的弹幕、Super Chat、礼物与互动事件；涨红跌绿，均与前一场相比。</p>' +
+        '<div class="st-bar"><label for="stPick">场次</label>' +
+          '<select id="stPick">' + opts + '</select>' +
+          '<span class="st-tip">快照更新于 ' + esc((D.meta && D.meta.statsUpdated) || '') + '</span>' +
+        '</div>' +
+      '</section>' +
+      '<div class="st-grid">' + cards.join('') + '</div>' +
+      '<p class="st-note">走势线按分钟绘制，只表达节奏、不标刻度。榜单取该场前五位；' +
+        '「有译文」指 Super Chat 附带的官方译文覆盖率。视频与录像数据不在本页。</p>';
+
+    var sel = document.getElementById('stPick');
+    if (sel) sel.addEventListener('change', function () {
+      ST.cur = sel.value;
+      if (tok === pageTok) paintStats(rows, tok);
+    });
+    setFoot();
+  }
+
+  function renderStats() {
+    var tok = pageTok;
+    loadingPage('STREAM DATA', '数据看板', '正在载入场次统计…');
+    loadStats().then(function (rows) {
+      if (tok !== pageTok) return;
+      paintStats(rows, tok);
+    }).catch(function (err) {
+      if (tok === pageTok) failPage('统计快照载入失败：' + esc(err && err.message || err));
+    });
   }
 
   /* ---------- about ---------- */

@@ -1577,3 +1577,64 @@ body.has-player{padding-bottom:82px}
     -webkit-backdrop-filter:none;backdrop-filter:none;
   }
 }
+
+/* ---------- 数据看板（#/stats） ----------
+   行情看板式场次对比：每块一张卡，数值 + 与前一场的涨跌 + 分钟走势 + 榜单。
+   卡片沿用 .glass 的暖玻璃配方，涨跌固定涨红跌绿（与金融口径无关，仅表增减）。 */
+.st-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:18px;margin:34px 0 0;
+}
+.st-card{
+  position:relative;overflow:hidden;
+  padding:22px 24px 18px;border-radius:16px;border:1px solid var(--glass-edge);
+  background:var(--glass-warm),var(--glass-face);
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+  box-shadow:var(--glass-shine);
+}
+.st-card::before{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:var(--accent);opacity:.85;
+}
+.st-card-head{display:flex;align-items:baseline;gap:10px}
+.st-card-head h3{font-family:var(--jp);font-size:19px;font-weight:500;margin:0;color:var(--ink)}
+.st-idx{font:10px var(--mono);color:var(--accent);letter-spacing:.08em}
+.st-unit{font-size:11px;color:var(--dim-2);margin-left:auto}
+.st-value{display:flex;align-items:baseline;gap:12px;margin:12px 0 2px}
+.st-value .num,.st-value>span:first-child{
+  font:500 clamp(28px,3.4vw,40px)/1.1 var(--mono);letter-spacing:-.02em;color:var(--ink);
+}
+.st-up{color:#ff7a6b;font-size:13px;font-weight:600}
+.st-down{color:#79c99e;font-size:13px;font-weight:600}
+.st-eq{color:var(--dim-2);font-size:13px}
+.st-spark{display:block;width:100%;height:34px;margin:8px 0 14px;opacity:.85}
+.st-metrics{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 0 4px;border-top:1px solid var(--line)}
+.st-metrics>div{display:flex;align-items:baseline;gap:6px;font-size:12px}
+.st-metrics span{color:var(--dim-2)}
+.st-metrics b{font:500 13px var(--mono);color:var(--ink-2)}
+.st-rank{margin:10px 0 0}
+.st-rank h4{margin:0 0 6px;font-size:11px;letter-spacing:.14em;color:var(--dim-2);font-weight:500}
+.st-rank ol{list-style:none;margin:0;padding:0}
+.st-rank li{
+  position:relative;display:flex;align-items:center;gap:8px;
+  padding:3px 0;font-size:12px;color:var(--dim);overflow:hidden;
+}
+.st-rank li em{font:10px var(--mono);color:var(--accent);width:15px;flex:0 0 auto;font-style:normal}
+.st-rank li span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-rank li b{font:500 11px var(--mono);color:var(--ink-2);flex:0 0 auto}
+.st-rank li i{position:absolute;left:23px;bottom:0;height:1px;background:var(--accent);opacity:.30}
+.st-bar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:22px 0 0}
+.st-bar label{font-size:11px;letter-spacing:.16em;color:var(--dim-2)}
+.st-bar select{
+  font:13px var(--sans);color:var(--ink);background:rgba(255,255,255,.05);
+  border:1px solid var(--line-strong);border-radius:8px;padding:7px 12px;outline:none;
+}
+.st-bar select:focus{border-color:var(--fire)}
+.st-bar option{background:#1a1411;color:var(--ink)}
+.st-tip{font-size:11px;color:var(--dim-2)}
+.st-note{font-size:12px;color:var(--dim-2);line-height:1.9;margin:24px 0 0}
+@media(max-width:720px){
+  .st-grid{grid-template-columns:1fr;gap:14px}
+  .st-card{padding:18px 18px 14px}
+  .st-bar select{width:100%}
+}

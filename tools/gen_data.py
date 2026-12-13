@@ -579,6 +579,27 @@ def main():
 
     # 摘录与日记正文同样按需取；首页要用的几句单独挑进 data.js
     quotes_ver, diary_ver = write_side(public_dir, q_out, diary_out)
+
+    # capture 场次统计快照（export_stats.py 产出）：看板页按需取，不进 data.js。
+    # 文件缺失时留空指纹，看板页给出「还没有统计」的提示，不影响其他页面。
+    stats_ver, stats_updated = '', ''
+    stats_src = os.path.join(site_dir, 'data', 'stats.json')
+    if os.path.isfile(stats_src):
+        with open(stats_src, encoding='utf-8') as f:
+            stats_txt = f.read()
+        with open(os.path.join(public_dir, 'stats.json'), 'w',
+                  encoding='utf-8', newline='\n') as f:
+            f.write(stats_txt)
+        stats_ver = hashlib.sha256(stats_txt.encode('utf-8')).hexdigest()[:10]
+        try:
+            stats_updated = json.loads(stats_txt).get('updated', '')
+        except (ValueError, TypeError):
+            pass
+    else:
+        stale_stats = os.path.join(public_dir, 'stats.json')
+        if os.path.exists(stale_stats):
+            os.remove(stale_stats)
+
     # 旧版本单独发布过 rhythm.json，构建暂存目录里残留会被 Vite 一起拷进产物
     stale_rhythm = os.path.join(public_dir, 'rhythm.json')
     if os.path.exists(stale_rhythm):
@@ -622,6 +643,9 @@ def main():
             # 摘录与日记正文各自的内容指纹：分开取文件，也就能分开失效
             'quotesVer': quotes_ver,
             'diaryVer': diary_ver,
+            # capture 场次统计快照：看板页按需 fetch stats.json
+            'statsVer': stats_ver,
+            'statsUpdated': stats_updated,
             # 字幕轨概况（场次数 / 块数 / 更新时间 / 最新场次）
             'subs': subs_meta,
         },
