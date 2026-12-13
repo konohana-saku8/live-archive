@@ -67,9 +67,30 @@
 - **只看 SC**：逐字稿里**没有**精确的 SC 边界（话题 0 只是「打赏/SC」关键词分类，她的回应散落在后续行）。所以 `scBlock()` 用本场 `D.quotes` 里带 `sc` 字段的摘录当 SC 单元：观众原文作引用、她的 `jp/zh` 作跟帖，附「在原稿中定位」深链。数据来源可靠、不靠猜边界。
 - **背景音乐播放器**（2026-12-13 用户指定）：左下角 compact 横条，展开是全控件一行（唱片/播放/曲名/进度/时间/循环/音量），点收起按钮缩成左下角一枚音符圆钮；`bgmFold`（圆钮）展开、`bgmClose`（横条内）收起。窄屏（`<720px`）默认收起。跟稿播放条出现时（`body.has-player`）播放器与回顶按钮一起抬到 `bottom:74px`。
 - **首页开播热力图** `heatmapHTML()`：最近 16 周方格，`byDay` 取每天场数定深浅，有直播的格子链到 `#/archive?d=YYYY-MM-DD`。不写「最长连续开播 N 天」（口径同上）。
-- **摘录页只有一个视图**（2026-11-28 用户定稿）：`renderQuotes()` 只读 `quotes.json`（当前 296 条人工摘要）。131 张整场卡因信息量太大已撤下，旧 `#/rhythm` 回到摘录页，旧 `?scope=full` 不再进入整场视图；`rhythm.json` 不发布，前端没有 `rhythmAsQuotes()` / `loadRhythm()` / `AR`。引用仍走 `quoteRefs()`（一段可挂多条 SC / 弹幕），滚动触底加载逻辑不变。列表顺序即 `quotes.json` 文件顺序，按火羽发言时间正序；编辑器列表同序。
+- **摘录页只有一个视图**（2026-11-28 用户定稿）：`renderQuotes()` 只读 `quotes.json`（人工摘要，条数看站点关于页，不在文档里写死）。131 张整场卡因信息量太大已撤下，旧 `#/rhythm` 回到摘录页，旧 `?scope=full` 不再进入整场视图；`rhythm.json` 不发布，前端没有 `rhythmAsQuotes()` / `loadRhythm()` / `AR`。引用仍走 `quoteRefs()`（一段可挂多条 SC / 弹幕），滚动触底加载逻辑不变。列表顺序即 `quotes.json` 文件顺序，按火羽发言时间正序；编辑器列表同序。
 - **换页淡入 / 阅读进度**：`playPageIn()` 给 `#app` 加 `.page-in`（`prefers-reduced-motion` 下跳过）；`updateProgress()` 把滚动比例写到 `#readprog` 的 `scaleX`。两者都在 `index.html` / `style.css` 里有对应节点与样式。
 - 自检脚本 `.state/verify_ui.js`（headless Chrome + CDP）覆盖以上交互与 390 窄屏溢出，改动这部分前端后可跑一遍；`.state/` 不入库。
+
+### 数据趋势页 `#/stats`（2026-12-13 定稿）
+
+跨场次的互动统计看板，导航「数据」入口，`app.js::renderStats()` + `assets/stats-charts.js`。页面走异步渲染：
+`renderStats()` 并行 `fetch('stats.json?v=<statsVer>')`、`import('./stats-charts.js')`、
+`fetch('formula-html.json?v=<statsVer>')`，三者就绪后调 `renderCharts(app, data, formulas)`，返回对象带 `dispose()`；
+`route()` 换页时先调 `ST.dispose()` 销毁图表与刷选插件，避免监听器堆叠。两个 json 都带 `meta.statsVer` 指纹换地址。
+
+- **数据从哪来**：`site/data/stats.json` 由 `tools/export_stats.py --ssh v20` 从手机 capture 库导出
+  （**不进 build 链**，下播收尾手动跑，见 [SITE.md](SITE.md) / [WORKFLOW.md](WORKFLOW.md)）；`gen_data.py` 只原样拷进产物、
+  算出 `statsVer` 和首页概览 `statsOverview`。`formula-html.json` 是 `tools/render_formulas.mjs` 构建期把 LaTeX 预渲染成的
+  HTML 片段（key 是公式源码），避免前端引 MathJax；`data.js` 不带这些大文件。
+- **图表**：用 chart.js + `chartjs-plugin-zoom` + `chartjs-chart-venn`，分「跨场次趋势」和「分布/人群」两类。
+  趋势图每张都有下方完整时间轴 + 拖拽刷选（`onZoomComplete` 取 `scales.x.min/max` 当区间），多图区间各自独立，
+  改一张不联动其它；图例 hover 高亮对应数据集。分布/人群图：单场弹幕数分布（桶宽可调）、弹幕密度、
+  直播流水（SC + 礼物 + 上舰按 `price×gift_num/1000` 算）、四类互动人群韦恩图（上舰/SC/礼物/弹幕，
+  按「发过弹幕 / 未发弹幕」拆两张三圆图保证七个区域含义精确）、互动人群的参与场次直方图。
+- **口径**：同接取每场心跳人气峰值（`peak` / `audience`），回访 / 新观众用 `fans.returning` 等字段；
+  只统计落在采集窗口内、有账号 id 的记录。每张图的公式说明从 `formula-html.json` 按 key 取、和中文注释放一起。
+- 图表区是动态渲染的，样式与深浅色变量在 `app.css` 的 `.st-*` 类里；改图表布局只需动 `stats-charts.js` 与这些样式，
+  不要改导出脚本的字段结构（字段由 `export_stats.py` 定，改了要重导 `stats.json`）。
 
 ### 问答 / 时间线 / 摘录话题贴 / 学习模式 / 卡片 / 搜索语法 / PWA（2026-11-24）
 
@@ -80,4 +101,4 @@
 - **本场高频词** `paintTranscript()`：对本场 `r.jp` 提 2–4 字汉字词与 3–8 字片假名词，过滤 `stopW` 后取频次前 14。点击跳到该词第一次出现的行（用 `jump(hit.t, true)` 的高亮，不另造机制）。它反映「这一场反复说什么」，与预设话题表是两套粒度。
 - **日语学习模式**：`state.learn` + `#learnMode` 开关，`renderList()` 不动 DOM 结构，靠 `.trlist.learn .tr .zh{display:none}` 隐藏译文；点 `.jp` 给该行加 `.show-zh` 展开。SC 块同属 `.tr`，自然生效。
 - **搜索语法**：`parseQuery()` 支持 `tag:` `date:` `sc:` `jp:` `zh:` 前缀，可混用。高亮词取 `ctx.text`（parseQuery 的字段），**不是 `ctx.term`**——`term` 是 `collect()` 的返回字段，写错会让 `markEsc()` 收到 undefined 并抛错。
-- **PWA**：`site/sw.js` + `site/manifest.webmanifest` 没有被 index.html 引用，靠 `gen_data.py::copy_static()` 手拷进 `.build/public/` 才会进 dist。manifest 由 `app.js` 末尾动态注入 `<link>`（避免 Vite 改写路径），SW 在 load 后同源注册。缓存名 `CACHE='live-archive-v3'`，**改 sw.js 内容时把版本号 +1**，否则旧缓存不会被清。SW 只在 HTTPS/localhost 生效；缓存失败不影响站点。
+- **PWA**：`site/sw.js` + `site/manifest.webmanifest` 没有被 index.html 引用，靠 `gen_data.py::copy_static()` 手拷进 `.build/public/` 才会进 dist。manifest 由 `app.js` 末尾动态注入 `<link>`（避免 Vite 改写路径），SW 在 load 后同源注册。缓存名 `CACHE='live-archive-v6'`，**改 sw.js 内容时把版本号 +1**，否则旧缓存不会被清。注册时拼上构建期注入的 `window.__SWVER__` 指纹（`sw.js?v=`）绕开 GitHub Pages 的 10 分钟强缓存；`index.html` 头部的 `la-sw-reset-v7` 熔断脚本会一次性注销旧 SW / 清缓存并刷新，解开旧缓存死锁。SW 对 sw.js / manifest 自身直接透传网络、不缓存；网络失败时返回可控的 503。SW 只在 HTTPS/localhost 生效；缓存失败不影响站点。详见 [SITE.md](SITE.md) 的 Cloudflare 段。

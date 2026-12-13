@@ -17,12 +17,14 @@ package.json              Vite 构建依赖（vite 本身）
 vite.config.mjs           dev server / dist 构建；启动时自动调 tools/gen_data.py
 site/
   index.html              {{TITLE}} {{DESC}} {{STREAMER}} 构建时替换，版本号构建后注入
-  assets/app.js           ES module；前端 hash 路由：#/ #/diary #/quotes #/timeline #/archive #/about（#/rhythm 重定向到摘录页）
+  assets/app.js           ES module；前端 hash 路由：#/ #/diary #/quotes #/timeline #/archive #/stats #/about（#/rhythm 重定向到摘录页）
+  assets/stats-charts.js  数据趋势页的图表模块（renderStats 动态 import）；首页指标也在其中
   assets/style.css
-  brand/                 头像、favicon、氛围底图、首页夜景（--scene 切换）与预模糊远景
+  brand/                 头像、favicon、全站随机氛围底图（--scene 切换）
   data/profile.json       主播名 / 标题 / 描述
   data/diary.json         直播日记（人工写，最新在最前）
   data/dynamics.json      B 站动态（export_dynamics.py 从 live-capture 导出，**禁止手改**）
+  data/stats.json         数据趋势页的场次统计快照（export_stats.py 从 live-capture 导出，**禁止手改**，不进 build 链）
   data/quotes.json        摘录（编辑器 / 人工挑，按 session + sel 或 date + t 挂场次）
   data/tags.json          tag 注册表（编辑器写）
   data/overrides.json     逐字稿单行覆盖（编辑器 / 人工写，含 orig / why）
@@ -43,6 +45,7 @@ tools/
   export_stats.py         live-capture 的 capture.db → site/data/stats.json（数据页趋势，ssh 只读手机库；不进 build 链）
   gen_rhythm.py           db + 手工映射 → site/data/rhythm.json（逐字稿全量按时间顺序，回应段落挂统一 refs：SC + 手工核对的弹幕；改场次改 KEY）
   gen_data.py             site/data → .build/：data.js、版本哈希、subs、静态资源（保留 whole 标记直通，当前无整场卡）
+  render_formulas.mjs     构建期把趋势页的 LaTeX 公式预渲染成 formula-html.json（Vite 构建前调用）
   export_subs.py          db → site/data/subs/（gen_data.py 调用，再复制进 .build/public/subs）
   build.py                调 Vite 构建 dist/（等价于 npm run build）
   publish.py              导出 → 构建 → commit（默认不 push）
@@ -119,11 +122,19 @@ CI：`.github/workflows/pages.yml`，`site/**` / `tools/**` / 构建配置有推
   - `/manifest.webmanifest` → 显式 `application/manifest+json`，避免 Cloudflare 按 octet-stream 返回导致 PWA 不装。
   **注意规则会合并**：同一路径命中多条时 `Cache-Control` 会被逗号拼起来，所以 `/*` 里只放安全头，缓存只写具体路径。
 - **体积**：Cloudflare 自动 Brotli；`data.js` 已降到 85 KB（只留索引层），摘录 / 日记正文 / 逐字稿按需加载。
-  单文件上限 25 MB、单次部署 2 万文件，当前 111 个文件 7.5 MB（最大是 `brand/avatar.png` 0.57 MB），余量充足。
+  单文件上限 25 MB、单次部署 2 万文件，现有体量远低于上限、余量充足（具体文件数与体积会随场次增长，
+  不在这里写死；要查就 `du -sh dist` 与 `find dist -type f | wc -l`）。
 - **两种发法**：① 连 Git 仓库，push 自动构建（预览分支也给独立 URL）；② 本地构建后
   `npx wrangler pages deploy dist --project-name live-archive`，不依赖构建机的 Node/Python 版本。
-- **Service Worker**：`CACHE` 版本号改动要 +1；预缓存从 `index.html` 里读 `assets/*?v=` 的真实地址，
-  避免和无版本号的那份各下一遍。
+- **Service Worker**：`site/sw.js` + `site/manifest.webmanifest` 由 `gen_data.py::copy_static()` 手拷进
+  `.build/public/`（index.html 不引用它们）。缓存名 `CACHE='live-archive-v6'`，**改 sw.js 内容时把版本号 +1**；
+  预缓存从 `index.html` 里读 `assets/*?v=` 的真实地址，避免和无版本号的那份各下一遍。
+  sw.js / manifest 自身在 fetch 事件里**直接透传网络、不进缓存**——浏览器靠 sw.js 字节判断是否有新版本，
+  一旦命中 stale 缓存就会把旧 SW 和旧缓存钉死（症状：`assets/assets/` 双前缀、过期的 `?v=`）。
+  注册地址带构建期注入的 `window.__SWVER__` 指纹（`sw.js?v=`，[vite.config.mjs](../vite.config.mjs) 写 index.html），
+  绕开 GitHub Pages 对 sw.js 的 10 分钟强缓存。`index.html` 头部还有一次性熔断脚本
+  （token `la-sw-reset-v7`）：拿到新版 HTML 后注销全部 SW、清空缓存并刷新一次，专治旧缓存死锁。
+  网络失败时 SW 给可控的 `503 Response`，绝不把 `undefined` 交给 `respondWith`。SW 只在 HTTPS/localhost 生效。
 
 ### 切场规则（`common.py`）
 
@@ -220,6 +231,8 @@ CI：`.github/workflows/pages.yml`，`site/**` / `tools/**` / 构建配置有推
 
 `tags.json`（list，编辑器写）：tag 注册表，前台筛选仍按条数排序。
 
-### 当前规模（2026-11-26）
+### 当前规模
 
-30 场 / 20805 条记录 / 283 段摘录 / 30 篇日记。
+**不写具体数字**（场次数、中日对照数会持续增长，写死就要反复改）。要确认当前量级，直接数：
+`ls site/data/sessions/*.json | wc -l`、`python -c "import json;print(len(json.load(open('site/data/quotes.json'))))"`。
+站点的「关于」页从 `meta.sessionCount / total / quoteCount / diaryCount` 自动读，不用手填。
