@@ -580,8 +580,8 @@ def main():
     # 摘录与日记正文同样按需取；首页要用的几句单独挑进 data.js
     quotes_ver, diary_ver = write_side(public_dir, q_out, diary_out)
 
-    # capture 场次统计快照（export_stats.py 产出）：看板页按需取，不进 data.js。
-    # 文件缺失时留空指纹，看板页给出「还没有统计」的提示，不影响其他页面。
+    # capture 场次统计快照（export_stats.py 产出）：趋势页按需取，不进 data.js。
+    # 文件缺失时留空指纹，趋势页给出「还没有统计」的提示，不影响其他页面。
     stats_ver, stats_updated = '', ''
     stats_src = os.path.join(site_dir, 'data', 'stats.json')
     if os.path.isfile(stats_src):
@@ -643,7 +643,7 @@ def main():
             # 摘录与日记正文各自的内容指纹：分开取文件，也就能分开失效
             'quotesVer': quotes_ver,
             'diaryVer': diary_ver,
-            # capture 场次统计快照：看板页按需 fetch stats.json
+            # capture 场次统计快照：趋势页按需 fetch stats.json
             'statsVer': stats_ver,
             'statsUpdated': stats_updated,
             # 字幕轨概况（场次数 / 块数 / 更新时间 / 最新场次）

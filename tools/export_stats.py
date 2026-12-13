@@ -1,14 +1,20 @@
 # -*- coding: utf-8 -*-
-"""从 live-capture 的 capture.db 导出「场次数据看板」快照到 site/data/stats.json。
+"""从 live-capture 的 capture.db 导出「场次趋势」快照到 site/data/stats.json。
 
 按 archive 已有场次（site/data/sessions/*.json）的时间窗聚合弹幕 / SC / 礼物 /
-事件，不拉明细回本机：远程一次遍历三张表，按窗口分桶后只回传紧凑统计。
+事件 / 人气采样，不拉明细回本机：远程一次遍历各表，按窗口分桶后只回传紧凑统计。
 
   python tools/export_stats.py            # 按配置走手机 ssh（默认）
   python tools/export_stats.py --ssh v20  # 显式指定 ssh 别名
   python tools/export_stats.py --db PATH  # 只读本地 capture.db
 
 输出幂等：内容没变就不重写文件。不修改 capture.db，也不碰 sessions/*.json。
+
+口径：
+- 最高同接 peak：room_peak 的 MAX（心跳人气值，2026-12-13 部署后才有）；
+  早期场次为 null，由 archive 前端用「互动人数」（弹幕+SC+礼物去重并集）替代显示。
+- 流水：SC price（元）+ 礼物 price * gift_num / 1000（金瓜子→元），silver 不计。
+- 人群重合：SC / 礼物 / 上舰 / 弹幕四类 uid 集合，各算与前一场的重复率与新增率。
 """
 import argparse
 import datetime
@@ -20,23 +26,21 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common
 
-# 远程脚本：从 stdin 读窗口 JSON，遍历三张表一次，输出聚合结果。
-# 只用双引号字符串，便于整体作为 subprocess 参数传给远端 python3 -。
 REMOTE = r'''
-import sys, json, sqlite3, datetime, os
+import sys, json, sqlite3, os
 
+# 窗口 JSON 由本地替换进这句；stdin 只传脚本本身。
 windows = json.loads(sys.stdin.read())
 p = os.path.expanduser("~/live-capture/data/capture.db")
 c = sqlite3.connect("file:" + p + "?mode=ro", uri=True)
 c.row_factory = sqlite3.Row
 
-# 按窗口起点排序做二分，但返回的是原 windows 的下标（与输出数组一致）。
+# 按窗口起点排序做二分，返回原 windows 下标（与输出数组一致）。
 order = sorted(range(len(windows)), key=lambda i: windows[i]["from"])
 starts = [windows[i]["from"] for i in order]
 ends = [windows[i]["to"] for i in order]
 
 def slot(ts):
-    """返回 ts 落在原 windows 的第几个窗口，不在任何窗口返回 -1。"""
     lo, hi = 0, len(starts) - 1
     while lo <= hi:
         mid = (lo + hi) // 2
@@ -50,42 +54,31 @@ def slot(ts):
 
 out = []
 for w in windows:
-    minutes = max(1, int((w["to"] - w["from"]) // 60000))
     out.append({
         "key": w["key"], "date": w["date"], "dateLong": w["dateLong"],
-        "start": w["start"], "end": w["end"], "from": w["from"],
-        "dm": 0, "emoji": 0, "guard": 0,
-        "sc": 0, "scAmt": 0, "scMax": 0, "scTrans": 0,
-        "gift": 0, "giftNum": 0,
-        "events": {},
-        "trend": [[0, 0, 0, 0] for _ in range(minutes)],
-        "_dmName": {}, "_medal": {}, "_scName": {}, "_gift": {}, "_giver": {},
+        "start": w["start"], "end": w["end"], "dur": w.get("dur", 0),
+        "dm": 0, "emoji": 0, "dmGuard": 0,
+        "sc": 0, "scAmt": 0, "scMax": 0,
+        "gift": 0, "giftNum": 0, "giftAmt": 0.0,
+        "events": {}, "peak": None,
+        "_uid": {"dm": set(), "sc": set(), "gift": set(), "guard": set()},
     })
 
-def bucket(w, ts, idx):
-    m = int((ts - w["from"]) // 60000)
-    if 0 <= m < len(w["trend"]):
-        w["trend"][m][idx] += 1
-
-for r in c.execute("SELECT received_at, uname, medal_name, guard_level, is_emoticon "
+for r in c.execute("SELECT received_at, uid, is_emoticon, guard_level "
                    "FROM danmaku ORDER BY received_at"):
     k = slot(r["received_at"])
     if k < 0:
         continue
     w = out[k]
     w["dm"] += 1
-    bucket(w, r["received_at"], 0)
     if r["is_emoticon"]:
         w["emoji"] += 1
     if r["guard_level"]:
-        w["guard"] += 1
-    name = r["uname"] or ""
-    w["_dmName"][name] = w["_dmName"].get(name, 0) + 1
-    medal = r["medal_name"] or ""
-    if medal:
-        w["_medal"][medal] = w["_medal"].get(medal, 0) + 1
+        w["dmGuard"] += 1
+    if r["uid"]:
+        w["_uid"]["dm"].add(r["uid"])
 
-for r in c.execute("SELECT start_time, received_at, uname, price, message_trans "
+for r in c.execute("SELECT start_time, received_at, uid, price "
                    "FROM sc_message ORDER BY received_at"):
     ts = r["received_at"] or (r["start_time"] or 0) * 1000
     k = slot(ts)
@@ -96,39 +89,67 @@ for r in c.execute("SELECT start_time, received_at, uname, price, message_trans 
     w["sc"] += 1
     w["scAmt"] += price
     w["scMax"] = max(w["scMax"], price)
-    if (r["message_trans"] or "").strip():
-        w["scTrans"] += 1
-    bucket(w, ts, 1)
-    name = r["uname"] or ""
-    w["_scName"][name] = w["_scName"].get(name, 0) + price
-    w["_giver"][name] = w["_giver"].get(name, 0) + 1
+    if r["uid"]:
+        w["_uid"]["sc"].add(r["uid"])
 
-for r in c.execute("SELECT received_at, kind, gift_name, gift_num FROM room_event "
-                   "ORDER BY received_at"):
+for r in c.execute("SELECT received_at, kind, uid, gift_num, price, coin_type "
+                   "FROM room_event ORDER BY received_at"):
     k = slot(r["received_at"])
     if k < 0:
         continue
     w = out[k]
     kind = r["kind"] or ""
     w["events"][kind] = w["events"].get(kind, 0) + 1
-    bucket(w, r["received_at"], 3)
     if kind == "gift":
         n = int(r["gift_num"] or 0)
         w["gift"] += 1
         w["giftNum"] += n
-        bucket(w, r["received_at"], 2)
-        name = r["gift_name"] or ""
-        w["_gift"][name] = w["_gift"].get(name, 0) + n
+        # 官方礼物面板 price 单位是金瓜子/厘：price / 1000 = 元。
+        # coin_type=silver 是免费银瓜子，不计入流水。
+        if r["coin_type"] == "gold":
+            w["giftAmt"] += int(r["price"] or 0) * n / 1000.0
+        if r["uid"]:
+            w["_uid"]["gift"].add(r["uid"])
+    elif kind == "guard" and r["uid"]:
+        w["_uid"]["guard"].add(r["uid"])
 
-def top(d, n=5):
-    return [[k, v] for k, v in sorted(d.items(), key=lambda kv: (-kv[1], kv[0]))[:n]]
+# 人气采样表是新增的，旧库可能没有；取不到就整列留空。
+try:
+    for r in c.execute("SELECT ts, value FROM room_peak"):
+        k = slot(r["ts"])
+        if k < 0:
+            continue
+        w = out[k]
+        val = int(r["value"] or 0)
+        w["peak"] = max(w["peak"] or 0, val)
+except sqlite3.Error:
+    pass
 
+# 人群重合：按输入顺序逐场与前一场比，只回传指标不回传 uid 集合。
+prev = None
 for w in out:
-    w["topDm"] = top(w.pop("_dmName"))
-    w["medals"] = top(w.pop("_medal"))
-    w["topSc"] = top(w.pop("_scName"))
-    w["givers"] = top(w.pop("_giver"))
-    w["topGift"] = top(w.pop("_gift"))
+    u = w.pop("_uid")
+    w["audience"] = len(u["dm"] | u["sc"] | u["gift"])
+    ov = {}
+    for name in ("sc", "gift", "guard", "dm"):
+        cur = u[name]
+        if prev is None:
+            ov[name] = {"n": len(cur), "prev": 0, "repeat": 0, "new": len(cur),
+                        "repeatRate": None, "newRate": None, "jaccard": None}
+        else:
+            before = prev[name]
+            repeat = len(cur & before)
+            union = len(cur | before)
+            fresh = len(cur - before)
+            ov[name] = {
+                "n": len(cur), "prev": len(before), "repeat": repeat, "new": fresh,
+                "repeatRate": round(repeat / len(cur), 4) if cur else None,
+                "newRate": round(fresh / len(cur), 4) if cur else None,
+                "jaccard": round(repeat / union, 4) if union else None,
+            }
+    w["overlap"] = ov
+    w["giftAmt"] = round(w["giftAmt"], 1)
+    prev = u
 
 print(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
 '''
@@ -144,25 +165,24 @@ def session_windows(site_dir):
             s = json.load(f)
         key = fn[:-5]
         year = int(key[:4])
-        date = s['date']  # 12-12
-        month, day = (int(x) for x in date.split('-'))
+        month, day = (int(x) for x in s['date'].split('-'))
+
         def ts(hm, extra=0):
             h, m = (int(x) for x in hm.split(':'))
             dt = datetime.datetime(year, month, day, h, m) + datetime.timedelta(days=extra)
             return int(dt.timestamp() * 1000)
+
         f, t = ts(s['start']), ts(s['end'])
         if t <= f:
             t = ts(s['end'], 1)  # 跨零点
-        wins.append({'key': key, 'date': date, 'dateLong': s.get('dateLong', ''),
-                     'start': s['start'], 'end': s['end'], 'from': f, 'to': t})
+        wins.append({'key': key, 'date': s['date'], 'dateLong': s.get('dateLong', ''),
+                     'start': s['start'], 'end': s['end'], 'dur': s.get('dur', 0),
+                     'from': f, 'to': t})
     return wins
 
 
 def fetch(ssh, db, windows):
-    # 窗口数据嵌进脚本常量，stdin 只传脚本本身；这样 ssh 与本地走同一份代码，
-    # 也不用在远端 shell 里处理引号。
     payload = json.dumps(windows, ensure_ascii=False)
-    # JSON 是 Python 字面量子集，直接替换掉 json.loads(sys.stdin.read()) 即可
     code = REMOTE.replace('json.loads(sys.stdin.read())', payload, 1)
     if ssh:
         proc = subprocess.run(['ssh', '-o', 'ConnectTimeout=15', ssh, 'python3 -'],
@@ -192,7 +212,6 @@ def main():
         raise SystemExit('没有场次，先跑 export.py')
     ssh = args.ssh and args.db is None
     rows = fetch(args.ssh if ssh else '', '' if ssh else (args.db or cap.get('db') or ''), wins)
-    # 远程按传入顺序输出，本地再按 key 排一次，保证顺序稳定
     order = {w['key']: i for i, w in enumerate(wins)}
     rows = sorted(rows, key=lambda r: order.get(r['key'], 9999))
     payload = {
@@ -212,8 +231,9 @@ def main():
         f.write(text)
     print('stats: %d 场 → %s' % (len(rows), args.out))
     for r in rows[-3:]:
-        print('  %s  弹幕 %d · SC %d（¥%d）· 礼物 %d'
-              % (r['date'], r['dm'], r['sc'], r['scAmt'], r['gift']))
+        print('  %s  弹幕 %d · SC ¥%d · 礼物 ¥%.0f · 同接 %s'
+              % (r['date'], r['dm'], r['scAmt'], r['giftAmt'],
+                 r['peak'] if r['peak'] is not None else '—'))
     return 0
 
 

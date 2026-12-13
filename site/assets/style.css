@@ -1578,52 +1578,11 @@ body.has-player{padding-bottom:82px}
   }
 }
 
-/* ---------- 数据看板（#/stats） ----------
-   行情看板式场次对比：每块一张卡，数值 + 与前一场的涨跌 + 分钟走势 + 榜单。
-   卡片沿用 .glass 的暖玻璃配方，涨跌固定涨红跌绿（与金融口径无关，仅表增减）。 */
-.st-grid{
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:18px;margin:34px 0 0;
+/* ---------- 场次趋势（#/stats） ----------
+   跨场折线：涨红跌绿仅表增减，与金融口径无关。卡片沿用 .glass 暖玻璃配方。 */
+.st-bar{
+  display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:22px 0 0;
 }
-.st-card{
-  position:relative;overflow:hidden;
-  padding:22px 24px 18px;border-radius:16px;border:1px solid var(--glass-edge);
-  background:var(--glass-warm),var(--glass-face);
-  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
-  box-shadow:var(--glass-shine);
-}
-.st-card::before{
-  content:"";position:absolute;left:0;top:0;bottom:0;width:3px;
-  background:var(--accent);opacity:.85;
-}
-.st-card-head{display:flex;align-items:baseline;gap:10px}
-.st-card-head h3{font-family:var(--jp);font-size:19px;font-weight:500;margin:0;color:var(--ink)}
-.st-idx{font:10px var(--mono);color:var(--accent);letter-spacing:.08em}
-.st-unit{font-size:11px;color:var(--dim-2);margin-left:auto}
-.st-value{display:flex;align-items:baseline;gap:12px;margin:12px 0 2px}
-.st-value .num,.st-value>span:first-child{
-  font:500 clamp(28px,3.4vw,40px)/1.1 var(--mono);letter-spacing:-.02em;color:var(--ink);
-}
-.st-up{color:#ff7a6b;font-size:13px;font-weight:600}
-.st-down{color:#79c99e;font-size:13px;font-weight:600}
-.st-eq{color:var(--dim-2);font-size:13px}
-.st-spark{display:block;width:100%;height:34px;margin:8px 0 14px;opacity:.85}
-.st-metrics{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 0 4px;border-top:1px solid var(--line)}
-.st-metrics>div{display:flex;align-items:baseline;gap:6px;font-size:12px}
-.st-metrics span{color:var(--dim-2)}
-.st-metrics b{font:500 13px var(--mono);color:var(--ink-2)}
-.st-rank{margin:10px 0 0}
-.st-rank h4{margin:0 0 6px;font-size:11px;letter-spacing:.14em;color:var(--dim-2);font-weight:500}
-.st-rank ol{list-style:none;margin:0;padding:0}
-.st-rank li{
-  position:relative;display:flex;align-items:center;gap:8px;
-  padding:3px 0;font-size:12px;color:var(--dim);overflow:hidden;
-}
-.st-rank li em{font:10px var(--mono);color:var(--accent);width:15px;flex:0 0 auto;font-style:normal}
-.st-rank li span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.st-rank li b{font:500 11px var(--mono);color:var(--ink-2);flex:0 0 auto}
-.st-rank li i{position:absolute;left:23px;bottom:0;height:1px;background:var(--accent);opacity:.30}
-.st-bar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:22px 0 0}
 .st-bar label{font-size:11px;letter-spacing:.16em;color:var(--dim-2)}
 .st-bar select{
   font:13px var(--sans);color:var(--ink);background:rgba(255,255,255,.05);
@@ -1632,9 +1591,58 @@ body.has-player{padding-bottom:82px}
 .st-bar select:focus{border-color:var(--fire)}
 .st-bar option{background:#1a1411;color:var(--ink)}
 .st-tip{font-size:11px;color:var(--dim-2)}
-.st-note{font-size:12px;color:var(--dim-2);line-height:1.9;margin:24px 0 0}
+.st-focus{
+  display:flex;flex-wrap:wrap;gap:6px 20px;align-items:baseline;
+  margin:26px 0 0;padding:14px 20px;border-radius:12px;
+  border:1px solid var(--glass-edge);background:var(--glass-warm),var(--glass-face);
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+  font-size:12px;color:var(--dim);
+}
+.st-focus>span:first-child{font-family:var(--jp);font-size:15px;color:var(--ink)}
+.st-focus b{color:var(--ink-2);font-weight:500}
+.st-charts{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:18px;margin:18px 0 0;
+}
+.st-panel{
+  position:relative;overflow:hidden;padding:20px 22px 16px;border-radius:16px;
+  border:1px solid var(--glass-edge);background:var(--glass-warm),var(--glass-face);
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+  box-shadow:var(--glass-shine);
+}
+.st-panel-head{display:flex;align-items:baseline;gap:10px}
+.st-panel-head h3{font-family:var(--jp);font-size:18px;font-weight:500;margin:0;color:var(--ink)}
+.st-unit{font-size:11px;color:var(--dim-2);margin-left:auto}
+.st-now{display:flex;align-items:baseline;gap:12px;margin:8px 0 2px}
+.st-now b{font:500 clamp(26px,3vw,36px)/1.1 var(--mono);letter-spacing:-.02em;color:var(--ink)}
+.st-up{color:#ff7a6b;font-size:13px;font-weight:600}
+.st-down{color:#79c99e;font-size:13px;font-weight:600}
+.st-eq{color:var(--dim-2);font-size:13px}
+.st-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:6px 0 2px}
+.st-legend span{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--dim-2)}
+.st-legend i{width:9px;height:2px;border-radius:1px;display:inline-block}
+.st-chart{display:block;width:100%;height:156px;margin:6px 0 0;overflow:visible}
+.st-gridline{stroke:var(--line);stroke-width:1;stroke-dasharray:2 4}
+.st-cursor{stroke:var(--fire);stroke-width:1;opacity:.45}
+.st-axis{fill:var(--dim-2);font:10px var(--mono)}
+.st-hit{fill:transparent;cursor:pointer}
+.st-hit:hover{fill:rgba(255,255,255,.035)}
+.st-hint{font-size:11px;color:var(--dim-2);line-height:1.8;margin:8px 0 0}
+.st-ov{margin:18px 0 0}
+.st-ovlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 20px;margin:14px 0 0}
+.st-ovrow{
+  display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;
+  padding:6px 0;border-top:1px solid var(--line);font-size:11px;color:var(--dim-2);
+}
+.st-ovname{display:inline-flex;align-items:center;gap:6px;color:var(--ink-2);min-width:88px}
+.st-ovname i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.st-ovrow b{font:500 15px var(--mono);color:var(--ink)}
+.st-note{font-size:11px;color:var(--dim-2);line-height:1.9;margin:24px 0 0}
+@media(max-width:900px){
+  .st-charts,.st-ovlist{grid-template-columns:1fr}
+}
 @media(max-width:720px){
-  .st-grid{grid-template-columns:1fr;gap:14px}
-  .st-card{padding:18px 18px 14px}
+  .st-panel{padding:16px 16px 12px}
   .st-bar select{width:100%}
+  .st-focus{padding:12px 14px}
 }
