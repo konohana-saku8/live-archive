@@ -517,7 +517,10 @@ def content_version(data, site_dir):
         hash_data['meta']['subs']['updated'] = ''
     hash_js = data_js(hash_data)
     h = hashlib.sha256(hash_js.encode('utf-8'))
-    for rel in ('assets/app.js', 'assets/style.css', 'assets/stats-charts.js', '../package-lock.json'):
+    # sw.js 也计入指纹：它虽由 copy_static 原样带过去、不参与打包，但内容一改
+    # 就必须换地址。否则 GitHub Pages 对 sw.js 的 max-age=600 会让浏览器一直
+    # 拿到旧 SW（Cloudflare 有 must-revalidate 才没这问题），新版本永远装不上。
+    for rel in ('assets/app.js', 'assets/style.css', 'assets/stats-charts.js', 'sw.js', '../package-lock.json'):
         # 按 LF 归一化后再算：工作区若是 CRLF，本地与 CI 算出的版本号会不一致
         with open(os.path.join(site_dir, rel), encoding='utf-8') as f:
             h.update(f.read().replace('\r\n', '\n').encode('utf-8'))

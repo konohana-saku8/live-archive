@@ -122,6 +122,8 @@ function archivePlugin() {
           .replace(/\{\{TITLE\}\}/g, manifest.profile.title || '')
           .replace(/\{\{DESC\}\}/g, manifest.profile.desc || '')
           .replace(/\{\{STREAMER\}\}/g, manifest.profile.streamer || '')
+          // SW 地址指纹：和 assets 的 ?v= 用同一个版本号，内容不变就不换地址
+          .replace(/\{\{SWVER\}\}/g, manifest.version || '')
         return html
       },
     },

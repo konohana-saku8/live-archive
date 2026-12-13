@@ -2726,6 +2726,10 @@
   document.head.appendChild(link);
   if (!('serviceWorker' in navigator)) return;
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js').catch(function () {});
+    // SW 地址带内容指纹：GitHub Pages 对 sw.js 强缓存 10 分钟（Cloudflare 是
+    // must-revalidate），固定地址会让浏览器更新检查一直命中旧 SW、新版永远装不上。
+    // 换了 query 就是全新 URL，必定回源拿最新脚本；query 不影响默认 scope。
+    var v = window.__SWVER__ ? '?v=' + window.__SWVER__ : '';
+    navigator.serviceWorker.register('sw.js' + v).catch(function () {});
   });
 })();

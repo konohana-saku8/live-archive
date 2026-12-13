@@ -5,12 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{TITLE}}</title>
 <meta name="description" content="{{DESC}}">
+<!-- SW 内容指纹：由构建期注入，app.js 注册时拼到 sw.js? v= 上，绕开 GitHub
+     Pages 对 sw.js 的 10 分钟强缓存；不注入时留空，SW 仍用固定地址注册。 -->
+<script>window.__SWVER__='{{SWVER}}';</script>
 <!-- 一次性熔断：旧版 Service Worker 曾把自身/入口缓存钉死，导致浏览器一直加载
      过期的 ?v= 资源和错误的 assets/assets/ 路径。这里在拿到新版 HTML 后主动
      注销全部 SW 并清空缓存，刷新一次即恢复；token 保证每台设备只做一次。 -->
 <script>
 (function () {
-  var TOKEN = 'la-sw-reset-v6';
+  var TOKEN = 'la-sw-reset-v7';
   try {
     if (localStorage.getItem(TOKEN)) return;
     localStorage.setItem(TOKEN, '1');
