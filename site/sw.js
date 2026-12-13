@@ -1,7 +1,7 @@
 /* 离线缓存：首次打开后把页面骨架、样式、脚本、数据和场景图存下来，
    之后断网也能翻已缓存的内容。改动本文件时把 CACHE 的版本号 +1，
    旧缓存会在 activate 阶段清掉。 */
-var CACHE = 'live-archive-v3';
+var CACHE = 'live-archive-v4';
 var SCOPE = self.registration.scope;
 
 // 固定路径的静态资源；assets/ 下的三个文件 URL 上带 ?v=<hash>，构建后才知道，
@@ -10,7 +10,6 @@ var PRECACHE = [
   SCOPE,
   SCOPE + 'index.html',
   SCOPE + 'brand/scene-girls.webp',
-  SCOPE + 'brand/home-night.webp',
   SCOPE + 'manifest.webmanifest'
 ];
 

@@ -517,7 +517,7 @@ def content_version(data, site_dir):
         hash_data['meta']['subs']['updated'] = ''
     hash_js = data_js(hash_data)
     h = hashlib.sha256(hash_js.encode('utf-8'))
-    for rel in ('assets/app.js', 'assets/style.css'):
+    for rel in ('assets/app.js', 'assets/style.css', 'assets/stats-charts.js', '../package-lock.json'):
         # 按 LF 归一化后再算：工作区若是 CRLF，本地与 CI 算出的版本号会不一致
         with open(os.path.join(site_dir, rel), encoding='utf-8') as f:
             h.update(f.read().replace('\r\n', '\n').encode('utf-8'))
@@ -583,6 +583,7 @@ def main():
     # capture 场次统计快照（export_stats.py 产出）：趋势页按需取，不进 data.js。
     # 文件缺失时留空指纹，趋势页给出「还没有统计」的提示，不影响其他页面。
     stats_ver, stats_updated = '', ''
+    stats_overview = {}
     stats_src = os.path.join(site_dir, 'data', 'stats.json')
     if os.path.isfile(stats_src):
         with open(stats_src, encoding='utf-8') as f:
@@ -592,13 +593,54 @@ def main():
             f.write(stats_txt)
         stats_ver = hashlib.sha256(stats_txt.encode('utf-8')).hexdigest()[:10]
         try:
-            stats_updated = json.loads(stats_txt).get('updated', '')
+            stats_data = json.loads(stats_txt)
+            stats_updated = stats_data.get('updated', '')
+            # 首页「数据概览」：不用累计量——累计值只随采集天数涨，说明不了内容。
+            # 主数值取按采集日的均值，副行给最近一日相对前一日的增减。
+            days = (stats_data.get('extra') or {}).get('days') or []
+            if len(days) >= 2:
+                last, prev = days[-1], days[-2]
+                n = len(days)
+                def density(x):
+                    m = x.get('minutes', 0)
+                    return (x.get('dm', 0) or 0) / m if m else 0
+                def pct(cur, before):
+                    if not before:
+                        return {'t': '0.0%', 'd': 0}
+                    r = round((cur - before) / before * 100, 1)
+                    if r == 0:
+                        return {'t': '0.0%', 'd': 0}
+                    return {'t': ('+' if r > 0 else '−') + str(abs(r)) + '%',
+                            'd': 1 if r > 0 else -1}
+                stats_overview = {
+                    'avgAud': round(sum(d.get('audience', 0) for d in days) / n),
+                    'avgMin': round(sum(d.get('minutes', 0) for d in days) / n, 1),
+                    'dmDensity': round(density({
+                        'dm': sum(d.get('dm', 0) for d in days),
+                        'minutes': sum(d.get('minutes', 0) for d in days)}), 1),
+                    'avgReturning': round(sum(
+                        ((d.get('fans') or {}).get('returning', 0) or 0) for d in days) / n),
+                    'pctAud': pct(last.get('audience', 0), prev.get('audience', 0)),
+                    'pctMin': pct(last.get('minutes', 0), prev.get('minutes', 0)),
+                    'pctDensity': pct(density(last), density(prev)),
+                    'pctReturning': pct(
+                        ((last.get('fans') or {}).get('returning', 0) or 0),
+                        ((prev.get('fans') or {}).get('returning', 0) or 0)),
+                    'lastDate': last.get('key', ''),
+                    'prevDate': prev.get('key', ''),
+                    'days': n,
+                }
         except (ValueError, TypeError):
             pass
     else:
         stale_stats = os.path.join(public_dir, 'stats.json')
         if os.path.exists(stale_stats):
             os.remove(stale_stats)
+
+    # 旧版本发布过 dm_audit.json（高频账号排查快照），构建暂存目录残留会被 Vite 拷进产物。
+    stale_audit = os.path.join(public_dir, 'dm_audit.json')
+    if os.path.exists(stale_audit):
+        os.remove(stale_audit)
 
     # 旧版本单独发布过 rhythm.json，构建暂存目录里残留会被 Vite 一起拷进产物
     stale_rhythm = os.path.join(public_dir, 'rhythm.json')
@@ -646,6 +688,8 @@ def main():
             # capture 场次统计快照：趋势页按需 fetch stats.json
             'statsVer': stats_ver,
             'statsUpdated': stats_updated,
+            # 首页数据概览卡片：构建期从同一份 stats 里挑好，页面不必再取大文件
+            'statsOverview': stats_overview,
             # 字幕轨概况（场次数 / 块数 / 更新时间 / 最新场次）
             'subs': subs_meta,
         },

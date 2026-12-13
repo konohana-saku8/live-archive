@@ -14,5 +14,12 @@
     "@types/node": "^22.20.5",
     "vite": "^7.1.5",
     "wrangler": "^4.167.0"
+  },
+  "dependencies": {
+    "chart.js": "^4.6.3",
+    "chartjs-chart-venn": "^4.3.7",
+    "chartjs-plugin-zoom": "^2.2.0",
+    "katex": "^0.19.1",
+    "nouislider": "^15.8.1"
   }
 }

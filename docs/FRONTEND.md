@@ -7,13 +7,16 @@
 
 ### 装饰插图（2026-11-14 起）
 
-`site/brand/` 的装饰图由 `tools/prepare_art.py <场景图> <白底立绘图>` 从原图生成；另有 `python tools/prepare_art.py --far` 从 `home-night.webp` 预渲染远景层。不要直接改产物：
+`site/brand/` 的场景图由 `tools/prepare_art.py <场景图> <白底立绘图>` 从原图生成（转 1024px 宽 / WebP q72）。不要直接改产物。桌面壁纸不再按页面或时段固定：加载时由 `index.html` 内联脚本从三张里随机选一张写入 `--scene`，全站共用，切页不换。
 
 | 文件 | 用途 |
 |---|---|
-| `scene-girls.webp` | 非首页栏目的氛围底图（`.amb-scene`，压暗 + 视差），1024px 宽 / WebP q72，约 85 KB；关于页头图已下线（2026-11-15 用户指定，避免和背景重复） |
-| `home-night.webp` | 首页专属夜景，由 `body.is-home` 切换 `--scene`，左侧留白给文字；1280px 宽 / q72，约 17 KB |
-| `home-night-far.webp` | 首页远景层（`.amb-far`），`blur(7px)` / `brightness(.82)` / `saturate(.85)` 已烘进图，约 6 KB |
+| `scene-girls.webp` | 桌面壁纸池之一，插画底图；1024px 宽 / WebP q72，约 85 KB |
+| `home-autumn.webp` | 桌面壁纸池之一，红叶暮景；关于页头图已下线（2026-11-15 用户指定，避免和背景重复） |
+| `scene-crab-sunrise.webp` | 桌面壁纸池之一，日出机械螃蟹；1024px 宽 / WebP q72，约 63 KB |
+| `mobile-*.webp` | 手机竖屏壁纸池（sunset / moonlit / window / teatime），加载时随机取一张 |
+
+**已下线的资源**（2026-12-13 用户指定）：`home-night.webp` 与其远景图 `home-night-far.webp` 已删除——夜景壁纸过于压抑。首页专属远景层 `.amb-far` 与凌晨定时切夜景逻辑此前也已取消，全站统一用随机壁纸；`prepare_art.py` 的 `--far` 分支随之移除。
 
 **右下角立绘已下线**（2026-11-15 用户指定）：`character-full.webp` 连同 `.amb-char` 层、呼吸动画、`body.scrolled` 与 `--rot` 变量一并移除，站点不再发布这张图。`prepare_art.py` 仍保留白底立绘的处理能力备用，但产物不要放回 `site/brand/`；若要恢复立绘，白底必须按**边缘连通域**抠，不能按「接近白色」整体抠——衣服上的白花、眼白、皮肤高光也是浅色，会被一起吃掉。
 
@@ -23,9 +26,9 @@
 
 改氛围层时别把下面几条改回去，否则鼠标一动就掉帧：
 
-- **不写 `:root` 自定义属性做逐帧视差**。JS 每帧只改 `.amb-far` / `.amb-scene` / `.amb-embers` / `.amb-light` 这几个层的 inline `transform`；原来写在 `document.documentElement` 上的 `--dx/--dy/--rx/--ry/--lx/--ly` 会让整棵文档树每帧重算样式。卡片（`.hero-links` / `.hs-tilt`）倾斜每 6 帧更新一次，靠 `.22s transition` 补中间帧；首页是动态渲染的，用 `MutationObserver` 重新抓这两个元素。
+- **不写 `:root` 自定义属性做逐帧视差**。JS 每帧只改 `.amb-scene` / `.amb-embers` / `.amb-light` 这几个层的 inline `transform`；原来写在 `document.documentElement` 上的 `--dx/--dy/--rx/--ry/--lx/--ly` 会让整棵文档树每帧重算样式。卡片（`.hero-links` / `.hs-tilt`）倾斜每 6 帧更新一次，靠 `.22s transition` 补中间帧；首页是动态渲染的，用 `MutationObserver` 重新抓这两个元素。
 - **光晕用位移不用改渐变中心**。`.amb-light` 是固定 1120px 的渐变圆，靠 `translate3d` 跟随鼠标；若改回 `radial-gradient(... at var(--lx) var(--ly))`，每帧都要重绘整屏渐变。
-- **运行时不做大面积 blur / backdrop-filter**。远景模糊预烘进 `home-night-far.webp`；sticky header 与音乐面板不用 `backdrop-filter`（背景每帧在动，会强制逐帧重采样），改用接近不透明的实色。
+- **运行时不做大面积 blur / backdrop-filter**。sticky header 与音乐面板不用 `backdrop-filter`（背景每帧在动，会强制逐帧重采样），改用接近不透明的实色。
 - 各层带 `will-change:transform` 固定在合成层上；`grain` 用 `translateZ(0)` 单独提升，避免跟着背景重绘。低通系数 `0.13`、收敛阈值 `0.005`，鼠标停下即停 rAF。
 
 ### 话题分类（2026-11-15 扩充到 23 类）
@@ -62,7 +65,7 @@
 - **播放条的 fixed 陷阱**：`index.html` 的 `<div id="playerDock">` 必须挂在 `<main id="app">` **之外**。`playPageIn()` 给 main 加的 `.page-in` 动画带 `transform`，会创建 fixed 包含块；播放条若放在 main 内会被定位到文档底部（实测 `getBoundingClientRect().top ≈ 43000`）而不是视口。`stopLive()` 清空 dock 与 `.has-player`，`paintTranscript()` 开头也调它，换场次同样清理。
 - **时间映射**：`baseMin` 已是开播当天的总分钟，`want = baseMin*60 + frac*dur*60`；跨零点场次（开播 ≥12 点）用 `sessionSec()` 给 00:xx 的行 +86400。别在 `want` 里再额外加开播小时，会重复。
 - **只看 SC**：逐字稿里**没有**精确的 SC 边界（话题 0 只是「打赏/SC」关键词分类，她的回应散落在后续行）。所以 `scBlock()` 用本场 `D.quotes` 里带 `sc` 字段的摘录当 SC 单元：观众原文作引用、她的 `jp/zh` 作跟帖，附「在原稿中定位」深链。数据来源可靠、不靠猜边界。
-- **凌晨场夜景**：`paintTranscript()` 按开播小时 `<6 || >=20` 调 `setNightScene()` 给 body 加 `.is-night`（复用 `home-night.webp`），换路由由 `route()` 统一清除。
+- **背景音乐播放器**（2026-12-13 用户指定）：左下角 compact 横条，展开是全控件一行（唱片/播放/曲名/进度/时间/循环/音量），点收起按钮缩成左下角一枚音符圆钮；`bgmFold`（圆钮）展开、`bgmClose`（横条内）收起。窄屏（`<720px`）默认收起。跟稿播放条出现时（`body.has-player`）播放器与回顶按钮一起抬到 `bottom:74px`。
 - **首页开播热力图** `heatmapHTML()`：最近 16 周方格，`byDay` 取每天场数定深浅，有直播的格子链到 `#/archive?d=YYYY-MM-DD`。不写「最长连续开播 N 天」（口径同上）。
 - **摘录页只有一个视图**（2026-11-28 用户定稿）：`renderQuotes()` 只读 `quotes.json`（当前 296 条人工摘要）。131 张整场卡因信息量太大已撤下，旧 `#/rhythm` 回到摘录页，旧 `?scope=full` 不再进入整场视图；`rhythm.json` 不发布，前端没有 `rhythmAsQuotes()` / `loadRhythm()` / `AR`。引用仍走 `quoteRefs()`（一段可挂多条 SC / 弹幕），滚动触底加载逻辑不变。列表顺序即 `quotes.json` 文件顺序，按火羽发言时间正序；编辑器列表同序。
 - **换页淡入 / 阅读进度**：`playPageIn()` 给 `#app` 加 `.page-in`（`prefers-reduced-motion` 下跳过）；`updateProgress()` 把滚动比例写到 `#readprog` 的 `scaleX`。两者都在 `index.html` / `style.css` 里有对应节点与样式。

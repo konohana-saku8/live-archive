@@ -40,6 +40,7 @@ tools/
   overrides.py            逐行覆盖的读取与套用（export / export_subs 共用）
   export.py               db → site/data/sessions/
   export_dynamics.py      live-capture 的 dynamics 表 → site/data/dynamics.json（默认 ssh 只读手机库）
+  export_stats.py         live-capture 的 capture.db → site/data/stats.json（数据页趋势，ssh 只读手机库；不进 build 链）
   gen_rhythm.py           db + 手工映射 → site/data/rhythm.json（逐字稿全量按时间顺序，回应段落挂统一 refs：SC + 手工核对的弹幕；改场次改 KEY）
   gen_data.py             site/data → .build/：data.js、版本哈希、subs、静态资源（保留 whole 标记直通，当前无整场卡）
   export_subs.py          db → site/data/subs/（gen_data.py 调用，再复制进 .build/public/subs）
@@ -64,6 +65,10 @@ python tools/export.py
 python tools/export.py --dry-run          # 先看会改什么，「清掉」必须是 0
 python tools/export_dynamics.py           # B 站动态：默认 ssh 只读手机 capture 库
 python tools/export_dynamics.py --db PATH # 改读本地 capture.db（通常为空，仅调试）
+
+# 数据页趋势（下播收尾：手机在线时跑，须在 export_dynamics.py 之后，读 dynamics.json）
+python tools/export_stats.py --ssh v20    # → site/data/stats.json；幂等，updated 字段每次会变
+python tools/export_stats.py --db PATH    # 改读本地 capture.db（调试用）
 
 # 把近期 overrides 回写 DB（默认原文+译文；写前自动备份到 .data/backups/）
 python tools/writeback_overrides.py --since 2026-11-13 --dry-run
@@ -145,6 +150,7 @@ CI：`.github/workflows/pages.yml`，`site/**` / `tools/**` / 构建配置有推
 | `tools/fixes_data.json` / `tools/asr_fixes.py` | 编辑器 / 人工 | 能；全局修正，下次 export 生效 |
 
 - **`npm run build` 只跑 gen_data + Vite，不跑 export**。在编辑器里改的 `overrides.json` 必须先 `export.py`（或点编辑器「重建站点」）才会进 sessions 和 dist；只 build 的话，页面仍是旧译文。**编辑器保存摘录 / 行内修改本身也不会写 sessions**：摘录写 `quotes.json`，行内修改写 `overrides.json`，sessions 只在 export 时被重写。
+- **数据页 `stats.json` 也不进 build 链**：它只能由 `export_stats.py --ssh v20` 从手机库更新，下播收尾时手动跑（见 [WORKFLOW.md](WORKFLOW.md) 第 2 步）。只 build 不会刷新趋势图。
 - **`export.py` 会删文件**：`site/data/sessions/` 里存在、但这次从 DB 没生成出来的场次会被 `os.remove()`。`export_subs.py` 同理删 subs。「跳过」是时间窗过滤，不等于安全——被跳过且磁盘上有文件的场次也会进「移除」。
 - **会让 export 删除历史场次的配置改动**：`source.db` 指错（尤其旧的 C# 库）、`time_window` 改窄、`time_window_keep` 漏掉白天场、`session_gap_min` / `min_records` 改变导致场次文件名变化。动这些之前先 `export.py --dry-run`，确认「清掉 0」。
 - **编辑器「重建站点」= export → export_subs → gen_data → Vite**，同样有删除风险；DB 不稳时不要直接点，先手动 dry-run。

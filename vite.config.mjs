@@ -59,6 +59,16 @@ function generate() {
   return JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
 }
 
+/** 构建期把公式渲染成静态 HTML，浏览器端免带 KaTeX 解析器。 */
+function renderFormulas() {
+  const script = path.join(repoRoot, 'tools', 'render_formulas.mjs')
+  try {
+    execFileSync(process.execPath, [script], { cwd: repoRoot, stdio: 'inherit' })
+  } catch (err) {
+    throw new Error('[live-archive] 公式预渲染失败')
+  }
+}
+
 function archivePlugin() {
   let manifest = { version: '', profile: {} }
   let isBuild = false
@@ -69,6 +79,7 @@ function archivePlugin() {
     // 在 Vite 初始化 publicDir 之前把 .build/ 准备好，dev 与 build 共用同一份数据
     config() {
       manifest = generate()
+      renderFormulas()
     },
 
     configResolved(config) {
@@ -149,7 +160,7 @@ export default defineConfig({
       output: {
         // 不按内容改名：版本号由上面统一注入，产物路径与旧 build.py 保持一致
         entryFileNames: 'assets/app.js',
-        chunkFileNames: 'assets/[name].js',
+        chunkFileNames: 'assets/[name]-[hash].js',
         assetFileNames(info) {
           const name = (info.names && info.names[0]) || info.name || ''
           if (name.endsWith('.css')) return 'assets/style.css'

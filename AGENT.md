@@ -63,7 +63,7 @@ LiveTranslate 和 danmaku-it 都往这个库里写，live-archive 从里面读�
 
 用户说「整理今天的直播 / 收尾 / 这场完了 / 挑点摘录」时，走直接改 JSON 的流程，**不一定要开编辑器**。入口 skill 在 [.skills/live-archive-daily/SKILL.md](.skills/live-archive-daily/SKILL.md)，只给触发词与流程骨架，按顺序读 [WRITING-RULES.md](docs/WRITING-RULES.md)（写作口径）、[EXCERPT_RULES.md](docs/EXCERPT_RULES.md)（引用格式与查找）、[WORKFLOW.md](docs/WORKFLOW.md)、[SITE.md](docs/SITE.md)。**规范一律以仓库文档为准**，skill 只管触发和索引；当场指定优先。
 
-capture 手机地址**以 `~/.ssh/config` 的 `v20` 为准，不写死 IP**（搬家 / 换网络只改 ssh config）。默认只本地提交；用户明说后才 `git push origin main`（origin 走 443），不要跑 `publish.py --push`（会重跑 export + build 并自动 commit 只有时间戳的 data 提交）。
+capture 手机地址**以 `~/.ssh/config` 的 `v20` 为准，不写死 IP**（搬家 / 换网络只改 ssh config）。收尾时要刷新数据页：先 `python tools/export_dynamics.py` 再 `python tools/export_stats.py --ssh v20`（后者读前者产出的 dynamics.json，顺序不能倒；都不进 build 链，手机离线就跳过并说明）。默认只本地提交；用户明说后才 `git push origin main`（origin 走 443），不要跑 `publish.py --push`（会重跑 export + build 并自动 commit 只有时间戳的 data 提交）。
 
 ---
 

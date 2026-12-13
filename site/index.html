@@ -13,11 +13,20 @@
 <body class="is-home">
 <!-- 阅读进度：贴在视口顶端的一条细线，随滚动推进；只在有正文的页面显示 -->
 <div class="readprog" id="readprog" aria-hidden="true"><i></i></div>
-<!-- 氛围层：远景 → 场景 → 压暗遮罩 → 跟随鼠标的暖光 → 上浮灯尘。
+<!-- 氛围层：场景 → 压暗遮罩 → 跟随鼠标的暖光 → 上浮灯尘。
      整层不吃鼠标事件，也不参与布局；JS 只在有精确指针的系统上启用多层视差与伪 3D 倾斜。
-     首页用 home-autumn.webp（暮色红叶神社），夜间切 home-night.webp，其余页沿用 scene-girls.webp。 -->
+     桌面壁纸每次加载从三张插画里随机选一张，所有页面共用；手机竖屏另用四张竖图。 -->
 <div class="ambient" aria-hidden="true">
-  <div class="amb-far"></div>
+  <script>
+    (function () {
+      var pool = ['scene-girls', 'home-autumn', 'scene-crab-sunrise'];
+      var name = pool[Math.floor(Math.random() * pool.length)];
+      // 自定义属性里的相对地址按 style.css 所在目录解析，写 brand/ 会变成
+      // assets/brand/ 而 404；这里直接按文档地址生成绝对 URL。
+      var url = new URL('brand/' + name + '.webp', document.baseURI).href;
+      document.documentElement.style.setProperty('--scene', 'url("' + url + '")');
+    })();
+  </script>
   <div class="amb-scene"></div>
   <!-- 手机竖屏专用背景：每次打开随机取四张里的一张，只加载一张，不做动画 -->
   <div class="amb-mobile"><i></i></div>
@@ -80,10 +89,6 @@
 
 <main id="app"></main>
 
-<!-- 跟稿播放条挂在这里，独立于 #app：main 的淡入动画带 transform，
-     会让 fixed 子元素相对它定位，播放条就滚出视口了。 -->
-<div id="playerDock"></div>
-
 <footer class="foot">
   <div class="foot-top">
     <div class="foot-id">
@@ -110,31 +115,26 @@
   </svg>
 </button>
 
-<!-- 背景音乐：贴在右侧边缘的固定浮层，折叠后只留 "<" 把手。
+<!-- 背景音乐：左下角的 compact 横条，收起后缩成一枚音符圆钮。
      音频不预加载，默认不播放，只有点播放键才取；音量默认很小，可自行调。 -->
 <aside class="bgm" id="bgm" aria-label="背景音乐">
-  <button class="bgm-tab" id="bgmFold" type="button" aria-controls="bgmPanel" aria-expanded="true" title="收起播放器">
-    <span class="bgm-chev" aria-hidden="true">&gt;</span>
+  <!-- 收起态：点音符圆钮展开横条 -->
+  <button class="bgm-chip" id="bgmFold" type="button" aria-controls="bgmPanel" aria-expanded="false" title="展开播放器">
     <span class="bgm-note" aria-hidden="true">&#9834;</span>
   </button>
+  <!-- 展开态：单行细横条，所有控件压在一行 -->
   <div class="bgm-panel" id="bgmPanel">
-    <div class="bgm-head">
-      <span class="bgm-disc" aria-hidden="true"></span>
-      <span class="bgm-meta"><strong>また明日</strong><em>MATSU</em></span>
+    <button class="bgm-close" id="bgmClose" type="button" title="收起播放器" aria-label="收起播放器"><span aria-hidden="true">⌄</span></button>
+    <span class="bgm-disc" aria-hidden="true"></span>
+    <button class="bgm-play" id="bgmPlay" type="button" aria-label="播放背景音乐" aria-pressed="false"><span class="bgm-ico" aria-hidden="true"></span></button>
+    <span class="bgm-meta"><strong>また明日</strong><em>MATSU</em></span>
+    <div class="bgm-seek">
+      <input class="bgm-bar" id="bgmBar" type="range" min="0" max="1000" step="1" value="0" aria-label="播放进度">
     </div>
-    <div class="bgm-row">
-      <button class="bgm-play" id="bgmPlay" type="button" aria-label="播放背景音乐" aria-pressed="false"><span class="bgm-ico" aria-hidden="true"></span></button>
-      <div class="bgm-seek">
-        <input class="bgm-bar" id="bgmBar" type="range" min="0" max="1000" step="1" value="0" aria-label="播放进度">
-        <span class="bgm-time"><span id="bgmNow">0:00</span> / <span id="bgmDur">--:--</span></span>
-      </div>
-    </div>
-    <div class="bgm-foot">
-      <button class="bgm-loop is-on" id="bgmLoop" type="button" aria-pressed="true" title="循环播放"><span aria-hidden="true">&#8635;</span> 循环</button>
-      <span class="bgm-vol-label">音量</span>
-      <input class="bgm-volume" id="bgmVol" type="range" min="0" max="100" step="1" value="30" aria-label="背景音乐音量">
-      <span class="bgm-vol-num" id="bgmVolNum">30</span>
-    </div>
+    <span class="bgm-time"><span id="bgmNow">0:00</span> / <span id="bgmDur">--:--</span></span>
+    <button class="bgm-loop is-on" id="bgmLoop" type="button" aria-pressed="true" title="循环播放"><span aria-hidden="true">&#8635;</span></button>
+    <input class="bgm-volume" id="bgmVol" type="range" min="0" max="100" step="1" value="30" aria-label="背景音乐音量">
+    <span class="bgm-vol-num" id="bgmVolNum">30</span>
   </div>
 </aside>
 <!-- src 由 app.js 在运行时指定：交给 Vite 处理会被搬进 assets/ 并吃一年不可变缓存 -->
@@ -151,7 +151,7 @@
     <h2 id="noticeTitle">阅读须知</h2>
     <p>本站由个人维护。火羽是个人势、没有团队；这里的内容不代表火羽及其粉丝的立场，也与火羽本人无关。</p>
     <p>「话一旦被别人写下来，写的人的主观就会掺进去——我明明说的是狗，抄下来的人却记成了猫，再传一层又变成别的。」这里的逐字稿与摘录也是这样：本质是个人转录，不是录音回放，断句、取舍和译法都带着整理者的判断，未必是她的原意。</p>
-    <p><b class="hl">逐字稿与弹幕可能存在识别错误，引用前请核对原直播</b>，不要断章取义；更不要拿这些内容去给火羽带节奏、挑事或引战。</p>
+    <p><b class="hl">逐字稿与弹幕可能存在识别错误，引用前请核对原直播</b>。</p>
     <p class="notice-more"><a href="#/about">关于本站 →</a></p>
     <div class="notice-acts">
       <button class="notice-btn ghost" id="noticeNever" type="button">不再显示</button>

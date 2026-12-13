@@ -5,7 +5,7 @@ description: 火羽（hibane-hinome）直播结束后的收尾流程——定位
 
 # 直播收尾（live-archive）
 
-把一场直播从数据库搬到站点上，产出三样东西：**逐字稿**由脚本导出（禁止手改），**日记**和**摘录**由人工读完全文后写定（禁止脚本自动概括）。每场都要走完，一场不落。
+把一场直播从数据库搬到站点上，产出三样东西：**逐字稿**由脚本导出（禁止手改），**日记**和**摘录**由人工读完全文后写定（禁止脚本自动概括），外加从手机库刷新**数据页**趋势。每场都要走完，一场不落。
 
 > **这是入口，不是规范副本。**一切口径以仓库文档为准；与旧的用户级 skill 冲突时也以仓库为准。按顺序读：
 >
@@ -39,14 +39,17 @@ cd D:/HibaneHinome/live-archive && python tools/export.py
 
 从 `TranslationHistory` 按场次的 `start + dur*60` 导出全文到 `.state/_dump_*.txt` 并**分段读完**（几百行）。逐条标：专名 / 同音 ASR 误识、机器译文翻反、这条在回应哪条 SC / 弹幕。跳过段落一定会出错。见 [AGENT.md 第 2 节](../../AGENT.md) 与 [WRITING-RULES.md 第 24、25 条](../../docs/WRITING-RULES.md)。
 
-### 3. 取手机库的 SC 与动态
+### 3. 取手机库的 SC 与动态，并更新数据页
 
 capture 地址可能变，**一律用 `~/.ssh/config` 里的别名 `v20`，不要写死 IP**（搬家 / 换网络只改 ssh config）。当场次数据拿不到时先 `ssh -o ConnectTimeout=12 v20 'echo OK'`，不通再试 adb。
 
 ```bash
 python tools/export_dynamics.py            # 更新 site/data/dynamics.json（禁止手改）
+python tools/export_stats.py --ssh v20     # 更新 site/data/stats.json（数据页趋势）
 ssh v20 'python3 - <<PY ... PY'            # 只读查当天 sc_message / danmaku / dynamics
 ```
+
+**数据页这一步有先后依赖**：`export_stats.py` 会读刚生成的 `dynamics.json`（开播与动态时刻图），必须先跑 `export_dynamics.py` 再跑它；两者都不跑 `export.py`，也不改 sessions。命令幂等，内容没变不重写文件；每次重跑会更新 `stats.json` 的 `updated` 字段（提交噪声，属预期）。**手机离线时跳过这两步并在汇报里说明，不阻断**写日记 / 挑摘录 / 构建等其他收尾工作——数据页落后一天不影响逐字稿与摘录。它是唯一需要从手机 capture 库更新的站点数据，`npm run build` 不跑它。
 
 查库连接串用 `file:<path>?mode=ro`；时间参数**必须带日期**（`strptime("2026-12-12 "+hms, "%Y-%m-%d %H:%M:%S")`），只写时分秒会得到 1900 年负时间戳、查询结果必然 0 条，容易误判「没采到」。见 [DATABASE.md](../../docs/DATABASE.md) 与 [EXCERPT_RULES.md 第 4 条](../../docs/EXCERPT_RULES.md)。
 
@@ -98,5 +101,6 @@ origin 走 443（`ssh://git@ssh.github.com:443/...`）；`dist` 已最新时**�
 | 手机库连不上 | 地址以 `v20` 为准，不通先测连通性，别急着改成写死 IP |
 | SC 只在 SC 里搜不到 | 提问可能来自弹幕；SC 和弹幕都要搜 |
 | 查库 0 条但明明有 | 时间参数没带日期，见流程第 3 步 |
+| 数据页图表没更新 | `export_stats.py` 没跑或手机离线；它不进 `npm run build`，且须在 `export_dynamics.py` 之后 |
 
 更多见 [PITFALLS.md](../../docs/PITFALLS.md) 与 [WORKFLOW.md](../../docs/WORKFLOW.md)。

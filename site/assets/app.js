@@ -185,8 +185,8 @@
     setFoot();
   }
 
-  var state = { q: '', hideEmpty: false, scOnly: false, tag: '全部', qs: 'all', qShown: 0, dpage: 1, spage: 1, counted: false,
-    tlKind: 'all', learn: false };
+  var state = { q: '', hideEmpty: false, tag: '全部', qs: 'all', qShown: 0, dpage: 1, spage: 1, counted: false,
+    tlKind: 'all' };
   var QBATCH = 12;   // 摘录每次渲染的条数
   var DPAGE = 4;     // 日记每页篇数
   var SPAGE = 6;     // 首页「全部场次」每页场数
@@ -198,10 +198,6 @@
     if (live.timer) { clearInterval(live.timer); live.timer = 0; }
     if (live.onScroll) { window.removeEventListener('scroll', live.onScroll); live.onScroll = 0; }
     live.reading = null;
-    // 跟稿播放条是 fixed 浮层，只在逐字稿页存在；离开时把预留的底部空间一并撤掉
-    document.body.classList.remove('has-player');
-    var dock = document.getElementById('playerDock');
-    if (dock) dock.innerHTML = '';
   }
 
   // HH:MM[:SS] → 当天秒数；跨零点场次由调用方用 startH 决定要不要 +86400
@@ -326,14 +322,17 @@
     var els = app.querySelectorAll('.cv');
     for (var i = 0; i < els.length; i++) {
       (function (el) {
-        var to = parseInt(el.getAttribute('data-n'), 10) || 0;
-        if (quiet) { el.textContent = num(to); return; }
+        var raw = el.getAttribute('data-n') || '';
+        var dec = raw.indexOf('.') >= 0;
+        var to = parseFloat(raw) || 0;
+        var show = function (v) { return dec ? v.toFixed(1) : num(Math.round(v)); };
+        if (quiet) { el.textContent = show(to); return; }
         var t0 = 0;
         function step(ts) {
           if (!t0) t0 = ts;
           var p = Math.min(1, (ts - t0) / 850);
           var k = 1 - Math.pow(1 - p, 3);          // easeOutCubic
-          el.textContent = num(Math.round(to * k));
+          el.textContent = show(to * k);
           if (p < 1) requestAnimationFrame(step);
         }
         requestAnimationFrame(step);
@@ -426,23 +425,18 @@
     document.querySelectorAll('.nav a').forEach(function (a) {
       a.classList.toggle('on', a.getAttribute('data-nav') === view);
     });
-    // 首页换一张专属夜景，离开首页立刻切回原插画
+    // 首页标记只作用于文案层样式；壁纸全站统一，由加载时的随机脚本选定
     document.body.classList.toggle('is-home', view === 'home');
   }
 
-  // 逐字稿页随所选场次的开播时段切场景：凌晨档配夜景，其余用默认插画。
-  // 只在存档页生效，离开时由 route 统一清除，避免残留到别的栏目。
-  function setNightScene(on) { document.body.classList.toggle('is-night', !!on); }
-
   function route() {
+    if (ST && ST.dispose) { ST.dispose(); ST.dispose = null; }
     pageTok++;                  // 之前的异步载入完成后不再落地到新页面
     stopLive();                 // 清掉上一页的时间轴定时器与滚动监听
-    setNightScene(false);
     updateProgress();
     var r = parseHash();
     state.q = '';
     state.hideEmpty = false;
-    state.scOnly = false;
     if (r.view === 'quotes') {
       setNav('quotes');
       // 整场视图已撤下，旧 ?scope=full 深链统一回全部
@@ -533,41 +527,83 @@
 
   // 收录热力图：按周排列的方格，颜色深浅表示那天收录了几场。
   // 主播几乎每天开播，这张图记的是整理进度，不是开播与否。
-  // 只画最近 16 周，覆盖当前存档跨度；格子上带标题并链到对应日期的存档页。
+  // 只画有收录的首尾跨度（两端不留空周），格内标日期、列顶标月份、左侧标星期。
   function heatmapHTML() {
-    var weeks = 16, cell = 0;
-    var today = new Date();
-    today.setHours(0, 0, 0, 0);
-    // 定位到本周周一
-    var mon = new Date(today);
+    var keys = dayKeys.slice().sort();
+    if (!keys.length) return '';
+    var first = new Date(keys[0] + 'T00:00:00');
+    var last = new Date(keys[keys.length - 1] + 'T00:00:00');
+    // 起点落在首日所在周的周一，终点落在末日所在周的周日
+    var mon = new Date(first);
     mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
-    mon.setDate(mon.getDate() - (weeks - 1) * 7);
+    var end = new Date(last);
+    end.setDate(end.getDate() + ((7 - end.getDay()) % 7));
+    var weeks = Math.round((end - mon) / 604800000);
 
-    var cols = [];
+    var months = [], cols = [];
     for (var w = 0; w < weeks; w++) {
+      var weekStart = new Date(mon);
+      weekStart.setDate(mon.getDate() + w * 7);
+      // 这一周里哪天是 1 号，就在该列顶上标月份
+      var month = '';
+      for (var p = 0; p < 7; p++) {
+        var probe = new Date(weekStart);
+        probe.setDate(weekStart.getDate() + p);
+        if (probe.getDate() === 1) { month = (probe.getMonth() + 1) + '月'; break; }
+      }
+      months.push('<span>' + month + '</span>');
       var days = [];
       for (var d = 0; d < 7; d++) {
-        var dt = new Date(mon);
-        dt.setDate(mon.getDate() + w * 7 + d);
+        var dt = new Date(weekStart);
+        dt.setDate(weekStart.getDate() + d);
         var key = dt.getFullYear() + '-' + pad2(dt.getMonth() + 1) + '-' + pad2(dt.getDate());
         var n = byDay[key] ? byDay[key].length : 0;
-        var future = dt > today;
         var lv = n >= 2 ? 3 : n === 1 ? 2 : 0;
         var label = key + ' · ' + (n ? '收录 ' + n + ' 场' : '这天还没收录');
-        days.push('<a class="hm-cell lv' + lv + (future ? ' future' : '') + '"' +
+        days.push('<a class="hm-cell lv' + lv + '"' +
           (n ? ' href="#/archive?d=' + key + '"' : '') +
           ' title="' + label + '" aria-label="' + label + '"></a>');
-        cell++;
       }
       cols.push('<div class="hm-col">' + days.join('') + '</div>');
     }
     var total = D.sessions.length;
     return '<div class="hm">' +
-      '<div class="hm-head"><div><b>收录日历</b><span>最近 ' + weeks + ' 周 · 共 ' + total + ' 场</span></div>' +
+      '<div class="hm-head"><div><b>收录日历</b><span>' + keys[0].replaceAll('-', '.') + ' — ' +
+        keys[keys.length - 1].replaceAll('-', '.') + ' · 共 ' + total + ' 场</span></div>' +
         '<div class="hm-legend"><i class="lv0"></i><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><span>少 → 多</span></div></div>' +
-      '<div class="hm-grid">' + cols.join('') + '</div>' +
-      '<div class="hm-dow"><span>一</span><span>三</span><span>五</span><span>日</span></div>' +
+      '<div class="hm-body"><div class="hm-days"><span>一</span><span></span><span>三</span><span></span><span>五</span><span></span><span>日</span></div>' +
+        '<div class="hm-main"><div class="hm-months">' + months.join('') + '</div>' +
+          '<div class="hm-grid">' + cols.join('') + '</div></div></div>' +
     '</div>';
+  }
+
+  // 首屏指标栏第二行：采集端三项。不用累计量（只随采集天数涨），
+  // 主数值取按日均值，副行给最近一日相对前一日的增减；完整口径留在数据页。
+  function overviewStats(cvFn) {
+    var ov = D.meta.statsOverview;
+    if (!ov || !ov.days) return '';
+    function cell(n, unit, label, chg, prefix) {
+      var p = chg || {t: '0.0%', d: 0};
+      var cls = p.d > 0 ? ' up' : (p.d < 0 ? ' down' : '');
+      return '<div class="stat"><b>' + (prefix || '') + cvFn(n) +
+        (unit ? '<i>' + unit + '</i>' : '') + '</b><span>' + label +
+        '</span><em class="' + cls + '">' + esc(p.t) + '</em></div>';
+    }
+    return '<div class="stat-row">' +
+      cell(ov.avgAud, '人', '日均互动数', ov.pctAud) +
+      cell(ov.avgMin, '分钟', '日均直播时长', ov.pctMin) +
+      cell(ov.dmDensity, '条/分钟', '弹幕密度', ov.pctDensity) +
+      cell(ov.avgReturning, '人', '回访观众', ov.pctReturning) +
+    '</div>';
+  }
+
+  function overviewNote() {
+    var ov = D.meta.statsOverview;
+    if (!ov || !ov.days) return '';
+    function short(s) { return (s || '').slice(5).replace('-', '.'); }
+    return '<p class="ov-note">按 ' + ov.days + ' 个采集日求均值（密度为弹幕数÷直播时长）；环比 ' +
+      esc(short(ov.prevDate)) + ' → ' + esc(short(ov.lastDate)) +
+      '。互动＝当日去重账号数；回访＝当日互动账号中此前也出现过的。</p>';
   }
 
   function renderHome() {
@@ -634,11 +670,15 @@
           '</b>，共 ' + num(D.meta.total) + ' 条。内容包括夜间杂谈、SC 回应、问答与科普段落；' +
           '全部中日对照，可按场次浏览，也可全文检索。</p>' +
           '<div class="stats">' +
-            '<div class="stat"><b>' + cv(D.meta.sessionCount) + '<i>场</i></b><span>直播记录</span></div>' +
-            '<div class="stat"><b>' + cv(D.meta.total) + '<i>条</i></b><span>逐字记录</span></div>' +
-            '<div class="stat"><b>' + cv(D.meta.quoteCount) + '<i>段</i></b><span>摘录段落</span></div>' +
-            '<div class="stat"><b>' + cv(D.topics.length) + '<i>类</i></b><span>话题标签</span></div>' +
+            '<div class="stat-row">' +
+              '<div class="stat"><b>' + cv(D.meta.sessionCount) + '<i>场</i></b><span>直播记录</span></div>' +
+              '<div class="stat"><b>' + cv(D.meta.total) + '<i>条</i></b><span>逐字记录</span></div>' +
+              '<div class="stat"><b>' + cv(D.meta.quoteCount) + '<i>段</i></b><span>摘录段落</span></div>' +
+              '<div class="stat"><b>' + cv(D.topics.length) + '<i>类</i></b><span>话题标签</span></div>' +
+            '</div>' +
+            overviewStats(cv) +
           '</div>' +
+          overviewNote() +
           '<div class="hero-cta">' +
             '<a class="btn primary" href="#/quotes">读摘录 →</a>' +
             '<a class="btn" href="#/archive">进存档</a>' +
@@ -1182,7 +1222,7 @@
 
   /* 卡片底图跟着「当下屏幕上真正显示的那张背景」走：
      手机竖屏那张是把竖构图按 cover 铺满整屏，卡片也用它铺满整张；
-     其余宽度用固定那张首页暮色神社，横图只做顶部氛围带。
+     桌面用加载时随机选定的那张壁纸，横图只做顶部氛围带。
      取 computed backgroundImage 而不是 --scene / --u：浏览器已经把相对地址
      解析成绝对 URL，站点挂在 /live-archive/ 这种子路径下也不会拼错。 */
   function bgUrlOf(el) {
@@ -1198,7 +1238,7 @@
       var u = bgUrlOf(mob.querySelector('i'));
       if (u) return u;
     }
-    return 'brand/home-autumn.webp';
+    return bgUrlOf(document.querySelector('.amb-scene'));
   }
 
   function makeQuoteCard(q, btn) {
@@ -1459,6 +1499,11 @@
      全程不换 hash、不跳路由；外部旧链接 #/archive/<sid> 仍作为「直接选中这一场」的深链。 */
   function renderArchivePage(opts) {
     var month = monthKeys.indexOf(opts.month) >= 0 ? opts.month : monthKeys[monthKeys.length - 1];
+    // ?d= 深链（首页热力图格子）只带日期不带月份：有这场就把日历翻到那天所在月，
+    // 否则旧月份的格子会被锁在默认最新月上、跳过去一片空白。
+    if (opts.day && byDay[opts.day] && monthKeys.indexOf(opts.day.slice(0, 7)) >= 0) {
+      month = opts.day.slice(0, 7);
+    }
     var day = (byDay[opts.day] && opts.day.slice(0, 7) === month) ? opts.day : '';
     var sid = (opts.sid != null && D.sessions[opts.sid]) ? opts.sid : null;
     if (sid != null) {                 // 深链直接打开某场：把日历翻到那一天
@@ -1724,15 +1769,11 @@
     // 换场次时清掉上一场的检索词与筛选，别把旧状态带过来
     state.q = initialQ || '';
     state.hideEmpty = false;
-    state.scOnly = false;
     var cur = sess(sid);
-    state.learn = false;
     var startH = parseInt(cur.start.split(':')[0], 10);
 
     // 本场高频词要等逐字稿分片到位才算得出来：先占位，加载完再填（见 paintHotWords）
     var kwNav = '<div class="kw-slot"></div>';
-    // 凌晨档（0 点到日出前）切到夜景，营造「深夜直播」的场景感
-    setNightScene(startH < 6 || startH >= 20);
 
     // 跨零点场次：把 00:xx 视为 24:xx，保证时间比较正确。
     // 秒要算进去——只比到分钟的话，00:49:43 会落到 00:49:00 那条，前后差出十几行。
@@ -1853,22 +1894,6 @@
 
     var qn = cur.qn || 0;   // 构建期算好的摘录条数，不用拉 quotes.json
 
-    // 跟稿播放条挂在 #app 之外（见 index.html）：播放时页面会一直滚，
-    // 控件必须始终够得到；拖动时只更新滑块，松手才定位，不会边拖边跳。
-    document.getElementById('playerDock').innerHTML =
-      '<div class="tl" id="tl">' +
-        '<span class="tl-tag">' + esc(cur.date.replace('-', '.')) + ' 场</span>' +
-        '<button class="tl-play" id="tlPlay" type="button" aria-label="播放逐字稿">' +
-          '<span class="tl-ico">▶</span><span class="tl-label">跟稿播放</span></button>' +
-        '<button class="tl-speed" id="tlSpeed" type="button" title="切换播放速度">1×</button>' +
-        '<span class="tl-now" id="tlNow">' + esc(cur.start) + '</span>' +
-        '<div class="tl-track" id="tlTrack" role="slider" tabindex="0" aria-label="时间轴" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">' +
-          '<div class="tl-ribbon">' + ribbon + '</div>' +
-          '<div class="tl-head" id="tlHead"><i></i></div>' +
-        '</div>' +
-        '<span class="tl-end">' + esc(cur.end) + '</span>' +
-      '</div>';
-
     document.getElementById('transcriptBox').innerHTML =
       '<section class="arch-single">' +
         '<button class="cal-backtop" type="button" data-backtop="1">↑ 回到日历</button>' +
@@ -1887,9 +1912,7 @@
         kwNav +
         '<div class="tools">' +
           '<label class="search"><span class="ico">⌕</span><input id="q" placeholder="搜索这一场，或直接全库检索…" autocomplete="off"></label>' +
-          '<label class="toggle"><input type="checkbox" id="scOnly">只看 SC</label>' +
-          '<label class="toggle"><input type="checkbox" id="hideEmpty">只看有译文</label>' +
-          '<label class="toggle"><input type="checkbox" id="learnMode">隐藏译文</label>' +
+          '<label class="toggle"><input type="checkbox" id="hideEmpty">只看译文</label>' +
         '</div>' +
         '<div class="count" id="count"></div>' +
         '<div class="trlist" id="trlist"></div>' +
@@ -1907,22 +1930,6 @@
       state.hideEmpty = e.target.checked;
       renderList(sid);
     });
-    document.getElementById('scOnly').addEventListener('change', function (e) {
-      state.scOnly = e.target.checked;
-      renderList(sid);
-    });
-    document.getElementById('learnMode').addEventListener('change', function (e) {
-      state.learn = e.target.checked;
-      document.getElementById('trlist').classList.toggle('learn', state.learn);
-    });
-    // 学习模式：译文默认藏起来，点日文那一条才展开，再点收回
-    document.getElementById('trlist').addEventListener('click', function (e) {
-      if (!state.learn) return;
-      var jp = e.target.closest('.jp');
-      if (!jp) return;
-      var tr = jp.closest('.tr');
-      if (tr) tr.classList.toggle('show-zh');
-    });
     // 本场高频词由 paintHotWords 在分片到位后渲染，点击处理也绑在那里
     box.querySelector('[data-backtop]').addEventListener('click', function () {
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1933,10 +1940,7 @@
       if (b) jump(b.getAttribute('data-jump'));
     });
 
-    bindTimeline(sid, cur, baseMin, jump);
-    document.body.classList.add('has-player');   // 给固定播放条留出底部空间
-
-    // ribbon / 时间轴里的小色块可点：跳到对应分钟
+    // ribbon 里的小色块可点：跳到对应分钟
     box.querySelectorAll('.ribbon i[data-t]').forEach(function (i) {
       i.addEventListener('click', function () { jump(i.getAttribute('data-t')); });
       i.addEventListener('keydown', function (e) {
@@ -1949,7 +1953,6 @@
       if (my !== trSeq) return;   // 已经切到别的场次，这次结果作废
       paintHotWords(box.querySelector('.kw-slot'), rows, jump);
       renderList(sid, my);
-      syncTimelineRows();   // 行渲染完成后，把当前句引用交给时间轴
       if (jumpT) {
         // route() 末尾还会把页面滚到顶上，所以等它执行完（下一帧）再落位
         requestAnimationFrame(function () { jump(jumpT, true); });
@@ -2014,207 +2017,6 @@
     });
   }
 
-  /* ---------- 文字时间轴 ----------
-     当前高亮的句子由「视口中最靠上、且已滚过顶部安全线的那一行」决定，
-     与手动滚动、拖动时间轴、跟稿播放共用同一套 update()，不维护多个真相。
-     行引用在每次 renderList 后由 syncTimelineRows() 重新采集。 */
-  var SPEEDS = [1, 2, 4];
-  function bindTimeline(sid, cur, baseMin, jump) {
-    var track = document.getElementById('tlTrack');
-    var head = document.getElementById('tlHead');
-    var now = document.getElementById('tlNow');
-    var playBtn = document.getElementById('tlPlay');
-    var speedBtn = document.getElementById('tlSpeed');
-    if (!track || !head || !playBtn) return;
-
-    var st = {
-      sid: sid, cur: cur, baseMin: baseMin, rows: [], idx: 0,
-      speed: 0, playing: false, dragging: false, jump: jump,
-      track: track, head: head, now: now,
-      playBtn: playBtn, speedBtn: speedBtn
-    };
-    live.reading = st;
-
-    function rowTime(row) { return row ? row.getAttribute('data-t') : ''; }
-    function clockAt(frac) {
-      var total = (cur.dur || 1) * 60;
-      var sec = Math.round(frac * total);
-      var abs = (baseMin * 60 + sec) % 86400;
-      return String(Math.floor(abs / 3600)).padStart(2, '0') + ':' +
-        String(Math.floor(abs / 60) % 60).padStart(2, '0') + ':' +
-        String(abs % 60).padStart(2, '0');
-    }
-
-    // 把时间轴游标与「当前时刻」文字更新到某一行 / 某个比例
-    function paint(frac, t) {
-      var f = Math.max(0, Math.min(1, frac));
-      head.style.left = (f * 100).toFixed(3) + '%';
-      track.setAttribute('aria-valuenow', Math.round(f * 100));
-      now.textContent = t || clockAt(f);
-    }
-
-    // 找离视口顶部安全线最近的一行，作为「正在读」的那句
-    function nearestRow() {
-      var rows = st.rows;
-      if (!rows.length) return -1;
-      var top = topPad();
-      var idx = 0;
-      for (var i = 0; i < rows.length; i++) {
-        if (rows[i].getBoundingClientRect().top - top <= 4) idx = i;
-        else break;
-      }
-      return idx;
-    }
-
-    function markRow(i) {
-      var rows = st.rows;
-      if (!rows.length) return;
-      for (var j = 0; j < rows.length; j++) rows[j].classList.remove('reading');
-      var row = rows[i];
-      if (!row) return;
-      row.classList.add('reading');
-      var sec = sessionSec(rowTime(row), parseInt(cur.start.split(':')[0], 10));
-      var frac = (sec - (baseMin * 60)) / ((cur.dur || 1) * 60);
-      paint(frac, rowTime(row).slice(0, 5));
-    }
-
-    // 滚动时只做读操作 + 写两个 style，rAF 节流，避免高频触发布局
-    var ticking = false;
-    function onScroll() {
-      if (st.playing || st.dragging || ticking) return;
-      ticking = true;
-      requestAnimationFrame(function () {
-        ticking = false;
-        if (!live.reading || live.reading !== st) return;
-        var i = nearestRow();
-        if (i < 0) return;
-        st.idx = i;
-        markRow(i);
-      });
-    }
-    live.onScroll = onScroll;
-    window.addEventListener('scroll', onScroll, { passive: true });
-
-    function fracAt(clientX) {
-      var r = track.getBoundingClientRect();
-      return Math.max(0, Math.min(1, (clientX - r.left) / r.width));
-    }
-    // 拖动 / 点击轨道：比例 → 时间 → 落位
-    function seekByX(clientX) {
-      var frac = fracAt(clientX);
-      paint(frac, null);
-      var rows = st.rows;
-      if (!rows.length) return;
-      var want = baseMin * 60 + frac * (cur.dur || 1) * 60;
-      // 映射到本场记录里最接近的那一条（baseMin 已是开场当天的总分钟）
-      var sh = parseInt(cur.start.split(':')[0], 10);
-      var best = 0, bestD = Infinity;
-      for (var i = 0; i < rows.length; i++) {
-        var s = sessionSec(rowTime(rows[i]), sh);
-        var d = Math.abs(s - want);
-        if (d < bestD) { bestD = d; best = i; }
-      }
-      st.idx = best;
-      markRow(best);
-      var y = rows[best].getBoundingClientRect().top + window.pageYOffset - topPad();
-      window.scrollTo({ top: Math.max(0, y), behavior: 'auto' });
-    }
-    function down(e) {
-      if (e.button != null && e.button !== 0) return;
-      st.dragging = true;
-      pause();
-      // 按下只预览滑块位置：页面不滚动，高亮行不变，才能一口气拖到目标
-      var f = fracAt(e.clientX);
-      paint(f, clockAt(f));
-      track.setPointerCapture && track.setPointerCapture(e.pointerId);
-    }
-    function move(e) {
-      if (!st.dragging) return;
-      var f = fracAt(e.clientX);
-      paint(f, clockAt(f));   // 拖动中只更新滑块与时间，不定位
-    }
-    function up(e) {
-      if (!st.dragging) return;
-      st.dragging = false;
-      if (e && e.type !== 'pointercancel') seekByX(e.clientX);  // 松手才跳到那一行
-    }
-    track.addEventListener('pointerdown', down);
-    track.addEventListener('pointermove', move);
-    track.addEventListener('pointerup', up);
-    track.addEventListener('pointercancel', up);
-    track.addEventListener('keydown', function (e) {
-      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-      e.preventDefault();
-      pause();
-      var f = st.idx / Math.max(1, st.rows.length - 1);
-      f = Math.max(0, Math.min(1, f + (e.key === 'ArrowRight' ? 0.02 : -0.02)));
-      paint(f, null);
-      var r = track.getBoundingClientRect();
-      seekByX(r.left + f * r.width);
-    });
-
-    function setPlayUI() {
-      playBtn.classList.toggle('on', st.playing);
-      playBtn.querySelector('.tl-ico').textContent = st.playing ? '❚❚' : '▶';
-      playBtn.querySelector('.tl-label').textContent = st.playing ? '暂停' : '跟稿播放';
-      playBtn.setAttribute('aria-label', st.playing ? '暂停' : '播放逐字稿');
-    }
-    function pause() {
-      if (!st.playing) return;
-      st.playing = false;
-      if (live.timer) { clearInterval(live.timer); live.timer = 0; }
-      setPlayUI();
-    }
-    st.pause = pause;
-    function step() {
-      if (!live.reading || live.reading !== st || !st.rows.length) { pause(); return; }
-      if (st.idx >= st.rows.length - 1) { pause(); return; }
-      st.idx++;
-      var row = st.rows[st.idx];
-      var y = row.getBoundingClientRect().top + window.pageYOffset - topPad() - 40;
-      window.scrollTo({ top: Math.max(0, y), behavior: 'auto' });
-      markRow(st.idx);
-    }
-    function play() {
-      if (!st.rows.length) return;
-      if (st.idx >= st.rows.length - 1) st.idx = 0;
-      st.playing = true;
-      setPlayUI();
-      step();
-      if (live.timer) clearInterval(live.timer);
-      live.timer = setInterval(step, 1100 / SPEEDS[st.speed]);
-    }
-    playBtn.addEventListener('click', function () { st.playing ? pause() : play(); });
-    speedBtn.addEventListener('click', function () {
-      st.speed = (st.speed + 1) % SPEEDS.length;
-      speedBtn.textContent = SPEEDS[st.speed] + '×';
-      if (st.playing) { clearInterval(live.timer); live.timer = setInterval(step, 1100 / SPEEDS[st.speed]); }
-    });
-    setPlayUI();
-
-    // 供 renderList 重渲染后重新采集行；尽量把当前位置按时间落回近似行
-    st.resync = function () {
-      var keepT = st.rows.length ? rowTime(st.rows[Math.min(st.idx, st.rows.length - 1)]) : '';
-      st.rows = [].slice.call(document.querySelectorAll('#trlist .tr'));
-      st.idx = 0;
-      if (keepT) {
-        var sh = parseInt(cur.start.split(':')[0], 10);
-        var want = sessionSec(keepT, sh);
-        for (var i = 0; i < st.rows.length; i++) {
-          if (sessionSec(rowTime(st.rows[i]), sh) >= want) { st.idx = i; break; }
-        }
-      }
-      if (st.playing && !live.timer) {
-        live.timer = setInterval(step, 1100 / SPEEDS[st.speed]);
-      }
-      markRow(st.idx);
-    };
-
-    // 先把游标放在开场
-    paint(0, cur.start.slice(0, 5));
-  }
-  function syncTimelineRows() { if (live.reading && live.reading.resync) live.reading.resync(); }
-
   function rowHTML(r, q, showSession) {
     var s = sess(r.s);
     var prefix = showSession ? esc(s.date.replace('-', '.')) + ' ' : '';
@@ -2224,24 +2026,6 @@
       '<div><div class="jp">' + mark(r.jp, q) + '</div>' +
       (r.zh ? '<div class="zh">' + mark(r.zh, q) + '</div>' : '') + '</div>' +
     '</div>';
-  }
-
-  // 一条 SC 块：观众原文作引用，她的回应缩进成跟帖，保留中日对照与回原稿链接。
-  // SC 在逐字稿里没有精确边界，用摘录里带 sc 的条目是最可靠的来源。
-  function scBlock(q) {
-    var sc = '<div class="qsc">' +
-      (q.sc.name ? '<b>' + esc(q.sc.name) + '</b>' : '') +
-      '<p>' + esc(q.sc.text) + '</p></div>';
-    return '<article class="tr scrow" data-t="' + esc(q.t) + '">' +
-      '<div class="t">' + esc(q.t) + '</div>' +
-      '<div class="dot" style="background:' + tcolor(0) + '"></div>' +
-      '<div><div class="screply">' + sc +
-        '<p class="jp">' + esc(q.jp) + '</p>' +
-        (q.zh ? '<p class="zh">' + esc(q.zh) + '</p>' : '') +
-        '<a class="scback" href="#/archive/' + q.s + '?t=' + encodeURIComponent(q.t) +
-          '">在原稿中定位 →</a>' +
-      '</div></div>' +
-    '</article>';
   }
 
   // sid 是本场；tok 是 paintTranscript 的竞态令牌（筛选/输入框的回调不传，取当前值）。
@@ -2254,31 +2038,6 @@
     var q = state.q;
     var here = RC.sess[sid];
 
-    // 「只看 SC」：本场带 sc 的摘录按时间排，先看搜索词能命中哪些再渲染
-    if (state.scOnly) {
-      // SC 来自摘录，首屏没有；切换到这个视图时才取 quotes.json
-      if (!AQ.rows) {
-        var stok = trSeq;
-        cnt.textContent = '正在载入摘录…';
-        box.innerHTML = '<div class="empty">正在载入本场的 SC…</div>';
-        loadQuotes().then(function () {
-          if (stok === trSeq) renderList(sid, stok);
-        }).catch(function () {
-          if (stok === trSeq) box.innerHTML = '<div class="empty">SC 数据没能加载，请重试。</div>';
-        });
-        return;
-      }
-      var scs = AQ.rows.filter(function (x) {
-        return x.s === sid && x.sc &&
-          (!q || (x.sc.text + ' ' + x.jp + ' ' + (x.zh || '')).toLowerCase().indexOf(q.toLowerCase()) >= 0);
-      }).sort(function (a, b) { return hmsSec(a.t) - hmsSec(b.t); });
-      cnt.textContent = '本场 ' + scs.length + ' 条 SC' + (q ? '（含「' + q + '」）' : '');
-      box.innerHTML = scs.map(scBlock).join('') ||
-        '<div class="empty">本场没有符合条件的 SC。</div>';
-      syncTimelineRows();
-      return;
-    }
-
     if (!q) {
       if (!here) {
         cnt.textContent = '正在加载…';
@@ -2289,7 +2048,6 @@
       cnt.textContent = rows.length + ' 条' + (state.hideEmpty ? '（已隐藏无译文）' : '');
       box.innerHTML = rows.map(function (r) { return rowHTML(r, '', false); }).join('') ||
         '<div class="empty">没有符合条件的记录。</div>';
-      syncTimelineRows();
       return;
     }
 
@@ -2321,517 +2079,38 @@
     cnt.textContent = '全库检索「' + q + '」：' + hits.length + (hits.length >= 400 ? '+' : '') + ' 条';
     box.innerHTML = hits.map(function (r) { return rowHTML(r, q, true); }).join('') ||
       '<div class="empty">没有找到包含「' + esc(q) + '」的记录。</div>';
-    syncTimelineRows();
   }
 
-  /* ---------- stats：capture 场次趋势 ----------
-     stats.json 按需取的静态快照。每张图各自独立刷选范围（拖拽/点击刻度），
-     图下方汇总只统计该图选中的场次；集合图固定全量 47 场。 */
-  var ST = { rows: null, extra: null, inflight: null, sel: {} };
+  /* ---------- 场次统计 ---------- */
+  var ST = { data: null, inflight: null, dispose: null };
 
   function loadStats() {
-    if (ST.rows) return Promise.resolve(ST.rows);
+    if (ST.data) return Promise.resolve(ST.data);
     if (ST.inflight) return ST.inflight;
-    var v = (D.meta && D.meta.statsVer) || '';
-    ST.inflight = fetch('stats.json' + (v ? '?v=' + v : ''), { credentials: 'same-origin' })
+    ST.inflight = fetch('stats.json?v=' + encodeURIComponent(D.meta.statsVer || ''))
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (data) {
-        ST.rows = (data && data.sessions) || [];
-        ST.extra = (data && data.extra) || {};
-        return ST.rows;
-      });
+        if (!Array.isArray(data.sessions)) throw new Error('统计文件缺少场次');
+        ST.data = data;
+        return data;
+      }).finally(function () { ST.inflight = null; });
     return ST.inflight;
-  }
-
-  function stDelta(cur, prev) {
-    if (prev == null || !isFinite(prev) || !isFinite(cur)) return '<span class="st-eq">—</span>';
-    var diff = cur - prev;
-    var rate = prev ? Math.abs(diff / prev * 100) : 0;
-    var cls = diff > 0 ? 'up' : diff < 0 ? 'down' : 'eq';
-    var sign = diff > 0 ? '+' : diff < 0 ? '−' : '';
-    return '<span class="st-' + cls + '">' + sign +
-      (rate >= 0.05 ? rate.toFixed(1) + '%' : num(Math.abs(diff))) + '</span>';
-  }
-
-  function stRange(id, n) {
-    var r = ST.sel[id];
-    if (!r) return [0, n - 1];
-    return [Math.max(0, Math.min(r[0], n - 1)), Math.max(0, Math.min(r[1], n - 1))];
-  }
-  function stSum(vals, a, b) {
-    var s = 0, k = 0;
-    for (var i = a; i <= b; i++) {
-      if (vals[i] != null && isFinite(vals[i])) { s += vals[i]; k++; }
-    }
-    return { sum: s, avg: k ? s / k : 0, n: k };
-  }
-
-  // 可刷选的跨场折线。series: [{name,color,data:[number|null],dash?}]
-  function stLineChart(id, series, rows, fmt, agg) {
-    var W = 680, H = 168, L = 46, R = 12, T = 14, B = 26;
-    var n = rows.length, rg = stRange(id, n);
-    var all = [];
-    series.forEach(function (s) { s.data.forEach(function (v) {
-      if (v != null && isFinite(v)) all.push(v);
-    }); });
-    var hi = Math.max.apply(null, all.concat([1]));
-    var mag = Math.pow(10, Math.floor(Math.log10(hi)));
-    hi = Math.ceil(hi / mag * (hi / mag < 2 ? 2 : 1)) * mag;
-    var x = function (i) { return L + (n > 1 ? i / (n - 1) * (W - L - R) : 0); };
-    var y = function (v) { return T + (1 - v / hi) * (H - T - B); };
-    var parts = [];
-    [0, 0.5, 1].forEach(function (f) {
-      var yy = (T + (H - T - B) * (1 - f)).toFixed(1);
-      parts.push('<line x1="' + L + '" y1="' + yy + '" x2="' + (W - R) + '" y2="' + yy +
-        '" class="st-gridline"/>');
-      parts.push('<text x="' + (L - 7) + '" y="' + (parseFloat(yy) + 3.5).toFixed(1) +
-        '" class="st-axis" text-anchor="end">' + fmt(hi * f) + '</text>');
-    });
-    // 选区底色
-    parts.push('<rect x="' + x(rg[0]).toFixed(1) + '" y="' + T + '" width="' +
-      Math.max(1, x(rg[1]) - x(rg[0])).toFixed(1) + '" height="' + (H - T - B) +
-      '" class="st-selbox"/>');
-    series.forEach(function (s) {
-      var seg = [], dots = [];
-      s.data.forEach(function (v, i) {
-        if (v == null || !isFinite(v)) {
-          if (seg.length > 1) parts.push(stPoly(seg, s));
-          seg = []; return;
-        }
-        var px = x(i).toFixed(1), py = y(v).toFixed(1);
-        seg.push(px + ',' + py);
-        if (i >= rg[0] && i <= rg[1]) {
-          dots.push('<circle cx="' + px + '" cy="' + py + '" r="1.7" fill="' +
-            s.color + '" opacity=".6"/>');
-        }
-      });
-      if (seg.length > 1) parts.push(stPoly(seg, s));
-      parts.push(dots.join(''));
-    });
-    // 选区两端竖线
-    [rg[0], rg[1]].forEach(function (i) {
-      var cx = x(i).toFixed(1);
-      parts.push('<line x1="' + cx + '" y1="' + T + '" x2="' + cx + '" y2="' + (H - B) +
-        '" class="st-cursor"/>');
-    });
-    parts.push('<text x="' + L + '" y="' + (H - 5) + '" class="st-axis">' +
-      esc(rows[0].dateLong || rows[0].date) + '</text>');
-    parts.push('<text x="' + (W - R) + '" y="' + (H - 5) + '" class="st-axis" text-anchor="end">' +
-      esc(rows[n - 1].dateLong || rows[n - 1].date) + '</text>');
-    // 命中列：按下拖动选区
-    rows.forEach(function (r, i) {
-      var left = i === 0 ? L : (x(i - 1) + x(i)) / 2;
-      var right = i === n - 1 ? W - R : (x(i) + x(i + 1)) / 2;
-      parts.push('<rect class="st-hit" data-id="' + id + '" data-i="' + i + '" x="' +
-        left.toFixed(1) + '" y="0" width="' + (right - left).toFixed(1) +
-        '" height="' + H + '"/>');
-    });
-    var sub = series.map(function (s) {
-      var q = stSum(s.data, rg[0], rg[1]);
-      return '<span><i style="background:' + s.color + '"></i>' + esc(s.name) + ' ' +
-        agg(q) + ' <em>' + q.n + ' 场</em></span>';
-    }).join('');
-    return '<svg class="st-chart" viewBox="0 0 ' + W + ' ' + H +
-      '" preserveAspectRatio="none" role="img">' + parts.join('') + '</svg>' +
-      '<div class="st-rangeinfo"><span class="st-range-tag">' +
-      esc(rows[rg[0]].date) + (rg[0] !== rg[1] ? ' – ' + esc(rows[rg[1]].date) : '') +
-      '</span>' + sub + '<button class="st-reset" data-reset="' + id + '">全段</button></div>';
-  }
-
-  function stPoly(seg, s) {
-    return '<polyline points="' + seg.join(' ') + '" fill="none" stroke="' + s.color +
-      '" stroke-width="2"' + (s.dash ? ' stroke-dasharray="4 3"' : '') +
-      ' stroke-linejoin="round" stroke-linecap="round" opacity=".9"/>';
-  }
-
-  function stLegend(series) {
-    return '<div class="st-legend">' + series.map(function (s) {
-      return '<span><i style="background:' + s.color + '"></i>' + esc(s.name) + '</span>';
-    }).join('') + '</div>';
-  }
-
-  // 堆叠面积图：流水构成（SC + 礼物）
-  function stAreaChart(id, series, rows, fmt) {
-    var W = 680, H = 168, L = 46, R = 12, T = 14, B = 26;
-    var n = rows.length, rg = stRange(id, n);
-    var totals = rows.map(function (_, i) {
-      return series.reduce(function (s, x) { return s + (x.data[i] || 0); }, 0);
-    });
-    var hi = Math.max.apply(null, totals.concat([1]));
-    var mag = Math.pow(10, Math.floor(Math.log10(hi)));
-    hi = Math.ceil(hi / mag * (hi / mag < 2 ? 2 : 1)) * mag;
-    var x = function (i) { return L + (n > 1 ? i / (n - 1) * (W - L - R) : 0); };
-    var y = function (v) { return T + (1 - v / hi) * (H - T - B); };
-    var parts = [], stack = new Array(n).fill(0);
-    [0, 0.5, 1].forEach(function (f) {
-      var yy = (T + (H - T - B) * (1 - f)).toFixed(1);
-      parts.push('<line x1="' + L + '" y1="' + yy + '" x2="' + (W - R) + '" y2="' + yy +
-        '" class="st-gridline"/>');
-      parts.push('<text x="' + (L - 7) + '" y="' + (parseFloat(yy) + 3.5).toFixed(1) +
-        '" class="st-axis" text-anchor="end">' + fmt(hi * f) + '</text>');
-    });
-    parts.push('<rect x="' + x(rg[0]).toFixed(1) + '" y="' + T + '" width="' +
-      Math.max(1, x(rg[1]) - x(rg[0])).toFixed(1) + '" height="' + (H - T - B) +
-      '" class="st-selbox"/>');
-    series.forEach(function (s) {
-      var low = stack.slice();
-      for (var i = 0; i < n; i++) stack[i] += s.data[i] || 0;
-      var top = [], bot = [];
-      for (var i = 0; i < n; i++) {
-        top.push(x(i).toFixed(1) + ',' + y(stack[i]).toFixed(1));
-        bot.unshift(x(i).toFixed(1) + ',' + y(low[i]).toFixed(1));
-      }
-      parts.push('<polygon points="' + top.concat(bot).join(' ') + '" fill="' + s.color +
-        '" opacity=".55" stroke="' + s.color + '" stroke-width="1"/>');
-    });
-    [rg[0], rg[1]].forEach(function (i) {
-      var cx = x(i).toFixed(1);
-      parts.push('<line x1="' + cx + '" y1="' + T + '" x2="' + cx + '" y2="' + (H - B) +
-        '" class="st-cursor"/>');
-    });
-    rows.forEach(function (r, i) {
-      var left = i === 0 ? L : (x(i - 1) + x(i)) / 2;
-      var right = i === n - 1 ? W - R : (x(i) + x(i + 1)) / 2;
-      parts.push('<rect class="st-hit" data-id="' + id + '" data-i="' + i + '" x="' +
-        left.toFixed(1) + '" y="0" width="' + (right - left).toFixed(1) +
-        '" height="' + H + '"/>');
-    });
-    var sub = series.map(function (s) {
-      var q = stSum(s.data, rg[0], rg[1]);
-      return '<span><i style="background:' + s.color + '"></i>' + esc(s.name) + ' ' +
-        fmt(q.sum) + '</span>';
-    }).join('');
-    var total = stSum(totals, rg[0], rg[1]);
-    return '<svg class="st-chart" viewBox="0 0 ' + W + ' ' + H +
-      '" preserveAspectRatio="none" role="img">' + parts.join('') + '</svg>' +
-      '<div class="st-rangeinfo"><span class="st-range-tag">' +
-      esc(rows[rg[0]].date) + (rg[0] !== rg[1] ? ' – ' + esc(rows[rg[1]].date) : '') +
-      '</span>' + sub + '<span>合计 ' + fmt(total.sum) + '</span>' +
-      '<button class="st-reset" data-reset="' + id + '">全段</button></div>';
-  }
-
-  // 韦恩图：四集合固定全量。用四个椭圆交叠，标注各交集基数。
-  function stVenn(extra) {
-    var v = extra.venn || {};
-    if (!v.dm) return '<div class="empty">没有人群交集数据。</div>';
-    var circles = [
-      { cx: 235, cy: 175, rx: 150, ry: 96, color: '#b9a7e0', name: '弹幕', n: v.dm },
-      { cx: 365, cy: 175, rx: 150, ry: 96, color: '#ff9a6c', name: 'SC', n: v.sc },
-      { cx: 300, cy: 110, rx: 150, ry: 96, color: '#8fc4d8', name: '礼物', n: v.gift },
-      { cx: 300, cy: 240, rx: 150, ry: 96, color: '#e8c489', name: '上舰', n: v.guard },
-    ];
-    var W = 600, H = 360, parts = [];
-    circles.forEach(function (o) {
-      parts.push('<ellipse cx="' + o.cx + '" cy="' + o.cy + '" rx="' + o.rx +
-        '" ry="' + o.ry + '" fill="' + o.color + '" fill-opacity=".15" stroke="' +
-        o.color + '" stroke-width="1.6"/>');
-    });
-    // 各交集区域标注：用集合运算推出「仅属于这些集合」的人数
-    var S = {
-      dm: v.dm || 0, sc: v.sc || 0, gift: v.gift || 0, guard: v.guard || 0,
-      'dm|sc': v.pairs['dm|sc'] || 0, 'dm|gift': v.pairs['dm|gift'] || 0,
-      'dm|guard': v.pairs['dm|guard'] || 0, 'sc|gift': v.pairs['sc|gift'] || 0,
-      'sc|guard': v.pairs['sc|guard'] || 0, 'gift|guard': v.pairs['gift|guard'] || 0,
-      'dm+sc+gift': v.triples['dm+sc+gift'] || 0,
-      'dm+sc+guard': v.triples['dm+sc+guard'] || 0,
-      'dm+gift+guard': v.triples['dm+gift+guard'] || 0,
-      'sc+gift+guard': v.triples['sc+gift+guard'] || 0,
-      all: v.all || 0
-    };
-    var only = {
-      '4': S.all,
-      'dm+sc+gift': S['dm+sc+gift'] - S.all,
-      'sc+gift+guard': S['sc+gift+guard'] - S.all,
-      'dm+gift+guard': S['dm+gift+guard'] - S.all,
-      'dm+sc+guard': S['dm+sc+guard'] - S.all,
-      'dm|gift': S['dm|gift'] - S['dm+sc+gift'] - S['dm+gift+guard'] + S.all,
-      'sc|gift': S['sc|gift'] - S['dm+sc+gift'] - S['sc+gift+guard'] + S.all,
-      'dm|guard': S['dm|guard'] - S['dm+sc+guard'] - S['dm+gift+guard'] + S.all,
-      'sc|guard': S['sc|guard'] - S['dm+sc+guard'] - S['sc+gift+guard'] + S.all,
-      'dm|sc': S['dm|sc'] - S['dm+sc+gift'] - S['dm+sc+guard'] + S.all,
-      'gift': S.gift - S['dm|gift'] - S['sc|gift'] - S['gift|guard'] +
-        S['dm+sc+gift'] + S['dm+gift+guard'] + S['sc+gift+guard'] - S.all,
-      'guard': S.guard - S['dm|guard'] - S['sc|guard'] - S['gift|guard'] +
-        S['dm+sc+guard'] + S['dm+gift+guard'] + S['sc+gift+guard'] - S.all,
-      'dm': S.dm - S['dm|sc'] - S['dm|gift'] - S['dm|guard'] +
-        S['dm+sc+gift'] + S['dm+sc+guard'] + S['dm+gift+guard'] - S.all,
-      'sc': S.sc - S['dm|sc'] - S['sc|gift'] - S['sc|guard'] +
-        S['dm+sc+gift'] + S['dm+sc+guard'] + S['sc+gift+guard'] - S.all,
-      'gift|guard': S['gift|guard'] - S['dm+gift+guard'] - S['sc+gift+guard'] + S.all,
-    };
-    var pos = {
-      '4': [300, 176],
-      'dm+sc+gift': [248, 142], 'sc+gift+guard': [352, 142],
-      'dm+gift+guard': [248, 210], 'dm+sc+guard': [352, 210],
-      'dm|gift': [178, 112], 'sc|gift': [422, 112],
-      'dm|guard': [178, 240], 'sc|guard': [422, 240],
-      'dm|sc': [300, 248], 'gift|guard': [300, 104],
-      'gift': [300, 48], 'guard': [300, 304],
-      'dm': [120, 176], 'sc': [480, 176]
-    };
-    Object.keys(only).forEach(function (k) {
-      var p = pos[k];
-      if (!p) return;
-      var t = Math.max(0, only[k]);
-      // 中心四重交集单独强调
-      var cls = k === '4' ? 'st-venn-core' : 'st-venn-num';
-      parts.push('<text x="' + p[0] + '" y="' + p[1] + '" class="' + cls +
-        '" text-anchor="middle">' + num(t) + '</text>');
-    });
-    var legend = circles && [
-      ['弹幕', v.dm, '#b9a7e0'], ['SC', v.sc, '#ff9a6c'],
-      ['礼物', v.gift, '#8fc4d8'], ['上舰', v.guard, '#e8c489']
-    ].map(function (o) {
-      return '<span><i style="background:' + o[2] + '"></i>' + o[0] + ' ' + num(o[1]) + '</span>';
-    }).join('');
-    return '<svg class="st-venn" viewBox="0 0 ' + W + ' ' + H + '" role="img">' +
-      parts.join('') + '</svg><div class="st-legend st-venn-legend">' + legend + '</div>';
-  }
-
-  // 直方图：金额 / 数量分布
-  function stBars(bands, fmt, note) {
-    if (!bands || !bands.length) return '<div class="empty">没有分布数据。</div>';
-    var W = 680, H = 180, L = 46, R = 12, T = 14, B = 30;
-    var hi = Math.max.apply(null, bands.map(function (b) { return b[1]; }));
-    var bw = (W - L - R) / bands.length;
-    var parts = [];
-    [0, 0.5, 1].forEach(function (f) {
-      var yy = (T + (H - T - B) * (1 - f)).toFixed(1);
-      parts.push('<line x1="' + L + '" y1="' + yy + '" x2="' + (W - R) + '" y2="' + yy +
-        '" class="st-gridline"/>');
-      parts.push('<text x="' + (L - 7) + '" y="' + (parseFloat(yy) + 3.5).toFixed(1) +
-        '" class="st-axis" text-anchor="end">' + num(Math.round(hi * f)) + '</text>');
-    });
-    bands.forEach(function (b, i) {
-      var h = b[1] / hi * (H - T - B);
-      parts.push('<rect x="' + (L + i * bw + 2).toFixed(1) + '" y="' +
-        (H - B - h).toFixed(1) + '" width="' + Math.max(1, bw - 4).toFixed(1) +
-        '" height="' + h.toFixed(1) + '" rx="2" fill="#e8c489" opacity=".75"/>');
-      parts.push('<text x="' + (L + i * bw + bw / 2).toFixed(1) + '" y="' +
-        (H - B - h - 4).toFixed(1) + '" class="st-barnum" text-anchor="middle">' +
-        num(b[1]) + '</text>');
-      parts.push('<text x="' + (L + i * bw + bw / 2).toFixed(1) + '" y="' +
-        (H - 10) + '" class="st-axis" text-anchor="middle">' + fmt(b[0]) + '</text>');
-    });
-    return '<svg class="st-chart" viewBox="0 0 ' + W + ' ' + H +
-      '" preserveAspectRatio="none" role="img">' + parts.join('') + '</svg>' +
-      (note ? '<p class="st-hint">' + note + '</p>' : '');
-  }
-
-  // 热力图：每场一格，颜色深浅表示强度
-  function stHeat(id, series, rows, fmt) {
-    var n = rows.length, cols = 12, cell = 34, gap = 4;
-    var W = cols * (cell + gap) + 10, H = Math.ceil(n / cols) * (cell + gap) + 34;
-    var max = 0;
-    series.forEach(function (s) { s.data.forEach(function (v) { max = Math.max(max, v || 0); }); });
-    var parts = [];
-    rows.forEach(function (r, i) {
-      var col = i % cols, row = Math.floor(i / cols);
-      var v = series[0].data[i] || 0;
-      var t = max ? v / max : 0;
-      var alpha = (0.12 + t * 0.78).toFixed(2);
-      parts.push('<rect class="st-hit" data-id="' + id + '" data-i="' + i + '" x="' +
-        (col * (cell + gap)) + '" y="' + (row * (cell + gap)) + '" width="' + cell +
-        '" height="' + cell + '" rx="4" fill="#ff9a6c" fill-opacity="' + alpha + '"/>');
-      parts.push('<text x="' + (col * (cell + gap) + cell / 2) + '" y="' +
-        (row * (cell + gap) + cell / 2 + 4) + '" class="st-heatnum" text-anchor="middle">' +
-        esc(r.date.slice(3)) + '</text>');
-    });
-    var rg = stRange(id, n);
-    var q = stSum(series[0].data, rg[0], rg[1]);
-    return '<svg class="st-heat" viewBox="0 0 ' + W + ' ' + H + '" role="img">' +
-      parts.join('') + '</svg>' +
-      '<div class="st-rangeinfo"><span class="st-range-tag">' +
-      esc(rows[rg[0]].date) + (rg[0] !== rg[1] ? ' – ' + esc(rows[rg[1]].date) : '') +
-      '</span><span>选中 ' + q.n + ' 场 · 合计 ' + fmt(q.sum) + '</span>' +
-      '<button class="st-reset" data-reset="' + id + '">全段</button></div>';
-  }
-
-  // 桑基式流转：相邻场次付费人群的留存 / 新面孔 / 流失
-  function stFlow(rows) {
-    var W = 680, H = 190, parts = [], series = [
-      { key: 'sc', name: 'SC', color: '#ff9a6c' },
-      { key: 'gift', name: '礼物', color: '#8fc4d8' },
-      { key: 'guard', name: '上舰', color: '#e8c489' },
-      { key: 'dm', name: '弹幕', color: '#b9a7e0' },
-    ];
-    var bandH = H / series.length;
-    series.forEach(function (o, k) {
-      var top = k * bandH + 6, h = bandH - 14;
-      var maxN = 0;
-      rows.forEach(function (r) {
-        var v = (r.overlap && r.overlap[o.key]) || {};
-        maxN = Math.max(maxN, v.n || 0, v.prev || 0);
-      });
-      maxN = maxN || 1;
-      var x0 = 40, x1 = W - 30;
-      parts.push('<text x="8" y="' + (top + h / 2 + 4) + '" class="st-axis">' + o.name + '</text>');
-      var pts = [];
-      rows.forEach(function (r, i) {
-        var v = (r.overlap && r.overlap[o.key]) || {};
-        var px = x0 + (x1 - x0) * (i / Math.max(1, rows.length - 1));
-        pts.push([px, top + h - (v.n || 0) / maxN * h, v.repeatRate || 0]);
-      });
-      // 面积：留存（实色）+ 新面孔（淡色）
-      var stay = [], fresh = [];
-      pts.forEach(function (p) {
-        stay.push(p[0].toFixed(1) + ',' + (top + h - p[2] * (p[1] < top + h ? h : 0)).toFixed(1));
-      });
-      // 简化为折线带：上半新面孔、下半留存，用重复率分配高度
-      var lo = [], hi = [];
-      pts.forEach(function (p) {
-        var totalH = (p[1] - top);
-        var keepH = totalH * p[2];
-        hi.push(p[0].toFixed(1) + ',' + (top + h - totalH).toFixed(1));
-        lo.push(p[0].toFixed(1) + ',' + (top + h).toFixed(1));
-        stay.push(p[0].toFixed(1) + ',' + (top + h - keepH).toFixed(1));
-      });
-      parts.push('<polygon points="' + stay.concat(lo.slice().reverse()).join(' ') +
-        '" fill="' + o.color + '" opacity=".7"/>');
-      parts.push('<polygon points="' + hi.concat(stay.slice().reverse()).join(' ') +
-        '" fill="' + o.color + '" opacity=".22"/>');
-      parts.push('<polyline points="' + stay.join(' ') + '" fill="none" stroke="' + o.color +
-        '" stroke-width="1.2"/>');
-    });
-    return '<svg class="st-chart" viewBox="0 0 ' + W + ' ' + H +
-      '" preserveAspectRatio="none" role="img">' + parts.join('') + '</svg>' +
-      '<p class="st-hint">每层下半（实色）为与前一场重合的人，上半（淡色）为新面孔；' +
-      '高度为本场该组人数。上舰是新开通事件，几乎没有留存。</p>';
-  }
-
-  function stPanel(title, unit, body, note) {
-    return '<article class="st-panel">' +
-      '<div class="st-panel-head"><h3>' + esc(title) + '</h3>' +
-      (unit ? '<span class="st-unit">' + esc(unit) + '</span>' : '') + '</div>' +
-      body + (note ? '<p class="st-hint">' + note + '</p>' : '') + '</article>';
-  }
-
-  function paintStats(rows, tok) {
-    if (!rows.length) {
-      app.innerHTML = '<div class="empty">还没有场次统计。运行 export_stats.py 导出一次即可。</div>';
-      setFoot(); return;
-    }
-    var n = rows.length;
-    var f = function (k) { return rows.map(function (r) { return r[k]; }); };
-    var money = function (v) { return '¥' + num(Math.round(v)); };
-    var int = function (v) { return num(Math.round(v)); };
-    var peak = f('peak'), aud = f('audience');
-    var hasPeak = peak.some(function (v) { return v != null; });
-    var peakSeries = [{ name: hasPeak ? '互动人数（替代）' : '互动人数', color: '#ff9a6c', data: aud }];
-    if (hasPeak) peakSeries.push({ name: '最高同接（实测）', color: '#ffd08a', data: peak, dash: true });
-    var peakNote = hasPeak
-      ? '人气值采样从 ' + esc(rows.find(function (r) { return r.peak != null; }).date) +
-        ' 起才有；此前各场用互动人数替代。'
-      : '当前没有实测同接；这条线是每场「弹幕+SC+礼物去重人数」，不是房间在线人数。';
-
-    var flowSeries = [
-      { name: 'SC', color: '#ff9a6c', data: f('scAmt') },
-      { name: '礼物', color: '#8fc4d8', data: f('giftAmt') }
-    ];
-    var dmSeries = [{ name: '弹幕', color: '#b9a7e0', data: f('dm') }];
-    var durSeries = [{ name: '直播时长', color: '#79c99e', data: f('dur') }];
-    var ovNames = [['sc', 'Super Chat', '#ff9a6c'], ['gift', '礼物', '#8fc4d8'],
-                   ['guard', '上舰', '#e8c489'], ['dm', '弹幕', '#b9a7e0']];
-    var ovSeries = ovNames.map(function (o) {
-      return { name: o[1], color: o[2], data: rows.map(function (r) {
-        var v = r.overlap && r.overlap[o[0]];
-        return v && v.repeatRate != null ? Math.round(v.repeatRate * 100) : null;
-      }) };
-    });
-
-    var extra = ST.extra || {};
-    var scBand = (extra.scBand || []).filter(function (b) { return b[0] > 0; });
-    var giftBand = (extra.giftBand || []).filter(function (b) { return b[0] > 0; });
-
-    app.innerHTML =
-      '<section class="st-head">' +
-        '<div class="kicker">STREAM DATA · 场次趋势</div>' +
-        '<h1>数据<span class="accent">趋势</span></h1>' +
-        '<p class="lead">' + n + ' 场直播，按数据特性选了折线、堆叠面积、热力、流转、直方图与四集合图。' +
-          '每张图可在图上按住拖动，单独选一段范围，互不干扰。</p>' +
-      '</section>' +
-      '<div class="st-charts">' +
-        stPanel('互动人数 / 最高同接', '人',
-          stLegend(peakSeries) + stLineChart('peak', peakSeries, rows, int,
-            function (q) {
-              var r = stRange('peak', n), mx = 0;
-              for (var i = r[0]; i <= r[1]; i++) {
-                var v = peak[i] != null ? peak[i] : aud[i];
-                mx = Math.max(mx, v || 0);
-              }
-              return '峰值 ' + int(mx) + ' · 均 ' + int(q.avg);
-            }),
-          peakNote) +
-        stPanel('流水构成', '元',
-          stLegend(flowSeries) + stAreaChart('flow', flowSeries, rows, money),
-          'SC 实收 + 礼物按官方价格（金瓜子 ÷ 1000）折算；免费银瓜子不计。') +
-        stPanel('弹幕数', '条',
-          stLineChart('dm', dmSeries, rows, int, function (q) { return '合计 ' + int(q.sum) + ' · 均 ' + int(q.avg); })) +
-        stPanel('直播时长', '分钟',
-          stLineChart('dur', durSeries, rows, int, function (q) { return '合计 ' + int(q.sum) + ' · 均 ' + int(q.avg); })) +
-        stPanel('弹幕热力', '每场',
-          stHeat('heat', dmSeries, rows, int), '格子越深弹幕越多；点选或拖动改范围。') +
-        stPanel('人群重合率', '%',
-          stLegend(ovSeries) + stLineChart('ov', ovSeries, rows,
-            function (v) { return Math.round(v) + '%'; },
-            function (q) { return '均 ' + Math.round(q.avg) + '%'; }),
-          '每场各组 uid 与前一场重合的占比。') +
-        stPanel('人群流转', '留存 / 新面孔', stFlow(rows)) +
-        stPanel('全量人群交集', '47 场固定',
-          stVenn(extra),
-          '四集合按全量去重 uid 计算；中心数字是四类都参与过的人。') +
-        stPanel('SC 金额档位', '笔', stBars(scBand, function (v) { return '¥' + v; },
-          '横轴为单笔 SC 金额，纵轴为笔数。')) +
-        stPanel('礼物单价档位', '个', stBars(giftBand, function (v) { return '¥' + (v / 1000); },
-          '横轴为礼物单价（元），纵轴为送出个数；100 金瓜子 = 0.1 元。')) +
-      '</div>' +
-      '<p class="st-note">同接为 B 站心跳人气值，非精确在线人数。视频与录像数据不在本页。</p>';
-
-    bindBrush(rows, tok);
-    setFoot();
-  }
-
-  function bindBrush(rows, tok) {
-    var drag = null;
-    Array.prototype.forEach.call(document.querySelectorAll('.st-hit'), function (el) {
-      el.addEventListener('mousedown', function (e) {
-        e.preventDefault();
-        drag = { id: el.getAttribute('data-id'), a: +el.getAttribute('data-i') };
-        ST.sel[drag.id] = [drag.a, drag.a];
-        repaint(rows, tok);
-      });
-      el.addEventListener('mouseenter', function () {
-        if (!drag || drag.id !== el.getAttribute('data-id')) return;
-        var b = +el.getAttribute('data-i');
-        ST.sel[drag.id] = [Math.min(drag.a, b), Math.max(drag.a, b)];
-        repaint(rows, tok);
-      });
-    });
-    document.addEventListener('mouseup', function () { drag = null; });
-    Array.prototype.forEach.call(document.querySelectorAll('.st-reset'), function (el) {
-      el.addEventListener('click', function () {
-        delete ST.sel[el.getAttribute('data-reset')];
-        repaint(rows, tok);
-      });
-    });
-    function repaint(r, t) {
-      // 只重绘图表区，保留滚动位置
-      var holder = document.querySelector('.st-charts');
-      if (!holder || t !== pageTok) return;
-      var top = window.scrollY;
-      paintStats(r, t);
-      window.scrollTo(0, top);
-    }
   }
 
   function renderStats() {
     var tok = pageTok;
     loadingPage('STREAM DATA', '数据趋势', '正在载入场次统计…');
-    loadStats().then(function (rows) {
+    Promise.all([
+      loadStats(),
+      import('./stats-charts.js'),
+      fetch('formula-html.json?v=' + encodeURIComponent(D.meta.statsVer || ''))
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    ]).then(function (result) {
       if (tok !== pageTok) return;
-      paintStats(rows, tok);
+      ST.dispose = result[1].renderCharts(app, result[0], result[2]);
+      setFoot();
     }).catch(function (err) {
-      if (tok === pageTok) failPage('统计快照载入失败：' + esc(err && err.message || err));
+      if (tok === pageTok) failPage('统计图表载入失败：' + esc(err.message || err));
     });
   }
 
@@ -2938,7 +2217,6 @@
 
   var amb = document.querySelector('.ambient');
   if (!amb) return;
-  var far = amb.querySelector('.amb-far');
   var scene = amb.querySelector('.amb-scene');
   var light = amb.querySelector('.amb-light');
   var embers = amb.querySelector('.amb-embers');
@@ -2973,9 +2251,6 @@
     scene.style.transform =
       'perspective(1100px) rotateX(' + f(rx * 0.55) + 'deg) rotateY(' + f(ry * 0.55) + 'deg) ' +
       'translate3d(' + f(dx) + 'px,' + f(dy) + 'px,0) scale(1.08)';
-    far.style.transform =
-      'perspective(1400px) rotateX(' + f(rx * 0.3) + 'deg) rotateY(' + f(ry * 0.3) + 'deg) ' +
-      'translate3d(' + f(dx * 0.32) + 'px,' + f(dy * 0.26) + 'px,0) scale(1.2)';
     embers.style.transform = 'translate3d(' + f(dx * 3) + 'px,' + f(dy * 2) + 'px,0)';
     light.style.transform = 'translate3d(' + f(cx * 0.48 * W) + 'px,' + f(cy * 0.42 * H) + 'px,0)';
 
@@ -3011,7 +2286,8 @@
   if (!box || !audio) return;
   audio.src = 'audio/mata-ashita.m4a';   // preload=none，赋值本身不会发请求
   function $(id) { return document.getElementById(id); }
-  var fold = $('bgmFold'), panel = $('bgmPanel'), play = $('bgmPlay'), loop = $('bgmLoop');
+  var chip = $('bgmFold'), close = $('bgmClose'), panel = $('bgmPanel');
+  var play = $('bgmPlay'), loop = $('bgmLoop');
   var bar = $('bgmBar'), vol = $('bgmVol'), volNum = $('bgmVolNum'), now = $('bgmNow'), dur = $('bgmDur');
   var KEY = 'hibane-bgm-v1';
   var st = { collapsed: window.innerWidth < 720, vol: 30, loop: true };
@@ -3029,15 +2305,12 @@
     return m + ':' + (s < 10 ? '0' : '') + s;
   }
   function fill(el, ratio) { el.style.setProperty('--p', (ratio * 100).toFixed(2) + '%'); }
-  var chev = fold.querySelector('.bgm-chev');
   function paint() {
     box.classList.toggle('is-collapsed', st.collapsed);
     box.classList.toggle('is-playing', !audio.paused);
-    fold.setAttribute('aria-expanded', String(!st.collapsed));
-    fold.title = st.collapsed ? '展开播放器' : '收起播放器';
+    chip.setAttribute('aria-expanded', String(!st.collapsed));
     panel.setAttribute('aria-hidden', String(st.collapsed));
     if ('inert' in panel) panel.inert = st.collapsed;
-    if (chev) chev.textContent = st.collapsed ? '<' : '>';
     play.setAttribute('aria-label', audio.paused ? '播放背景音乐' : '暂停背景音乐');
     play.setAttribute('aria-pressed', String(!audio.paused));
     loop.classList.toggle('is-on', st.loop);
@@ -3061,7 +2334,8 @@
     var p = audio.play();
     if (p && p.catch) p.catch(function () { play.title = '浏览器拦下了播放，请再点一次'; });
   }
-  fold.addEventListener('click', function () { st.collapsed = !st.collapsed; save(); paint(); });
+  chip.addEventListener('click', function () { st.collapsed = false; save(); paint(); });
+  close.addEventListener('click', function () { st.collapsed = true; save(); paint(); });
   play.addEventListener('click', function () {
     if (audio.paused) start(); else audio.pause();
     paint();

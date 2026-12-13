@@ -3,13 +3,11 @@
 用法::
 
     python tools/prepare_art.py <场景图> <白底立绘图>
-    python tools/prepare_art.py --far   # 从 home-night.webp 生成预模糊远景层
 
 产物（写入 site/brand/）::
 
     scene-girls.webp    场景图压到 1024px 宽，作为全站氛围背景（叠了暗罩，不需要高分辨率）
     character-full.webp 立绘抠掉白底、裁到人物边界，带 alpha（立绘已下线，备用）
-    home-night-far.webp 首页夜景的远景层，blur/亮度/饱和度预先烘进图，省掉运行时滤镜
 
 白底不能按「接近白色」整体抠：衣服上的白花、眼白、皮肤高光也是浅色。
 做法是从四条边做连通域 floodfill，只把和画外相连的白底判成背景；
@@ -20,21 +18,22 @@
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "site" / "brand"
 SENTINEL = (255, 0, 255)
 
 
-def prepare_scene(src: Path) -> Path:
+def prepare_scene(src: Path, dst_name: str = "scene-girls.webp",
+                  width: int = 1600, quality: int = 90) -> Path:
     im = Image.open(src).convert("RGB")
-    # 背景层叠了 .amb-veil 的暗罩、运行时还有 filter，1024 宽足够；
-    # 再高只会增加首屏流量，肉眼几乎看不出差别。
-    if im.width > 1024:
-        im = im.resize((1024, round(im.height * 1024 / im.width)), Image.LANCZOS)
-    dst = OUT / "scene-girls.webp"
-    im.save(dst, "WEBP", quality=72, method=6)
+    # 桌面壁纸铺满视口，1024 宽放大到 1440+ 会发糊；按原图宽度（约 1672）出
+    # 1600 宽、quality 90，细节留得住又不过分增大首屏流量。
+    if im.width > width:
+        im = im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
+    dst = OUT / dst_name
+    im.save(dst, "WEBP", quality=quality, method=6)
     return dst
 
 
@@ -88,26 +87,7 @@ def prepare_character(src: Path) -> Path:
     return dst
 
 
-def prepare_far() -> Path:
-    """把远景层的 blur(7px) / brightness(.82) / saturate(.85) 烘进图片。
-
-    CSS 的运行时 filter 会让这一层每帧都要重新栅格化；远景本来就是虚的，
-    预渲染一次后浏览器只需要做 GPU transform。
-    """
-    im = Image.open(OUT / "home-night.webp").convert("RGB")
-    im = im.filter(ImageFilter.GaussianBlur(7))
-    im = ImageEnhance.Brightness(im).enhance(0.82)
-    im = ImageEnhance.Color(im).enhance(0.85)
-    dst = OUT / "home-night-far.webp"
-    im.save(dst, "WEBP", quality=76, method=6)
-    return dst
-
-
 if __name__ == "__main__":
-    if len(sys.argv) == 2 and sys.argv[1] == "--far":
-        out = prepare_far()
-        print(f"{out.relative_to(ROOT)}  {out.stat().st_size / 1024:.0f} KB  {Image.open(out).size}")
-        sys.exit(0)
     if len(sys.argv) != 3:
         sys.exit(__doc__)
     for fn, p in ((prepare_scene, Path(sys.argv[1])), (prepare_character, Path(sys.argv[2]))):
