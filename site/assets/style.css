@@ -1646,3 +1646,59 @@ body.has-player{padding-bottom:82px}
   .st-bar select{width:100%}
   .st-focus{padding:12px 14px}
 }
+
+/* 刷选反馈与多种图表（折线/面积/热力/流转/直方图/四集合） */
+.st-selbox{fill:rgba(255,154,108,.10);stroke:rgba(255,154,108,.45);stroke-width:1}
+.st-rangeinfo{
+  display:flex;flex-wrap:wrap;align-items:center;gap:5px 14px;
+  margin:6px 0 0;font-size:11px;color:var(--dim-2);
+}
+.st-rangeinfo>span{display:inline-flex;align-items:center;gap:5px}
+.st-rangeinfo i{width:9px;height:2px;display:inline-block}
+.st-rangeinfo em{font-style:normal;opacity:.65}
+.st-range-tag{font-family:var(--jp);color:var(--ink-2)}
+.st-reset{
+  margin-left:auto;font:11px var(--sans);color:var(--dim-2);cursor:pointer;
+  background:none;border:1px solid var(--line-strong);border-radius:6px;padding:2px 8px;
+}
+.st-reset:hover{color:var(--ink);border-color:var(--fire)}
+.st-venn{display:block;width:100%;max-width:460px;height:auto;margin:6px auto 0}
+.st-venn-num{font:500 12px var(--mono);fill:var(--ink)}
+.st-heat{display:block;width:100%;max-width:470px;height:auto;margin:6px 0 0}
+.st-heatnum{font:9px var(--mono);fill:#1a1411;opacity:.75;pointer-events:none}
+.st-barnum{font:10px var(--mono);fill:var(--ink-2)}
+.st-hit{cursor:crosshair}
+.st-hit:hover{stroke:var(--fire);stroke-width:1.5}
+
+/* 刷选反馈与多种图表（折线/面积/热力/流转/直方图/四集合） */
+.st-selbox{fill:rgba(255,154,108,.10);stroke:rgba(255,154,108,.45);stroke-width:1}
+.st-rangeinfo{
+  display:flex;flex-wrap:wrap;align-items:center;gap:5px 14px;
+  margin:6px 0 0;font-size:11px;color:var(--dim-2);
+}
+.st-rangeinfo>span{display:inline-flex;align-items:center;gap:5px}
+.st-rangeinfo i{width:9px;height:2px;display:inline-block}
+.st-rangeinfo em{font-style:normal;opacity:.65}
+.st-range-tag{font-family:var(--jp);color:var(--ink-2)}
+.st-reset{
+  margin-left:auto;font:11px var(--sans);color:var(--dim-2);cursor:pointer;
+  background:none;border:1px solid var(--line-strong);border-radius:6px;padding:2px 8px;
+}
+.st-reset:hover{color:var(--ink);border-color:var(--fire)}
+.st-venn{display:block;width:100%;max-width:460px;height:auto;margin:6px auto 0}
+.st-venn-num{font:500 12px var(--mono);fill:var(--ink)}
+.st-heat{display:block;width:100%;max-width:470px;height:auto;margin:6px 0 0}
+.st-heatnum{font:9px var(--mono);fill:#1a1411;opacity:.75;pointer-events:none}
+.st-barnum{font:10px var(--mono);fill:var(--ink-2)}
+.st-hit{cursor:crosshair}
+.st-hit:hover{stroke:var(--fire);stroke-width:1.5}
+
+.st-venn-name{font:500 12px var(--jp)}
+.st-venn-core{font:600 15px var(--mono);fill:var(--ink)}
+
+.st-venn-name{font:500 12px var(--jp)}
+.st-venn-core{font:600 15px var(--mono);fill:var(--ink)}
+
+.st-venn-legend{justify-content:center;margin-top:10px}
+
+.st-venn-legend{justify-content:center;margin-top:10px}

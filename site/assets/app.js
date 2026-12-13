@@ -2325,9 +2325,9 @@
   }
 
   /* ---------- stats：capture 场次趋势 ----------
-     stats.json 是按需取的静态快照（export_stats.py 产出），不进 data.js。
-     47 场一条折线；选场次只切换高亮与详情，不换路由。涨红跌绿。 */
-  var ST = { rows: null, inflight: null, cur: null };
+     stats.json 按需取的静态快照。每张图各自独立刷选范围（拖拽/点击刻度），
+     图下方汇总只统计该图选中的场次；集合图固定全量 47 场。 */
+  var ST = { rows: null, extra: null, inflight: null, sel: {} };
 
   function loadStats() {
     if (ST.rows) return Promise.resolve(ST.rows);
@@ -2335,7 +2335,11 @@
     var v = (D.meta && D.meta.statsVer) || '';
     ST.inflight = fetch('stats.json' + (v ? '?v=' + v : ''), { credentials: 'same-origin' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (data) { ST.rows = (data && data.sessions) || []; return ST.rows; });
+      .then(function (data) {
+        ST.rows = (data && data.sessions) || [];
+        ST.extra = (data && data.extra) || {};
+        return ST.rows;
+      });
     return ST.inflight;
   }
 
@@ -2349,23 +2353,33 @@
       (rate >= 0.05 ? rate.toFixed(1) + '%' : num(Math.abs(diff))) + '</span>';
   }
 
-  // 跨场次折线。series: [{name,color,data:[number|null],dash?}]
-  // null 表示无数据（例如早期场次没有真同接），线段在此断开。
-  function stChart(series, rows, cur, fmt) {
-    var W = 680, H = 156, L = 46, R = 12, T = 14, B = 26;
+  function stRange(id, n) {
+    var r = ST.sel[id];
+    if (!r) return [0, n - 1];
+    return [Math.max(0, Math.min(r[0], n - 1)), Math.max(0, Math.min(r[1], n - 1))];
+  }
+  function stSum(vals, a, b) {
+    var s = 0, k = 0;
+    for (var i = a; i <= b; i++) {
+      if (vals[i] != null && isFinite(vals[i])) { s += vals[i]; k++; }
+    }
+    return { sum: s, avg: k ? s / k : 0, n: k };
+  }
+
+  // 可刷选的跨场折线。series: [{name,color,data:[number|null],dash?}]
+  function stLineChart(id, series, rows, fmt, agg) {
+    var W = 680, H = 168, L = 46, R = 12, T = 14, B = 26;
+    var n = rows.length, rg = stRange(id, n);
     var all = [];
-    series.forEach(function (s) {
-      s.data.forEach(function (v) { if (v != null && isFinite(v)) all.push(v); });
-    });
+    series.forEach(function (s) { s.data.forEach(function (v) {
+      if (v != null && isFinite(v)) all.push(v);
+    }); });
     var hi = Math.max.apply(null, all.concat([1]));
-    // 取整齐的上界，避免刻度出现 8237.4 这种数字
     var mag = Math.pow(10, Math.floor(Math.log10(hi)));
     hi = Math.ceil(hi / mag * (hi / mag < 2 ? 2 : 1)) * mag;
-    var n = rows.length;
     var x = function (i) { return L + (n > 1 ? i / (n - 1) * (W - L - R) : 0); };
     var y = function (v) { return T + (1 - v / hi) * (H - T - B); };
     var parts = [];
-    // 横向网格 + 上界/零刻度
     [0, 0.5, 1].forEach(function (f) {
       var yy = (T + (H - T - B) * (1 - f)).toFixed(1);
       parts.push('<line x1="' + L + '" y1="' + yy + '" x2="' + (W - R) + '" y2="' + yy +
@@ -2373,53 +2387,61 @@
       parts.push('<text x="' + (L - 7) + '" y="' + (parseFloat(yy) + 3.5).toFixed(1) +
         '" class="st-axis" text-anchor="end">' + fmt(hi * f) + '</text>');
     });
+    // 选区底色
+    parts.push('<rect x="' + x(rg[0]).toFixed(1) + '" y="' + T + '" width="' +
+      Math.max(1, x(rg[1]) - x(rg[0])).toFixed(1) + '" height="' + (H - T - B) +
+      '" class="st-selbox"/>');
     series.forEach(function (s) {
-      var seg = [], pts = [];
+      var seg = [], dots = [];
       s.data.forEach(function (v, i) {
         if (v == null || !isFinite(v)) {
-          if (seg.length > 1) parts.push('<polyline points="' + seg.join(' ') +
-            '" fill="none" stroke="' + s.color + '" stroke-width="2"' +
-            (s.dash ? ' stroke-dasharray="4 3"' : '') +
-            ' stroke-linejoin="round" stroke-linecap="round" opacity=".9"/>');
-          seg = [];
-          return;
+          if (seg.length > 1) parts.push(stPoly(seg, s));
+          seg = []; return;
         }
         var px = x(i).toFixed(1), py = y(v).toFixed(1);
         seg.push(px + ',' + py);
-        pts.push('<circle cx="' + px + '" cy="' + py + '" r="1.6" fill="' + s.color + '" opacity=".55"/>');
+        if (i >= rg[0] && i <= rg[1]) {
+          dots.push('<circle cx="' + px + '" cy="' + py + '" r="1.7" fill="' +
+            s.color + '" opacity=".6"/>');
+        }
       });
-      if (seg.length > 1) parts.push('<polyline points="' + seg.join(' ') +
-        '" fill="none" stroke="' + s.color + '" stroke-width="2"' +
-        (s.dash ? ' stroke-dasharray="4 3"' : '') +
-        ' stroke-linejoin="round" stroke-linecap="round" opacity=".9"/>');
-      parts.push(pts.join(''));
+      if (seg.length > 1) parts.push(stPoly(seg, s));
+      parts.push(dots.join(''));
     });
-    // 高亮当前场：竖线 + 各线的大圆点
-    if (cur >= 0 && cur < n) {
-      var cx = x(cur).toFixed(1);
+    // 选区两端竖线
+    [rg[0], rg[1]].forEach(function (i) {
+      var cx = x(i).toFixed(1);
       parts.push('<line x1="' + cx + '" y1="' + T + '" x2="' + cx + '" y2="' + (H - B) +
         '" class="st-cursor"/>');
-      series.forEach(function (s) {
-        var v = s.data[cur];
-        if (v == null || !isFinite(v)) return;
-        parts.push('<circle cx="' + cx + '" cy="' + y(v).toFixed(1) + '" r="4" fill="' +
-          s.color + '" stroke="#1a1411" stroke-width="1.5"/>');
-      });
-    }
-    // 首末日期
+    });
     parts.push('<text x="' + L + '" y="' + (H - 5) + '" class="st-axis">' +
       esc(rows[0].dateLong || rows[0].date) + '</text>');
     parts.push('<text x="' + (W - R) + '" y="' + (H - 5) + '" class="st-axis" text-anchor="end">' +
       esc(rows[n - 1].dateLong || rows[n - 1].date) + '</text>');
-    // 透明命中列：点任意位置切换场次
+    // 命中列：按下拖动选区
     rows.forEach(function (r, i) {
-      var left = i === 0 ? 0 : (x(i - 1) + x(i)) / 2;
-      var right = i === n - 1 ? W : (x(i) + x(i + 1)) / 2;
-      parts.push('<rect class="st-hit" data-key="' + esc(r.key) + '" x="' + left.toFixed(1) +
-        '" y="0" width="' + (right - left).toFixed(1) + '" height="' + H + '"/>');
+      var left = i === 0 ? L : (x(i - 1) + x(i)) / 2;
+      var right = i === n - 1 ? W - R : (x(i) + x(i + 1)) / 2;
+      parts.push('<rect class="st-hit" data-id="' + id + '" data-i="' + i + '" x="' +
+        left.toFixed(1) + '" y="0" width="' + (right - left).toFixed(1) +
+        '" height="' + H + '"/>');
     });
-    return '<svg class="st-chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" ' +
-      'role="img">' + parts.join('') + '</svg>';
+    var sub = series.map(function (s) {
+      var q = stSum(s.data, rg[0], rg[1]);
+      return '<span><i style="background:' + s.color + '"></i>' + esc(s.name) + ' ' +
+        agg(q) + ' <em>' + q.n + ' 场</em></span>';
+    }).join('');
+    return '<svg class="st-chart" viewBox="0 0 ' + W + ' ' + H +
+      '" preserveAspectRatio="none" role="img">' + parts.join('') + '</svg>' +
+      '<div class="st-rangeinfo"><span class="st-range-tag">' +
+      esc(rows[rg[0]].date) + (rg[0] !== rg[1] ? ' – ' + esc(rows[rg[1]].date) : '') +
+      '</span>' + sub + '<button class="st-reset" data-reset="' + id + '">全段</button></div>';
+  }
+
+  function stPoly(seg, s) {
+    return '<polyline points="' + seg.join(' ') + '" fill="none" stroke="' + s.color +
+      '" stroke-width="2"' + (s.dash ? ' stroke-dasharray="4 3"' : '') +
+      ' stroke-linejoin="round" stroke-linecap="round" opacity=".9"/>';
   }
 
   function stLegend(series) {
@@ -2428,33 +2450,274 @@
     }).join('') + '</div>';
   }
 
-  function stPanel(title, unit, series, rows, i, fmt, note, value, curV, prevV) {
+  // 堆叠面积图：流水构成（SC + 礼物）
+  function stAreaChart(id, series, rows, fmt) {
+    var W = 680, H = 168, L = 46, R = 12, T = 14, B = 26;
+    var n = rows.length, rg = stRange(id, n);
+    var totals = rows.map(function (_, i) {
+      return series.reduce(function (s, x) { return s + (x.data[i] || 0); }, 0);
+    });
+    var hi = Math.max.apply(null, totals.concat([1]));
+    var mag = Math.pow(10, Math.floor(Math.log10(hi)));
+    hi = Math.ceil(hi / mag * (hi / mag < 2 ? 2 : 1)) * mag;
+    var x = function (i) { return L + (n > 1 ? i / (n - 1) * (W - L - R) : 0); };
+    var y = function (v) { return T + (1 - v / hi) * (H - T - B); };
+    var parts = [], stack = new Array(n).fill(0);
+    [0, 0.5, 1].forEach(function (f) {
+      var yy = (T + (H - T - B) * (1 - f)).toFixed(1);
+      parts.push('<line x1="' + L + '" y1="' + yy + '" x2="' + (W - R) + '" y2="' + yy +
+        '" class="st-gridline"/>');
+      parts.push('<text x="' + (L - 7) + '" y="' + (parseFloat(yy) + 3.5).toFixed(1) +
+        '" class="st-axis" text-anchor="end">' + fmt(hi * f) + '</text>');
+    });
+    parts.push('<rect x="' + x(rg[0]).toFixed(1) + '" y="' + T + '" width="' +
+      Math.max(1, x(rg[1]) - x(rg[0])).toFixed(1) + '" height="' + (H - T - B) +
+      '" class="st-selbox"/>');
+    series.forEach(function (s) {
+      var low = stack.slice();
+      for (var i = 0; i < n; i++) stack[i] += s.data[i] || 0;
+      var top = [], bot = [];
+      for (var i = 0; i < n; i++) {
+        top.push(x(i).toFixed(1) + ',' + y(stack[i]).toFixed(1));
+        bot.unshift(x(i).toFixed(1) + ',' + y(low[i]).toFixed(1));
+      }
+      parts.push('<polygon points="' + top.concat(bot).join(' ') + '" fill="' + s.color +
+        '" opacity=".55" stroke="' + s.color + '" stroke-width="1"/>');
+    });
+    [rg[0], rg[1]].forEach(function (i) {
+      var cx = x(i).toFixed(1);
+      parts.push('<line x1="' + cx + '" y1="' + T + '" x2="' + cx + '" y2="' + (H - B) +
+        '" class="st-cursor"/>');
+    });
+    rows.forEach(function (r, i) {
+      var left = i === 0 ? L : (x(i - 1) + x(i)) / 2;
+      var right = i === n - 1 ? W - R : (x(i) + x(i + 1)) / 2;
+      parts.push('<rect class="st-hit" data-id="' + id + '" data-i="' + i + '" x="' +
+        left.toFixed(1) + '" y="0" width="' + (right - left).toFixed(1) +
+        '" height="' + H + '"/>');
+    });
+    var sub = series.map(function (s) {
+      var q = stSum(s.data, rg[0], rg[1]);
+      return '<span><i style="background:' + s.color + '"></i>' + esc(s.name) + ' ' +
+        fmt(q.sum) + '</span>';
+    }).join('');
+    var total = stSum(totals, rg[0], rg[1]);
+    return '<svg class="st-chart" viewBox="0 0 ' + W + ' ' + H +
+      '" preserveAspectRatio="none" role="img">' + parts.join('') + '</svg>' +
+      '<div class="st-rangeinfo"><span class="st-range-tag">' +
+      esc(rows[rg[0]].date) + (rg[0] !== rg[1] ? ' – ' + esc(rows[rg[1]].date) : '') +
+      '</span>' + sub + '<span>合计 ' + fmt(total.sum) + '</span>' +
+      '<button class="st-reset" data-reset="' + id + '">全段</button></div>';
+  }
+
+  // 韦恩图：四集合固定全量。用四个椭圆交叠，标注各交集基数。
+  function stVenn(extra) {
+    var v = extra.venn || {};
+    if (!v.dm) return '<div class="empty">没有人群交集数据。</div>';
+    var circles = [
+      { cx: 235, cy: 175, rx: 150, ry: 96, color: '#b9a7e0', name: '弹幕', n: v.dm },
+      { cx: 365, cy: 175, rx: 150, ry: 96, color: '#ff9a6c', name: 'SC', n: v.sc },
+      { cx: 300, cy: 110, rx: 150, ry: 96, color: '#8fc4d8', name: '礼物', n: v.gift },
+      { cx: 300, cy: 240, rx: 150, ry: 96, color: '#e8c489', name: '上舰', n: v.guard },
+    ];
+    var W = 600, H = 360, parts = [];
+    circles.forEach(function (o) {
+      parts.push('<ellipse cx="' + o.cx + '" cy="' + o.cy + '" rx="' + o.rx +
+        '" ry="' + o.ry + '" fill="' + o.color + '" fill-opacity=".15" stroke="' +
+        o.color + '" stroke-width="1.6"/>');
+    });
+    // 各交集区域标注：用集合运算推出「仅属于这些集合」的人数
+    var S = {
+      dm: v.dm || 0, sc: v.sc || 0, gift: v.gift || 0, guard: v.guard || 0,
+      'dm|sc': v.pairs['dm|sc'] || 0, 'dm|gift': v.pairs['dm|gift'] || 0,
+      'dm|guard': v.pairs['dm|guard'] || 0, 'sc|gift': v.pairs['sc|gift'] || 0,
+      'sc|guard': v.pairs['sc|guard'] || 0, 'gift|guard': v.pairs['gift|guard'] || 0,
+      'dm+sc+gift': v.triples['dm+sc+gift'] || 0,
+      'dm+sc+guard': v.triples['dm+sc+guard'] || 0,
+      'dm+gift+guard': v.triples['dm+gift+guard'] || 0,
+      'sc+gift+guard': v.triples['sc+gift+guard'] || 0,
+      all: v.all || 0
+    };
+    var only = {
+      '4': S.all,
+      'dm+sc+gift': S['dm+sc+gift'] - S.all,
+      'sc+gift+guard': S['sc+gift+guard'] - S.all,
+      'dm+gift+guard': S['dm+gift+guard'] - S.all,
+      'dm+sc+guard': S['dm+sc+guard'] - S.all,
+      'dm|gift': S['dm|gift'] - S['dm+sc+gift'] - S['dm+gift+guard'] + S.all,
+      'sc|gift': S['sc|gift'] - S['dm+sc+gift'] - S['sc+gift+guard'] + S.all,
+      'dm|guard': S['dm|guard'] - S['dm+sc+guard'] - S['dm+gift+guard'] + S.all,
+      'sc|guard': S['sc|guard'] - S['dm+sc+guard'] - S['sc+gift+guard'] + S.all,
+      'dm|sc': S['dm|sc'] - S['dm+sc+gift'] - S['dm+sc+guard'] + S.all,
+      'gift': S.gift - S['dm|gift'] - S['sc|gift'] - S['gift|guard'] +
+        S['dm+sc+gift'] + S['dm+gift+guard'] + S['sc+gift+guard'] - S.all,
+      'guard': S.guard - S['dm|guard'] - S['sc|guard'] - S['gift|guard'] +
+        S['dm+sc+guard'] + S['dm+gift+guard'] + S['sc+gift+guard'] - S.all,
+      'dm': S.dm - S['dm|sc'] - S['dm|gift'] - S['dm|guard'] +
+        S['dm+sc+gift'] + S['dm+sc+guard'] + S['dm+gift+guard'] - S.all,
+      'sc': S.sc - S['dm|sc'] - S['sc|gift'] - S['sc|guard'] +
+        S['dm+sc+gift'] + S['dm+sc+guard'] + S['sc+gift+guard'] - S.all,
+      'gift|guard': S['gift|guard'] - S['dm+gift+guard'] - S['sc+gift+guard'] + S.all,
+    };
+    var pos = {
+      '4': [300, 176],
+      'dm+sc+gift': [248, 142], 'sc+gift+guard': [352, 142],
+      'dm+gift+guard': [248, 210], 'dm+sc+guard': [352, 210],
+      'dm|gift': [178, 112], 'sc|gift': [422, 112],
+      'dm|guard': [178, 240], 'sc|guard': [422, 240],
+      'dm|sc': [300, 248], 'gift|guard': [300, 104],
+      'gift': [300, 48], 'guard': [300, 304],
+      'dm': [120, 176], 'sc': [480, 176]
+    };
+    Object.keys(only).forEach(function (k) {
+      var p = pos[k];
+      if (!p) return;
+      var t = Math.max(0, only[k]);
+      // 中心四重交集单独强调
+      var cls = k === '4' ? 'st-venn-core' : 'st-venn-num';
+      parts.push('<text x="' + p[0] + '" y="' + p[1] + '" class="' + cls +
+        '" text-anchor="middle">' + num(t) + '</text>');
+    });
+    var legend = circles && [
+      ['弹幕', v.dm, '#b9a7e0'], ['SC', v.sc, '#ff9a6c'],
+      ['礼物', v.gift, '#8fc4d8'], ['上舰', v.guard, '#e8c489']
+    ].map(function (o) {
+      return '<span><i style="background:' + o[2] + '"></i>' + o[0] + ' ' + num(o[1]) + '</span>';
+    }).join('');
+    return '<svg class="st-venn" viewBox="0 0 ' + W + ' ' + H + '" role="img">' +
+      parts.join('') + '</svg><div class="st-legend st-venn-legend">' + legend + '</div>';
+  }
+
+  // 直方图：金额 / 数量分布
+  function stBars(bands, fmt, note) {
+    if (!bands || !bands.length) return '<div class="empty">没有分布数据。</div>';
+    var W = 680, H = 180, L = 46, R = 12, T = 14, B = 30;
+    var hi = Math.max.apply(null, bands.map(function (b) { return b[1]; }));
+    var bw = (W - L - R) / bands.length;
+    var parts = [];
+    [0, 0.5, 1].forEach(function (f) {
+      var yy = (T + (H - T - B) * (1 - f)).toFixed(1);
+      parts.push('<line x1="' + L + '" y1="' + yy + '" x2="' + (W - R) + '" y2="' + yy +
+        '" class="st-gridline"/>');
+      parts.push('<text x="' + (L - 7) + '" y="' + (parseFloat(yy) + 3.5).toFixed(1) +
+        '" class="st-axis" text-anchor="end">' + num(Math.round(hi * f)) + '</text>');
+    });
+    bands.forEach(function (b, i) {
+      var h = b[1] / hi * (H - T - B);
+      parts.push('<rect x="' + (L + i * bw + 2).toFixed(1) + '" y="' +
+        (H - B - h).toFixed(1) + '" width="' + Math.max(1, bw - 4).toFixed(1) +
+        '" height="' + h.toFixed(1) + '" rx="2" fill="#e8c489" opacity=".75"/>');
+      parts.push('<text x="' + (L + i * bw + bw / 2).toFixed(1) + '" y="' +
+        (H - B - h - 4).toFixed(1) + '" class="st-barnum" text-anchor="middle">' +
+        num(b[1]) + '</text>');
+      parts.push('<text x="' + (L + i * bw + bw / 2).toFixed(1) + '" y="' +
+        (H - 10) + '" class="st-axis" text-anchor="middle">' + fmt(b[0]) + '</text>');
+    });
+    return '<svg class="st-chart" viewBox="0 0 ' + W + ' ' + H +
+      '" preserveAspectRatio="none" role="img">' + parts.join('') + '</svg>' +
+      (note ? '<p class="st-hint">' + note + '</p>' : '');
+  }
+
+  // 热力图：每场一格，颜色深浅表示强度
+  function stHeat(id, series, rows, fmt) {
+    var n = rows.length, cols = 12, cell = 34, gap = 4;
+    var W = cols * (cell + gap) + 10, H = Math.ceil(n / cols) * (cell + gap) + 34;
+    var max = 0;
+    series.forEach(function (s) { s.data.forEach(function (v) { max = Math.max(max, v || 0); }); });
+    var parts = [];
+    rows.forEach(function (r, i) {
+      var col = i % cols, row = Math.floor(i / cols);
+      var v = series[0].data[i] || 0;
+      var t = max ? v / max : 0;
+      var alpha = (0.12 + t * 0.78).toFixed(2);
+      parts.push('<rect class="st-hit" data-id="' + id + '" data-i="' + i + '" x="' +
+        (col * (cell + gap)) + '" y="' + (row * (cell + gap)) + '" width="' + cell +
+        '" height="' + cell + '" rx="4" fill="#ff9a6c" fill-opacity="' + alpha + '"/>');
+      parts.push('<text x="' + (col * (cell + gap) + cell / 2) + '" y="' +
+        (row * (cell + gap) + cell / 2 + 4) + '" class="st-heatnum" text-anchor="middle">' +
+        esc(r.date.slice(3)) + '</text>');
+    });
+    var rg = stRange(id, n);
+    var q = stSum(series[0].data, rg[0], rg[1]);
+    return '<svg class="st-heat" viewBox="0 0 ' + W + ' ' + H + '" role="img">' +
+      parts.join('') + '</svg>' +
+      '<div class="st-rangeinfo"><span class="st-range-tag">' +
+      esc(rows[rg[0]].date) + (rg[0] !== rg[1] ? ' – ' + esc(rows[rg[1]].date) : '') +
+      '</span><span>选中 ' + q.n + ' 场 · 合计 ' + fmt(q.sum) + '</span>' +
+      '<button class="st-reset" data-reset="' + id + '">全段</button></div>';
+  }
+
+  // 桑基式流转：相邻场次付费人群的留存 / 新面孔 / 流失
+  function stFlow(rows) {
+    var W = 680, H = 190, parts = [], series = [
+      { key: 'sc', name: 'SC', color: '#ff9a6c' },
+      { key: 'gift', name: '礼物', color: '#8fc4d8' },
+      { key: 'guard', name: '上舰', color: '#e8c489' },
+      { key: 'dm', name: '弹幕', color: '#b9a7e0' },
+    ];
+    var bandH = H / series.length;
+    series.forEach(function (o, k) {
+      var top = k * bandH + 6, h = bandH - 14;
+      var maxN = 0;
+      rows.forEach(function (r) {
+        var v = (r.overlap && r.overlap[o.key]) || {};
+        maxN = Math.max(maxN, v.n || 0, v.prev || 0);
+      });
+      maxN = maxN || 1;
+      var x0 = 40, x1 = W - 30;
+      parts.push('<text x="8" y="' + (top + h / 2 + 4) + '" class="st-axis">' + o.name + '</text>');
+      var pts = [];
+      rows.forEach(function (r, i) {
+        var v = (r.overlap && r.overlap[o.key]) || {};
+        var px = x0 + (x1 - x0) * (i / Math.max(1, rows.length - 1));
+        pts.push([px, top + h - (v.n || 0) / maxN * h, v.repeatRate || 0]);
+      });
+      // 面积：留存（实色）+ 新面孔（淡色）
+      var stay = [], fresh = [];
+      pts.forEach(function (p) {
+        stay.push(p[0].toFixed(1) + ',' + (top + h - p[2] * (p[1] < top + h ? h : 0)).toFixed(1));
+      });
+      // 简化为折线带：上半新面孔、下半留存，用重复率分配高度
+      var lo = [], hi = [];
+      pts.forEach(function (p) {
+        var totalH = (p[1] - top);
+        var keepH = totalH * p[2];
+        hi.push(p[0].toFixed(1) + ',' + (top + h - totalH).toFixed(1));
+        lo.push(p[0].toFixed(1) + ',' + (top + h).toFixed(1));
+        stay.push(p[0].toFixed(1) + ',' + (top + h - keepH).toFixed(1));
+      });
+      parts.push('<polygon points="' + stay.concat(lo.slice().reverse()).join(' ') +
+        '" fill="' + o.color + '" opacity=".7"/>');
+      parts.push('<polygon points="' + hi.concat(stay.slice().reverse()).join(' ') +
+        '" fill="' + o.color + '" opacity=".22"/>');
+      parts.push('<polyline points="' + stay.join(' ') + '" fill="none" stroke="' + o.color +
+        '" stroke-width="1.2"/>');
+    });
+    return '<svg class="st-chart" viewBox="0 0 ' + W + ' ' + H +
+      '" preserveAspectRatio="none" role="img">' + parts.join('') + '</svg>' +
+      '<p class="st-hint">每层下半（实色）为与前一场重合的人，上半（淡色）为新面孔；' +
+      '高度为本场该组人数。上舰是新开通事件，几乎没有留存。</p>';
+  }
+
+  function stPanel(title, unit, body, note) {
     return '<article class="st-panel">' +
-      '<div class="st-panel-head"><h3>' + esc(title) + '</h3><span class="st-unit">' + esc(unit) + '</span></div>' +
-      '<div class="st-now"><b>' + value + '</b>' +
-        stDelta(curV == null ? series[0].data[i] : curV,
-                prevV == null ? series[0].data[i - 1] : prevV) + '</div>' +
-      stLegend(series) + stChart(series, rows, i, fmt) +
-      (note ? '<p class="st-hint">' + note + '</p>' : '') + '</article>';
+      '<div class="st-panel-head"><h3>' + esc(title) + '</h3>' +
+      (unit ? '<span class="st-unit">' + esc(unit) + '</span>' : '') + '</div>' +
+      body + (note ? '<p class="st-hint">' + note + '</p>' : '') + '</article>';
   }
 
   function paintStats(rows, tok) {
     if (!rows.length) {
       app.innerHTML = '<div class="empty">还没有场次统计。运行 export_stats.py 导出一次即可。</div>';
-      setFoot();
-      return;
+      setFoot(); return;
     }
-    var i = Math.max(0, rows.findIndex(function (r) { return r.key === ST.cur; }));
-    if (!ST.cur) i = rows.length - 1;
-    var s = rows[i];
+    var n = rows.length;
     var f = function (k) { return rows.map(function (r) { return r[k]; }); };
     var money = function (v) { return '¥' + num(Math.round(v)); };
     var int = function (v) { return num(Math.round(v)); };
-
-    // 同接：真值优先；早期场次用互动人数（弹幕+SC+礼物去重并集）替代
     var peak = f('peak'), aud = f('audience');
     var hasPeak = peak.some(function (v) { return v != null; });
-    var peakSeries = [{ name: hasPeak ? '最高同接' : '互动人数（替代）', color: '#ff9a6c', data: aud }];
+    var peakSeries = [{ name: hasPeak ? '互动人数（替代）' : '互动人数', color: '#ff9a6c', data: aud }];
     if (hasPeak) peakSeries.push({ name: '最高同接（实测）', color: '#ffd08a', data: peak, dash: true });
     var peakNote = hasPeak
       ? '人气值采样从 ' + esc(rows.find(function (r) { return r.peak != null; }).date) +
@@ -2462,88 +2725,103 @@
       : '当前没有实测同接；这条线是每场「弹幕+SC+礼物去重人数」，不是房间在线人数。';
 
     var flowSeries = [
-      { name: '总流水', color: '#e8c489', data: rows.map(function (r) { return r.scAmt + r.giftAmt; }) },
-      { name: 'SC', color: '#ff9a6c', data: f('scAmt'), dash: true },
-      { name: '礼物', color: '#8fc4d8', data: f('giftAmt'), dash: true }
+      { name: 'SC', color: '#ff9a6c', data: f('scAmt') },
+      { name: '礼物', color: '#8fc4d8', data: f('giftAmt') }
     ];
     var dmSeries = [{ name: '弹幕', color: '#b9a7e0', data: f('dm') }];
     var durSeries = [{ name: '直播时长', color: '#79c99e', data: f('dur') }];
-
     var ovNames = [['sc', 'Super Chat', '#ff9a6c'], ['gift', '礼物', '#8fc4d8'],
                    ['guard', '上舰', '#e8c489'], ['dm', '弹幕', '#b9a7e0']];
     var ovSeries = ovNames.map(function (o) {
       return { name: o[1], color: o[2], data: rows.map(function (r) {
         var v = r.overlap && r.overlap[o[0]];
-        return v && v.repeatRate != null ? v.repeatRate : null;
+        return v && v.repeatRate != null ? Math.round(v.repeatRate * 100) : null;
       }) };
     });
-    var pct = function (v) { return (v * 100).toFixed(0) + '%'; };
 
-    var ovRows = ovNames.map(function (o) {
-      var v = s.overlap && s.overlap[o[0]] || {};
-      return '<div class="st-ovrow"><span class="st-ovname"><i style="background:' + o[2] +
-        '"></i>' + o[1] + '</span><b>' + (v.repeatRate == null ? '—' : pct(v.repeatRate)) +
-        '</b><span>与前场重合 ' + num(v.repeat || 0) + ' / ' + num(v.n || 0) +
-        ' 人</span><span>新面孔 ' + (v.newRate == null ? '—' : pct(v.newRate)) + '</span></div>';
-    }).join('');
-
-    var opts = rows.map(function (r) {
-      return '<option value="' + esc(r.key) + '"' + (r.key === s.key ? ' selected' : '') + '>' +
-        esc(r.dateLong || r.date) + ' ' + esc(r.start) + '–' + esc(r.end) + '</option>';
-    }).join('');
-    var ev = s.events || {};
-    var flow = (s.scAmt || 0) + (s.giftAmt || 0);
+    var extra = ST.extra || {};
+    var scBand = (extra.scBand || []).filter(function (b) { return b[0] > 0; });
+    var giftBand = (extra.giftBand || []).filter(function (b) { return b[0] > 0; });
 
     app.innerHTML =
       '<section class="st-head">' +
         '<div class="kicker">STREAM DATA · 场次趋势</div>' +
         '<h1>数据<span class="accent">趋势</span></h1>' +
-        '<p class="lead">' + rows.length + ' 场直播的走势：同接、流水、时长、弹幕与互动人群。' +
-          '每条线按场次从左到右，点选某场看详情。</p>' +
-        '<div class="st-bar"><label for="stPick">当前场次</label>' +
-          '<select id="stPick">' + opts + '</select>' +
-          '<span class="st-tip">快照更新于 ' + esc((D.meta && D.meta.statsUpdated) || '') + '</span>' +
-        '</div>' +
+        '<p class="lead">' + n + ' 场直播，按数据特性选了折线、堆叠面积、热力、流转、直方图与四集合图。' +
+          '每张图可在图上按住拖动，单独选一段范围，互不干扰。</p>' +
       '</section>' +
-      '<div class="st-focus"><span>' + esc(s.dateLong || s.date) + '</span>' +
-        '<b>' + esc(s.start) + '–' + esc(s.end) + '</b>' +
-        '<span>时长 ' + esc(s.dur) + ' 分</span>' +
-        '<span>弹幕 ' + num(s.dm) + '</span>' +
-        '<span>流水 <b>' + money(flow) + '</b></span>' +
-        '<span>SC ' + num(s.sc) + ' 条 · 礼物 ' + num(s.gift) + ' 次</span>' +
-        '<span>红包 ' + (ev.red_pocket || 0) + ' · 上舰 ' + (ev.guard || 0) +
-          ' · 分享 ' + (ev.share || 0) + ' · 关注 ' + (ev.follow || 0) + '</span>' +
-      '</div>' +
       '<div class="st-charts">' +
-        stPanel('最高同接', '人', peakSeries, rows, i, int, peakNote,
-          num(Math.round(peak[i] != null ? peak[i] : aud[i])),
-          peak[i], peak[i - 1]) +
-        stPanel('流水', '元', flowSeries, rows, i, money,
-          'SC 为实收金额；礼物按官方价格（金瓜子 ÷ 1000）折算，免费银瓜子不计。', money(flow)) +
-        stPanel('弹幕', '条', dmSeries, rows, i, int,
-          '按场次统计全部弹幕，含表情弹幕。', num(s.dm)) +
-        stPanel('直播时长', '分钟', durSeries, rows, i, int,
-          '取自逐字稿场次的开播到下播时间。', esc(s.dur)) +
+        stPanel('互动人数 / 最高同接', '人',
+          stLegend(peakSeries) + stLineChart('peak', peakSeries, rows, int,
+            function (q) {
+              var r = stRange('peak', n), mx = 0;
+              for (var i = r[0]; i <= r[1]; i++) {
+                var v = peak[i] != null ? peak[i] : aud[i];
+                mx = Math.max(mx, v || 0);
+              }
+              return '峰值 ' + int(mx) + ' · 均 ' + int(q.avg);
+            }),
+          peakNote) +
+        stPanel('流水构成', '元',
+          stLegend(flowSeries) + stAreaChart('flow', flowSeries, rows, money),
+          'SC 实收 + 礼物按官方价格（金瓜子 ÷ 1000）折算；免费银瓜子不计。') +
+        stPanel('弹幕数', '条',
+          stLineChart('dm', dmSeries, rows, int, function (q) { return '合计 ' + int(q.sum) + ' · 均 ' + int(q.avg); })) +
+        stPanel('直播时长', '分钟',
+          stLineChart('dur', durSeries, rows, int, function (q) { return '合计 ' + int(q.sum) + ' · 均 ' + int(q.avg); })) +
+        stPanel('弹幕热力', '每场',
+          stHeat('heat', dmSeries, rows, int), '格子越深弹幕越多；点选或拖动改范围。') +
+        stPanel('人群重合率', '%',
+          stLegend(ovSeries) + stLineChart('ov', ovSeries, rows,
+            function (v) { return Math.round(v) + '%'; },
+            function (q) { return '均 ' + Math.round(q.avg) + '%'; }),
+          '每场各组 uid 与前一场重合的占比。') +
+        stPanel('人群流转', '留存 / 新面孔', stFlow(rows)) +
+        stPanel('全量人群交集', '47 场固定',
+          stVenn(extra),
+          '四集合按全量去重 uid 计算；中心数字是四类都参与过的人。') +
+        stPanel('SC 金额档位', '笔', stBars(scBand, function (v) { return '¥' + v; },
+          '横轴为单笔 SC 金额，纵轴为笔数。')) +
+        stPanel('礼物单价档位', '个', stBars(giftBand, function (v) { return '¥' + (v / 1000); },
+          '横轴为礼物单价（元），纵轴为送出个数；100 金瓜子 = 0.1 元。')) +
       '</div>' +
-      '<article class="st-panel st-ov">' +
-        '<div class="st-panel-head"><h3>互动人群变化</h3><span class="st-unit">与前一场重合率</span></div>' +
-        '<p class="st-hint">按付费方式分层：每场各组 uid 与前一场比较。「重合率」是本场里上一场也出现过的人占比，' +
-          '「新面孔」是首次出现的占比。上舰记的是新开通事件，人数少且天然多为新人。</p>' +
-        stLegend(ovSeries) + stChart(ovSeries, rows, i, pct) +
-        '<div class="st-ovlist">' + ovRows + '</div>' +
-      '</article>' +
       '<p class="st-note">同接为 B 站心跳人气值，非精确在线人数。视频与录像数据不在本页。</p>';
 
-    function go(key) {
-      ST.cur = key;
-      if (tok === pageTok) paintStats(rows, tok);
-    }
-    var sel = document.getElementById('stPick');
-    if (sel) sel.addEventListener('change', function () { go(sel.value); });
-    Array.prototype.forEach.call(document.querySelectorAll('.st-hit'), function (el) {
-      el.addEventListener('click', function () { go(el.getAttribute('data-key')); });
-    });
+    bindBrush(rows, tok);
     setFoot();
+  }
+
+  function bindBrush(rows, tok) {
+    var drag = null;
+    Array.prototype.forEach.call(document.querySelectorAll('.st-hit'), function (el) {
+      el.addEventListener('mousedown', function (e) {
+        e.preventDefault();
+        drag = { id: el.getAttribute('data-id'), a: +el.getAttribute('data-i') };
+        ST.sel[drag.id] = [drag.a, drag.a];
+        repaint(rows, tok);
+      });
+      el.addEventListener('mouseenter', function () {
+        if (!drag || drag.id !== el.getAttribute('data-id')) return;
+        var b = +el.getAttribute('data-i');
+        ST.sel[drag.id] = [Math.min(drag.a, b), Math.max(drag.a, b)];
+        repaint(rows, tok);
+      });
+    });
+    document.addEventListener('mouseup', function () { drag = null; });
+    Array.prototype.forEach.call(document.querySelectorAll('.st-reset'), function (el) {
+      el.addEventListener('click', function () {
+        delete ST.sel[el.getAttribute('data-reset')];
+        repaint(rows, tok);
+      });
+    });
+    function repaint(r, t) {
+      // 只重绘图表区，保留滚动位置
+      var holder = document.querySelector('.st-charts');
+      if (!holder || t !== pageTok) return;
+      var top = window.scrollY;
+      paintStats(r, t);
+      window.scrollTo(0, top);
+    }
   }
 
   function renderStats() {

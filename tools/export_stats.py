@@ -52,6 +52,12 @@ def slot(ts):
             return order[mid]
     return -1
 
+# 全量窗口内的 uid 集合（韦恩图用），以及金额档位计数。
+# 只收落在任一窗口内的人，排除窗口外的历史数据。
+uid = {"dm": set(), "sc": set(), "gift": set(), "guard": set()}
+sc_band = {}
+gift_band = {}
+
 out = []
 for w in windows:
     out.append({
@@ -77,6 +83,7 @@ for r in c.execute("SELECT received_at, uid, is_emoticon, guard_level "
         w["dmGuard"] += 1
     if r["uid"]:
         w["_uid"]["dm"].add(r["uid"])
+        uid["dm"].add(r["uid"])
 
 for r in c.execute("SELECT start_time, received_at, uid, price "
                    "FROM sc_message ORDER BY received_at"):
@@ -89,8 +96,13 @@ for r in c.execute("SELECT start_time, received_at, uid, price "
     w["sc"] += 1
     w["scAmt"] += price
     w["scMax"] = max(w["scMax"], price)
+    # 档位按 B 站常见 SC 价格：2/30/50/100/500/1000/2000/5000+
+    band = price if price in (2, 30, 50, 100, 500, 1000, 2000) else (
+        5000 if price >= 5000 else 0)
+    sc_band[band] = sc_band.get(band, 0) + 1
     if r["uid"]:
         w["_uid"]["sc"].add(r["uid"])
+        uid["sc"].add(r["uid"])
 
 for r in c.execute("SELECT received_at, kind, uid, gift_num, price, coin_type "
                    "FROM room_event ORDER BY received_at"):
@@ -106,12 +118,19 @@ for r in c.execute("SELECT received_at, kind, uid, gift_num, price, coin_type "
         w["giftNum"] += n
         # 官方礼物面板 price 单位是金瓜子/厘：price / 1000 = 元。
         # coin_type=silver 是免费银瓜子，不计入流水。
+        price = int(r["price"] or 0)
         if r["coin_type"] == "gold":
-            w["giftAmt"] += int(r["price"] or 0) * n / 1000.0
+            w["giftAmt"] += price * n / 1000.0
+            # 礼物档位按单价（金瓜子/1000=元）归到常见档
+            band = price if price in (100, 200, 500, 1000, 5000, 10000, 50000) else (
+                100000 if price >= 100000 else 0)
+            gift_band[band] = gift_band.get(band, 0) + n
         if r["uid"]:
             w["_uid"]["gift"].add(r["uid"])
+            uid["gift"].add(r["uid"])
     elif kind == "guard" and r["uid"]:
         w["_uid"]["guard"].add(r["uid"])
+        uid["guard"].add(r["uid"])
 
 # 人气采样表是新增的，旧库可能没有；取不到就整列留空。
 try:
@@ -151,7 +170,30 @@ for w in out:
     w["giftAmt"] = round(w["giftAmt"], 1)
     prev = u
 
-print(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
+# 韦恩图：四类集合的两两/三重/四重交集基数（不回传 uid 明细）。
+# 单集基数先单独给，组合用按位掩码 key：dm=1 sc=2 gift=4 guard=8。
+venn = {"dm": len(uid["dm"]), "sc": len(uid["sc"]),
+        "gift": len(uid["gift"]), "guard": len(uid["guard"]), "pairs": {},
+        "triples": {}, "all": 0}
+keys = [("dm", 1), ("sc", 2), ("gift", 4), ("guard", 8)]
+for i in range(4):
+    for j in range(i + 1, 4):
+        a, b = keys[i][0], keys[j][0]
+        venn["pairs"][a + "|" + b] = len(uid[a] & uid[b])
+for i in range(4):
+    for j in range(i + 1, 4):
+        for k in range(j + 1, 4):
+            a, b, c = keys[i][0], keys[j][0], keys[k][0]
+            venn["triples"]["+".join((a, b, c))] = len(uid[a] & uid[b] & uid[c])
+venn["all"] = len(uid["dm"] & uid["sc"] & uid["gift"] & uid["guard"])
+
+extra = {
+    "venn": venn,
+    "scBand": sorted([[int(k), v] for k, v in sc_band.items()]),
+    "giftBand": sorted([[int(k), v] for k, v in gift_band.items()]),
+}
+
+print(json.dumps({"sessions": out, "extra": extra}, ensure_ascii=False, separators=(",", ":")))
 '''
 
 
@@ -189,13 +231,15 @@ def fetch(ssh, db, windows):
                               input=code, text=True, capture_output=True)
         if proc.returncode:
             raise SystemExit('ssh 统计失败：' + proc.stderr.strip())
-        return json.loads(proc.stdout)
+        data = json.loads(proc.stdout)
+        return data['sessions'], data.get('extra', {})
     if not db or not os.path.exists(db):
         raise SystemExit('找不到 capture.db：%r' % db)
     proc = subprocess.run([sys.executable, '-c', code], text=True, capture_output=True)
     if proc.returncode:
         raise SystemExit('本地统计失败：' + proc.stderr.strip())
-    return json.loads(proc.stdout)
+    data = json.loads(proc.stdout)
+    return data['sessions'], data.get('extra', {})
 
 
 def main():
@@ -211,13 +255,14 @@ def main():
     if not wins:
         raise SystemExit('没有场次，先跑 export.py')
     ssh = args.ssh and args.db is None
-    rows = fetch(args.ssh if ssh else '', '' if ssh else (args.db or cap.get('db') or ''), wins)
+    rows, extra = fetch(args.ssh if ssh else '', '' if ssh else (args.db or cap.get('db') or ''), wins)
     order = {w['key']: i for i, w in enumerate(wins)}
     rows = sorted(rows, key=lambda r: order.get(r['key'], 9999))
     payload = {
         'updated': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'),
         'source': 'live-capture / capture.db' + (' @ ' + args.ssh if ssh else ''),
         'sessions': rows,
+        'extra': extra,
     }
     text = json.dumps(payload, ensure_ascii=False, indent=1)
     old = None
