@@ -234,6 +234,23 @@ for si, start in enumerate(full_span):
             "exclusive": [exclusive[mask] for mask in range(16)],
         }
 
+# 按场区间集合：趋势图全部改按场次后，韦恩图与参与场次分布的时间轴选的是场次区间。
+# key 用「起始场序号/结束场序号」（0 基、闭区间），远程只回传计数不回传 uid。
+session_ranges = {}
+for si in range(len(out)):
+    counts, masks = Counter(), {}
+    for sj in range(si, len(out)):
+        groups = out[sj]["_uid"]
+        counts.update(groups["dm"] | groups["gift"] | groups["guard"] | groups["sc"])
+        for bit, key in enumerate(("guard", "sc", "gift", "dm")):
+            for person in groups[key]:
+                masks[person] = masks.get(person, 0) | (1 << bit)
+        exclusive = Counter(masks.values())
+        session_ranges[str(si) + "/" + str(sj)] = {
+            "frequency": sorted(Counter(counts.values()).items()),
+            "exclusive": [exclusive[mask] for mask in range(16)],
+        }
+
 # 人群重合：按输入顺序逐场与前一场比，只回传指标不回传 uid 集合。
 prev = None
 session_repeat, session_speakers = {}, {}
@@ -369,7 +386,8 @@ venn["all"] = len(uid["dm"] & uid["sc"] & uid["gift"] & uid["guard"])
 extra = {
     "venn": venn,
     "days": days,
-    "fans": {"daily": daily, "sessions": session_fans, "ranges": ranges},
+    "fans": {"daily": daily, "sessions": session_fans, "ranges": ranges,
+             "sessionRanges": session_ranges},
     "dmDist": dm_dist,
     "dmDistMax": dm_band_max,
     "scBand": sorted([[int(k), v] for k, v in sc_band.items()]),
@@ -394,11 +412,11 @@ def hour_of(value):
 
 
 def attach_times(rows, extra, dynamics_path):
-    """把开播时刻与当天第一条动态的时刻补进额外统计的按天记录。
+    """把开播时刻与动态时刻补进按天记录，并给每场补同口径字段。
 
-    开播时刻来自 sessions（一场多行时取当天最早）；动态时刻来自本地
-    dynamics.json（按当天最早一条）。两个字段都是小数小时，NULL 表示
-    那天没有对应记录。只补字段，不改 REMOTE 聚合口径。
+    开播时刻 / 动态时刻都是小数小时，NULL 表示没有对应记录。
+    按天取当天最早一条；按场取该场开播前最近的一条动态（预告），
+    与「开播与动态时刻」按场对比的语义一致。只补字段，不改 REMOTE 聚合口径。
     """
     starts = {}
     for row in rows:
@@ -419,6 +437,14 @@ def attach_times(rows, extra, dynamics_path):
         key = rec['key']
         rec['startHour'] = min(starts[key]) if key in starts else None
         rec['dynHour'] = min(dyn[key]) if key in dyn else None
+    # 按场：startHour 直接取本场开播时刻；dynHour 取本场开播前最近的一条动态。
+    # 动态通常发布于开播前几分钟（如 00:07 预告 00:10 开播），同日多条时取最晚一条仍早于开播者。
+    for row in rows:
+        day_key = (row.get('dateLong') or row.get('date') or '').replace('.', '-')
+        start = hour_of(row.get('start'))
+        row['startHour'] = start
+        candidates = [v for v in dyn.get(day_key, ()) if start is None or v <= start]
+        row['dynHour'] = max(candidates) if candidates else None
 
 
 def fetch(ssh, db):

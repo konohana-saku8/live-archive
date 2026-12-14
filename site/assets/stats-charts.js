@@ -23,14 +23,14 @@ const groupName = mask => groups.filter((_, i) => mask & (1 << i)).join(' ∩ ')
 // steps 的每项是 [名称, LaTeX 公式, 公式后的文字补充]；补充为空串则不渲染。
 const META = {
   '互动观众规模': {
-    source: 'live-capture 的 danmaku、sc_message、room_event（gift / guard）；按采集端记录的开播日归属自然日。',
+    source: 'live-capture 的 danmaku、sc_message、room_event（gift / guard）；按采集端记录的场次归属，一场一根针。',
     steps: [
-      ['当日互动集合 A(d)', String.raw`A(d)=\{\,u \mid u \text{ 在 } d \text{ 日发过弹幕、SC、礼物或上舰}\,\}`, ''],
-      ['每天互动 N(d)', String.raw`N(d)=\lvert A(d)\rvert`, ''],
-      ['曾经互动 R(d)', String.raw`R(d)=\lvert A(d)\cap(\bigcup_{k<d}A(k))\rvert`, ''],
-      ['首次记录 F(d)', String.raw`F(d)=\lvert A(d)\setminus(\bigcup_{k<d}A(k))\rvert`, '']
+      ['本场互动集合 A(i)', String.raw`A(i)=\{\,u \mid u \text{ 在第 } i \text{ 场发过弹幕、SC、礼物或上舰}\,\}`, '按开播先后编号，一天多场各算各的'],
+      ['本场互动 N(i)', String.raw`N(i)=\lvert A(i)\rvert`, ''],
+      ['曾经互动 R(i)', String.raw`R(i)=\lvert A(i)\cap(\bigcup_{k<i}A(k))\rvert`, ''],
+      ['首次记录 F(i)', String.raw`F(i)=\lvert A(i)\setminus(\bigcup_{k<i}A(k))\rvert`, '']
     ],
-    note: '同一账号当天多种互动只计一次；「首次」以采集端已收录的最早日期为界，收录期之前的历史行为无法判定。'
+    note: '同一账号同场多种互动只计一次；「首次」以采集端已收录的首场为界，收录期之前的历史行为无法判定。'
   },
   '互动观众构成': {
     source: 'live-capture 的 danmaku、sc_message、room_event（gift / guard）账号集合；按采集端记录的场次归属，一场一根针。',
@@ -40,7 +40,7 @@ const META = {
       ['回访占比 Q(i)', String.raw`Q(i)=100\cdot\frac{\lvert A(i)\cap H(i)\rvert}{\lvert A(i)\rvert}`, '即 100 − P(i)；含隔场回访与更早回访'],
       ['隔场留存 R(i)', String.raw`R(i)=100\cdot\frac{\lvert A(i)\cap A(i-1)\rvert}{\lvert A(i-1)\rvert}`, '仅当相邻两场均有采集记录时计算，同一天的两场也算相邻']
     ],
-    note: '新观众必然随收录场数增加而减少：采集首场之前的历史互动无从得知，早期账号会被逐场计入 H(i)，因此 P(i) 下降既含真实趋势也含冷启动归零效应，不宜单独当作拉新能力解读。其余各图仍按自然日统计，只有本图按场次。'
+    note: '新观众必然随收录场数增加而减少：采集首场之前的历史互动无从得知，早期账号会被逐场计入 H(i)，因此 P(i) 下降既含真实趋势也含冷启动归零效应，不宜单独当作拉新能力解读。'
   },
   '单场弹幕数分布': {
     source: 'live-capture 的 danmaku 表；按 (场次, uid) 统计每名账号在单场内的弹幕条数，全区间累计。',
@@ -56,37 +56,37 @@ const META = {
   '弹幕密度': {
     source: 'live-capture 的 danmaku 条数；分母取采集端场次记录的直播时长。',
     steps: [
-      ['弹幕密度 D(d)', String.raw`D(d)=\frac{B(d)}{T(d)}`, 'B(d) 为 d 日弹幕条数，T(d) 为 d 日有记录场次的采集总时长（分钟）']
+      ['弹幕密度 D(i)', String.raw`D(i)=\frac{B(i)}{T(i)}`, 'B(i) 为第 i 场弹幕条数，T(i) 为该场采集时长（分钟）']
     ],
-    note: '一天多场则时长累加；未收录的时段不计入分母。'
+    note: '以单场为单位；未收录的时段不计入分母。'
   },
   '直播时长': {
     source: 'live-capture 的场次记录（开播 / 下播事件或采集端场次接口）。',
     steps: [
-      ['当日采集时长 T(d)', String.raw`T(d)=\sum_{i\in d} t(i),\qquad t(i)=\mathrm{end}(i)-\mathrm{start}(i)`, '单位分钟']
+      ['单场采集时长 T(i)', String.raw`T(i)=\mathrm{end}(i)-\mathrm{start}(i)`, '单位分钟；断流重连按各段实际记录时长累加']
     ],
-    note: '断流重连按各段实际记录时长计入；未收录的时段不计。'
+    note: '未收录的时段不计。'
   },
   '开播与动态时刻': {
     source: '开播时刻取存档场次的 start 字段，动态时刻取 dynamics.json 的 date / time；这两项不来自采集数据库。',
     steps: [
-      ['开播时刻 S(d)', String.raw`S(d)=\min\{\,\mathrm{start}(i) \mid \text{第 } i \text{ 场属于 } d \text{ 日}\,\}`, ''],
-      ['动态时刻 P(d)', String.raw`P(d)=\min\{\,\mathrm{time}(j) \mid \text{第 } j \text{ 条动态发布于 } d \text{ 日}\,\}`, '']
+      ['开播时刻 S(i)', String.raw`S(i)=\mathrm{start}(i)`, '第 i 场的开播时刻'],
+      ['动态时刻 P(i)', String.raw`P(i)=\max\{\,\mathrm{time}(j) \mid \text{第 } j \text{ 条动态发布于第 } i \text{ 场开播当日且早于开播}\,\}`, '']
     ],
-    note: '纵轴为当天 0 点起的小时，以 HH:MM 显示；一天多场或多条动态只取最早一条。'
+    note: '纵轴为当天 0 点起的小时，以 HH:MM 显示；一场的动态取开播前最近的一条预告，没有则不画。'
   },
   '直播流水': {
     source: 'live-capture 的 sc_message.price，以及 room_event（gift / guard）的 price、gift_num、coin_type。',
     steps: [
-      ['SC 金额 Msc(d)', String.raw`M_{\mathrm{sc}}(d)=\sum_i p(i)`, 'p(i) 为单条 SC 金额（元）'],
-      ['礼物金额 Mgift(d)', String.raw`M_{\mathrm{gift}}(d)=\sum_j \bigl[\mathrm{price}(j)\times\mathrm{gift\_num}(j)/1000\bigr]`, '金瓜子折算，silver 不计'],
-      ['舰长金额 Mguard(d)', String.raw`M_{\mathrm{guard}}(d)=\sum_k \bigl[\mathrm{price}(k)/1000\bigr]`, '含开通与续费'],
-      ['总收入 M(d)', String.raw`M(d)=M_{\mathrm{sc}}(d)+M_{\mathrm{gift}}(d)+M_{\mathrm{guard}}(d)`, '']
+      ['SC 金额 Msc(i)', String.raw`M_{\mathrm{sc}}(i)=\sum_j p(j)`, 'p(j) 为本场单条 SC 金额（元）'],
+      ['礼物金额 Mgift(i)', String.raw`M_{\mathrm{gift}}(i)=\sum_j \bigl[\mathrm{price}(j)\times\mathrm{gift\_num}(j)/1000\bigr]`, '金瓜子折算，silver 不计'],
+      ['舰长金额 Mguard(i)', String.raw`M_{\mathrm{guard}}(i)=\sum_k \bigl[\mathrm{price}(k)/1000\bigr]`, '含开通与续费'],
+      ['总收入 M(i)', String.raw`M(i)=M_{\mathrm{sc}}(i)+M_{\mathrm{gift}}(i)+M_{\mathrm{guard}}(i)`, '']
     ],
     note: '金额单位为人民币元；悬停时括号内为该类记录条数（SC 条数 / 礼物条数 / 上舰事件数），不是人数。'
   },
   '四类互动人群的交集': {
-    source: 'live-capture 的 danmaku、sc_message、room_event（gift / guard）；按当前时间范围取去重账号集合。',
+    source: 'live-capture 的 danmaku、sc_message、room_event（gift / guard）；按当前场次范围取去重账号集合。',
     steps: [
       ['四类集合 U(c)', String.raw`U(c)=\{\,u \mid u \text{ 在区间内至少有一次 } c \text{ 类互动}\,\}`, 'c ∈ {上舰, SC, 礼物, 弹幕}'],
       ['互斥区域 v(M)', String.raw`v(M)=\bigl\lvert\{\,u \mid (\forall c\in M:\,u\in U(c))\wedge(\forall c\notin M:\,u\notin U(c))\,\}\bigr\rvert`, '记上舰=1、SC=2、礼物=4、弹幕=8；M ⊆ {1,2,4,8}'],
@@ -95,7 +95,7 @@ const META = {
     note: '圆面积为示意，人数以区域标注为准；同一账号同类互动多次只计一次。'
   },
   '互动人群的参与场次': {
-    source: 'live-capture 按场次窗口统计的四类互动账号；统计范围随时间轴选择变化。',
+    source: 'live-capture 按场次窗口统计的四类互动账号；统计范围随场次轴选择变化。',
     steps: [
       ['单人场次数 f(u)', String.raw`f(u)=\bigl\lvert\{\,i \mid u \text{ 在第 } i \text{ 场有至少一项互动}\,\}\bigr\rvert`, ''],
       ['人数分布 n(k)', String.raw`n(k)=\bigl\lvert\{\,u \mid f(u)=k\,\}\bigr\rvert`, 'k = 1, 2, 3, …'],
@@ -367,12 +367,28 @@ function timeline(panel, days, series, unit, compact, onRange, fmt = format, axi
 export function renderCharts(app, data, formulas = {}) {
   formulaHtml = formulas;
   app.replaceChildren();
-  if (!data.sessions.length || !data.extra?.days?.length) {
+  if (!data.sessions.length) {
     element('p', app, '暂无趋势统计。');
     return;
   }
-  const days = data.extra.days;
   const fans = data.extra.fans;
+  const sessions = data.sessions;
+  // 全部趋势图统一按场次：一场一个点，横轴标签带开播时刻（时间编号）。
+  const sessionFans = fans?.sessions || [];
+  const sessionRows = sessions.map((s, i) => ({
+    key: s.date + ' ' + s.start, idx: i,
+    covered: 1, count: 1, minutes: s.dur, dm: s.dm,
+    scAmt: s.scAmt, giftAmt: s.giftAmt, guardAmt: s.guardAmt,
+    scCount: s.sc, giftCount: s.gift, guardCount: s.events?.guard || 0,
+    startHour: s.startHour, dynHour: s.dynHour,
+    fans: sessionFans[i] || {},
+  }));
+  const sessionAxis = {
+    label: d => d.key,
+    step: '场',
+    range: slice => slice.length + ' 场直播 · 第 ' +
+      (slice[0].idx + 1) + '—' + (slice.at(-1).idx + 1) + ' 场'
+  };
   const page = element('section', app, null, 'st-page');
   const header = element('header', page, null, 'st-head');
   const source = element('div', header, null, 'st-source');
@@ -388,7 +404,7 @@ export function renderCharts(app, data, formulas = {}) {
   element('p', header, data.sessions[0].dateLong + ' — ' +
     (data.sessions.at(-1).endDate || data.sessions.at(-1).key.slice(0, 10)).replaceAll('-', '.') +
     '　·　采集端收录 ' + data.sessions.length + ' 场直播');
-  element('p', header, '按天统计，「互动观众构成」按场次统计（一天多场分别计入）。拖动时间轴调整范围，点击图例筛选曲线；在图上移动会画出一根竖线标出日期或场次，各曲线在该点的数值显示在上方图例中。', 'st-guide');
+  element('p', header, '按场次统计，横轴带开播时刻，一天多场分别成点。拖动时间轴调整范围，点击图例筛选曲线；在图上移动会画出一根竖线标出该场，各曲线在该场的数值显示在上方图例中。', 'st-guide');
   const layout = element('div', page, null, 'st-charts');
   const charts = [];
   const dispose = () => charts.forEach(chart => chart.destroy());
@@ -414,43 +430,28 @@ export function renderCharts(app, data, formulas = {}) {
     }
     return p;
   }
-  function trend(title, unit, series, fmt, rows, axis) {
+  function trend(title, unit, series, fmt) {
     const p = panel(title);
-    const time = timeline(p, rows || days, series, unit, false, null, fmt, axis);
+    const time = timeline(p, sessionRows, series, unit, false, null, fmt || format, sessionAxis);
     charts.push(time);
     time.update();
   }
   try {
     trend('互动观众规模', '人', [
-      ['每天互动', d => d.covered ? d.fans?.active : null],
+      ['本场互动', d => d.covered ? d.fans?.active : null],
       ['曾经互动', d => d.covered ? d.fans?.returning : null],
       ['首次记录', d => d.covered ? d.fans?.first : null]
     ]);
-    // 本图按场次：每场一根针，一天多场不合并；其余趋势图仍按自然日。
-    const sessions = data.sessions;
-    const sessionFans = fans?.sessions || [];
-    const sessionRows = sessions.map((s, i) => ({
-      key: s.date + ' ' + s.start,
-      fans: sessionFans[i] || {},
-      covered: 1,
-      count: 1
-    }));
-    const sessionAxis = {
-      label: d => d.key,
-      step: '场',
-      range: slice => slice.length + ' 场直播 · 第 ' +
-        (sessionRows.indexOf(slice[0]) + 1) + '—' + (sessionRows.indexOf(slice.at(-1)) + 1) + ' 场'
-    };
     trend('互动观众构成', '%', [
       ['新观众占比', d => d.fans?.active ? ratio(100 * d.fans.first, d.fans.active) : null],
       ['回访占比', d => d.fans?.active ? ratio(100 * d.fans.returning, d.fans.active) : null],
       ['隔场留存', d => d.fans ? ratio(100 * d.fans.retained, d.fans.previous) : null]
-    ], format, sessionRows, sessionAxis);
+    ]);
     trend('弹幕密度', '条 / 分钟', [
       ['每分钟弹幕', d => ratio(d.dm, d.minutes)]
     ]);
     trend('直播时长', '分钟', [
-      ['当天时长', d => d.covered ? Math.round(d.minutes) : null]
+      ['本场时长', d => d.covered ? Math.round(d.minutes) : null]
     ]);
     trend('开播与动态时刻', '', [
       ['开播', d => d.startHour],
@@ -611,9 +612,9 @@ export function renderCharts(app, data, formulas = {}) {
         installLegendHighlight(chart);
         if (chart) charts.push(chart);
         const summary = element('p', p, '', 'st-summary');
-        const time = timeline(p, days, [['每天互动人数', d => d.covered ? d.fans?.active : null]], '人', true,
+        const time = timeline(p, sessionRows, [['本场互动人数', d => d.covered ? d.fans?.active : null]], '人', true,
           (slice, covered) => {
-            const range = fans.ranges[slice[0].key + '/' + slice.at(-1).key];
+            const range = fans.sessionRanges?.[slice[0].idx + '/' + slice.at(-1).idx];
             if (!range) { summary.textContent = '该范围缺少聚合数据。'; return; }
             if (isVenn) {
               diagrams.forEach(diagram => diagram.update(range.exclusive));
