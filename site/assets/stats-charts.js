@@ -15,7 +15,26 @@ const colors = ['#ffb084', '#7ed8c4', '#c4abf3', '#8abcdc'];
 const ink = '#e7d9cc';
 const grid = 'rgba(220,200,180,.13)';
 const format = n => n == null ? '—' : n.toLocaleString('zh-CN', { maximumFractionDigits: 1 });
+const pct = n => n == null ? '—' : n.toFixed(1) + '%';
 const ratio = (a, b) => b > 0 ? a / b : null;
+
+// 经验分布：pairs 为按取值升序的 [[值, 频数], ...]，给出 PMF / CDF / 分位数。
+// 分位数取满足 F(k) ≥ q 的最小 k，用精确频数算，不受分桶宽度影响。
+function empirical(pairs) {
+  const total = pairs.reduce((s, [, n]) => s + n, 0);
+  let acc = 0;
+  const cum = new Map();
+  for (const [k, n] of pairs) { acc += n; cum.set(k, acc); }
+  const count = k => pairs.find(p => p[0] === k)?.[1] || 0;
+  const pmf = k => total ? 100 * count(k) / total : 0;
+  const cdf = k => total ? 100 * (cum.get(k) || 0) / total : 0;
+  const quantile = q => {
+    if (!total) return null;
+    for (const [k] of pairs) if (cum.get(k) >= total * q / 100) return k;
+    return pairs.length ? pairs[pairs.length - 1][0] : null;
+  };
+  return { total, count, pmf, cdf, quantile };
+}
 const groups = ['上舰', 'SC', '礼物', '弹幕'];
 const groupName = mask => groups.filter((_, i) => mask & (1 << i)).join(' ∩ ');
 
@@ -43,15 +62,16 @@ const META = {
     note: '新观众必然随收录场数增加而减少：采集首场之前的历史互动无从得知，早期账号会被逐场计入 H(i)，因此 P(i) 下降既含真实趋势也含冷启动归零效应，不宜单独当作拉新能力解读。'
   },
   '单场弹幕数分布': {
-    source: 'live-capture 的 danmaku 表；按 (场次, uid) 统计每名账号在单场内的弹幕条数，全区间累计。',
+    source: 'live-capture 的 danmaku 表；按 (场次, uid) 统计每名账号在单场内的弹幕条数，全区间累计。柱为概率质量函数（占比），折线为经验累积分布函数（CDF）。',
     steps: [
       ['单场条数 n(u,i)', String.raw`n(u,i)=\bigl|\{\,m \mid m \text{ 为账号 } u \text{ 在第 } i \text{ 场发的弹幕}\,\}\bigr|`, ''],
       ['精确频数 c(n)', String.raw`c(n)=\bigl|\{\,(u,i) \mid n(u,i)=n\,\}\bigr|`, '同一账号在不同场各计一次，单位为「人·场」'],
-      ['桶宽 w 的第 b 桶', String.raw`B(b;w)=[\,1+(b-1)w,\;\min(bw,N_{\max})\,]`, 'w 由滑块选定，取值 1 / 2 / 5 / 10 / 20 / 50 / 100'],
-      ['每桶人·场 C(b;w)', String.raw`C(b;w)=\sum_{n\,\in\,B(b;w)}c(n)`, ''],
-      ['累计人·场 F(b;w)', String.raw`F(b;w)=\sum_{j\,\le\,b}C(j;w)`, '']
+      ['总数 N', String.raw`N=\sum_n c(n)`, '全区间人·场数'],
+      ['每桶占比 p(b;w)', String.raw`p(b;w)=\frac{1}{N}\sum_{n\,\in\,B(b;w)}c(n)`, 'B(b;w) 为桶宽 w 的第 b 桶，w 由滑块选定：1 / 2 / 5 / 10 / 20 / 50 / 100'],
+      ['累计占比 F(k)', String.raw`F(k)=\frac{1}{N}\sum_{n\le k}c(n)`, '经验 CDF，即单场条数不超过 k 的人·场占比；由精确频数算，不受桶宽影响'],
+      ['分位数 x_q', String.raw`x_q=\min\{\,k \mid F(k)\ge q\,\}`, 'q = 50% / 80% / 90%，摘要里给出']
     ],
-    note: 'N_max 为全区间单场最高弹幕条数（本快照为 504 条），由极少数长尾记录贡献；桶宽越大曲线越平滑，桶宽为 1 时逐条精确显示。只统计落在采集窗口内、且有账号 id 的弹幕；入场不发弹幕的观众不会被计入，故分布只描述「发言者」的发言强度。'
+    note: 'N_max 为全区间单场最高弹幕条数（本快照为 504 条），由极少数长尾记录贡献；桶宽越大柱越平滑，桶宽为 1 时逐条精确显示。占比与 CDF 的分母都是 N，桶宽只影响柱的聚合、不影响 CDF 与分位数。悬停图例同时给出占比与绝对人·场数。只统计落在采集窗口内、且有账号 id 的弹幕；入场不发弹幕的观众不会被计入，故分布只描述「发言者」的发言强度。'
   },
   '弹幕密度': {
     source: 'live-capture 的 danmaku 条数；分母取采集端场次记录的直播时长。',
@@ -99,9 +119,11 @@ const META = {
     steps: [
       ['单人场次数 f(u)', String.raw`f(u)=\bigl\lvert\{\,i \mid u \text{ 在第 } i \text{ 场有至少一项互动}\,\}\bigr\rvert`, ''],
       ['人数分布 n(k)', String.raw`n(k)=\bigl\lvert\{\,u \mid f(u)=k\,\}\bigr\rvert`, 'k = 1, 2, 3, …'],
-      ['累计人数 C(k)', String.raw`C(k)=\sum_{j\leq k} n(j)`, '']
+      ['占比 p(k)', String.raw`p(k)=\frac{n(k)}{\sum_{j}n(j)}`, '柱高，仅来过 k 场的账号占比'],
+      ['累计占比 F(k)', String.raw`F(k)=\sum_{j\leq k}p(j)`, '即经验分布函数 CDF'],
+      ['分位数 x_q', String.raw`x_q=\min\{\,k \mid F(k)\geq q\,\}`, 'q = 50% / 80%，取累计占比首次达到该值的场数']
     ],
-    note: '同场多种互动只计一次；只统计有互动行为的账号，没有入场数据，无法判断进场后是否退出。'
+    note: '只统计有互动行为的账号，没有入场数据，无法判断进场后是否退出；同场多种互动只计一次。分布形状不随选区规模变化，切选区只看结构；绝对人数在图例悬停与摘要文案中保留。'
   }
 };
 
@@ -472,21 +494,24 @@ export function renderCharts(app, data, formulas = {}) {
       ['舰长', d => d.covered ? d.guardAmt : null, 'guardCount']
     ]);
     if (data.extra.dmDist) {
-      // 精确频数 [[条数 n, 人·场数], ...]；按滑块选定的桶宽实时聚合。
+      // 精确频数 [[条数 n, 人·场数], ...]；按滑块选定的桶宽实时聚合成占比与 CDF。
       const exact = data.extra.dmDist;
+      const dist = empirical(exact);
       const maxN = data.extra.dmDistMax || (exact.length ? exact[exact.length - 1][0] : 0);
-      const total = exact.reduce((sum, [, count]) => sum + count, 0);
+      const total = dist.total;
       const widths = [1, 2, 5, 10, 20, 50, 100];
       let widthIdx = 2; // 默认桶宽 5 条
       const p = panel('单场弹幕数分布');
       const summary = element('p', p, '', 'st-summary');
       let barHover = null;
+      let bucketCounts = [];  // 每桶绝对人·场，供图例悬停双口径显示
+      let bucketCum = [];     // 每桶累计人·场
       const chart = new Chart(canvas(p, '单场弹幕数分布'), {
         type: 'bar',
         data: { labels: [], datasets: [
-          { type: 'bar', label: '每桶人·场', data: [], backgroundColor: colors[0],
+          { type: 'bar', label: '每桶占比', data: [], backgroundColor: colors[0],
             borderColor: colors[0], borderRadius: 3, maxBarThickness: 48 },
-          { type: 'line', label: '累计人·场', data: [], yAxisID: 'y1', borderColor: colors[1],
+          { type: 'line', label: '累计占比', data: [], yAxisID: 'y1', borderColor: colors[1],
             backgroundColor: colors[1], borderWidth: 2, pointRadius: 0, pointHoverRadius: 5,
             pointHitRadius: 10, spanGaps: true }
         ] },
@@ -499,10 +524,10 @@ export function renderCharts(app, data, formulas = {}) {
           scales: {
             x: { title: { display: true, text: '单场弹幕条数', color: ink },
               ticks: { color: ink, maxTicksLimit: 16, maxRotation: 0 } },
-            y: { beginAtZero: true, title: { display: true, text: '每桶人·场', color: '#c4b3a7' },
-              ticks: { color: '#c4b3a7', callback: v => format(v) }, grid: { color: grid } },
-            y1: { position: 'right', beginAtZero: true, grid: { display: false },
-              ticks: { color: '#c4b3a7', callback: v => format(v) } }
+            y: { beginAtZero: true, max: 100, title: { display: true, text: '占比 %', color: '#c4b3a7' },
+              ticks: { color: '#c4b3a7', callback: v => v + '%' }, grid: { color: grid } },
+            y1: { position: 'right', beginAtZero: true, max: 100, grid: { display: false },
+              ticks: { color: '#c4b3a7', callback: v => v + '%' } }
           },
           plugins: {
             legend: { display: true, align: 'end', padding: { top: 6, bottom: 18 }, labels: {
@@ -512,7 +537,8 @@ export function renderCharts(app, data, formulas = {}) {
                 if (barHover == null) return items;
                 items.forEach((item, i) => {
                   const v = c.data.datasets[i]?.data[barHover];
-                  if (v != null) item.text += ' · ' + format(v) + ' 人·场';
+                  if (v != null) item.text += ' · ' + pct(v) +
+                    '（' + format(i === 0 ? bucketCounts[barHover] : bucketCum[barHover]) + ' 人·场）';
                 });
                 return items;
               }
@@ -539,15 +565,19 @@ export function renderCharts(app, data, formulas = {}) {
         const w = widths[widthIdx];
         const byCount = new Map(exact);
         const labels = [], bars = [], cumulative = [];
+        bucketCounts = [];
+        bucketCum = [];
         let acc = 0;
         for (let lo = 1; lo <= maxN; lo += w) {
           const hi = Math.min(lo + w - 1, maxN);
           labels.push(lo === hi ? String(lo) : lo + (w === 1 ? '' : '–' + hi));
           let n = 0;
           for (let k = lo; k <= hi; k++) n += byCount.get(k) || 0;
-          bars.push(n);
           acc += n;
-          cumulative.push(acc);
+          bars.push(dist.total ? 100 * n / dist.total : 0);
+          cumulative.push(dist.total ? 100 * acc / dist.total : 0);
+          bucketCounts.push(n);
+          bucketCum.push(acc);
         }
         chart.data.labels = labels;
         chart.data.datasets[0].data = bars;
@@ -558,8 +588,9 @@ export function renderCharts(app, data, formulas = {}) {
         readout.textContent = '每桶 ' + w + ' 条 · 共 ' + labels.length + ' 桶';
         const one = byCount.get(1) || 0;
         summary.textContent = '共 ' + format(total) + ' 人·场；单场最高 ' + format(maxN) +
-          ' 条，其中 ' + format(one) + ' 人·场只发了 1 条（' + (100 * one / total).toFixed(1) +
-          '%）。拖动下方滑块调整每桶条数。';
+          ' 条，其中 ' + format(one) + ' 人·场只发了 1 条（' + pct(100 * one / total) +
+          '）。半数在 ' + dist.quantile(50) + ' 条以内，八成不超过 ' + dist.quantile(80) +
+          ' 条，九成不超过 ' + dist.quantile(90) + ' 条。柱高为占比，悬停可看绝对数；拖动下方滑块调整每桶条数。';
         chart.update('none');
       }
       slider.on('slide', (_, handleIndex, values) => {
@@ -580,11 +611,13 @@ export function renderCharts(app, data, formulas = {}) {
         const diagrams = isVenn ? [circleDiagram(pair, false), circleDiagram(pair, true)] : [];
         charts.push(...diagrams);
         let barHover = null;
-        const chart = isVenn ? null : new Chart(canvas(p, '参与场次精确分布'), {
+        let freqCounts = [];   // 各档绝对人数，供图例悬停双口径显示
+        let freqCum = [];      // 各档累计人数
+        const chart = isVenn ? null : new Chart(canvas(p, '参与场次分布'), {
           type: 'bar',
           data: { labels: [], datasets: [
-            { type: 'bar', label: '人数', data: [], backgroundColor: colors[1], borderColor: colors[1], borderRadius: 3 },
-            { type: 'line', label: '累计人数', data: [], yAxisID: 'y1', borderColor: colors[0],
+            { type: 'bar', label: '占比', data: [], backgroundColor: colors[1], borderColor: colors[1], borderRadius: 3 },
+            { type: 'line', label: '累计占比', data: [], yAxisID: 'y1', borderColor: colors[0],
               backgroundColor: colors[0], borderWidth: 2, pointRadius: 0, pointHoverRadius: 5,
               pointHitRadius: 10, spanGaps: true }
           ] },
@@ -596,8 +629,10 @@ export function renderCharts(app, data, formulas = {}) {
             },
             scales: {
               x: { title: { display: true, text: '参与场数', color: ink }, ticks: { color: ink } },
-              y: { beginAtZero: true, ticks: { color: ink }, grid: { color: grid } },
-              y1: { position: 'right', beginAtZero: true, grid: { display: false }, ticks: { color: '#c4b3a7' } }
+              y: { beginAtZero: true, max: 100, title: { display: true, text: '占比 %', color: '#c4b3a7' },
+                ticks: { color: '#c4b3a7', callback: v => v + '%' }, grid: { color: grid } },
+              y1: { position: 'right', beginAtZero: true, max: 100, grid: { display: false },
+                ticks: { color: '#c4b3a7', callback: v => v + '%' } }
             },
             plugins: {
               legend: { display: true, align: 'end', padding: { top: 6, bottom: 18 }, labels: {
@@ -607,7 +642,8 @@ export function renderCharts(app, data, formulas = {}) {
                   if (barHover == null) return items;
                   items.forEach((item, i) => {
                     const v = c.data.datasets[i]?.data[barHover];
-                    if (v != null) item.text += ' · ' + format(v) + ' 人';
+                    if (v != null) item.text += ' · ' + pct(v) +
+                      '（' + format(i === 0 ? freqCounts[barHover] : freqCum[barHover]) + ' 人）';
                   });
                   return items;
                 }
@@ -630,21 +666,27 @@ export function renderCharts(app, data, formulas = {}) {
               summary.textContent = '所选时段共有 ' + format(people) + ' 人参与过这四类互动中的至少一项，其中 ' +
                 format(range.exclusive[15]) + ' 人四项都参与过。';
             } else {
-              const max = range.frequency.reduce((m, [k]) => Math.max(m, k), 0);
+              const pairs = range.frequency;
+              const max = pairs.reduce((m, [k]) => Math.max(m, k), 0);
               const labels = Array.from({ length: max }, (_, i) => String(i + 1));
-              const byCount = new Map(range.frequency);
-              const bars = labels.map(label => byCount.get(Number(label)) || 0);
-              let total = 0;
-              const cumulative = bars.map(n => (total += n));
+              const dist = empirical(pairs);
+              const bars = labels.map(label => dist.pmf(Number(label)));
+              const cumulative = labels.map(label => dist.cdf(Number(label)));
+              freqCounts = labels.map(label => dist.count(Number(label)));
+              freqCum = [];
+              let acc = 0;
+              for (const n of freqCounts) { acc += n; freqCum.push(acc); }
               barHover = null;
               chart.data.labels = labels;
               chart.data.datasets[0].data = bars;
               chart.data.datasets[1].data = cumulative;
-              const people = range.frequency.reduce((n, [, v]) => n + v, 0);
-              const once = byCount.get(1) || 0;
+              const people = dist.total;
+              const once = dist.count(1);
               summary.textContent = covered ? '所选时段共有 ' + format(people) +
                 ' 个有互动账号，覆盖 ' + covered + ' 场有记录的直播；其中 ' +
-                format(once) + ' 人只参与过 1 场。' : '所选时段暂无采集记录。';
+                format(once) + ' 人只参与过 1 场（' + pct(100 * once / people) +
+                '）。半数只来过 ' + dist.quantile(50) + ' 场，八成不超过 ' +
+                dist.quantile(80) + ' 场。柱高为占比，悬停可看绝对人数。' : '所选时段暂无采集记录。';
               chart.update('none');
             }
           });
