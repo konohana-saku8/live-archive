@@ -93,7 +93,9 @@
   经 `timeline()` 的 `axis` 参数把刻度、区间文案、滑块步长都设成「场」；一天多场各自成点，横轴带开播时刻。
   `extra.fans.sessions` 与 `sessions` 按下标对齐，新观众 / 回访 / 隔场留存都按相邻场算；留存叫「隔场留存」。
   韦恩图与参与场次图的区间集合走 `extra.fans.sessionRanges`（key 为「起始序号/结束序号」，0 基闭区间），
-  不再用按天的 `ranges`。按天数据 `extra.days` / `fans.daily` 只供首页日均概览，趋势页不再使用。
+  不再用按天的 `ranges`。「开播与动态时刻」图例外：只统计 0 点场（`startHour < 1`，经 `trend()` 的可选 rows/axis
+  传 `midnightRows`），白天突击场会把纵轴拉高、淹没零点附近的波动；其余图仍含全部场次。
+  按天数据 `extra.days` / `fans.daily` 只供首页日均概览，趋势页不再使用。
   首页概览指标仍按天，不受影响。每张图的公式说明从 `formula-html.json` 按 key 取、和中文注释放一起。
 - 图表区是动态渲染的，样式与深浅色变量在 `app.css` 的 `.st-*` 类里；改图表布局只需动 `stats-charts.js` 与这些样式，
   不要改导出脚本的字段结构（字段由 `export_stats.py` 定，改了要重导 `stats.json`）。

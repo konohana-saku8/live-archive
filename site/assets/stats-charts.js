@@ -73,7 +73,7 @@ const META = {
       ['开播时刻 S(i)', String.raw`S(i)=\mathrm{start}(i)`, '第 i 场的开播时刻'],
       ['动态时刻 P(i)', String.raw`P(i)=\max\{\,\mathrm{time}(j) \mid \text{第 } j \text{ 条动态发布于第 } i \text{ 场开播当日且早于开播}\,\}`, '']
     ],
-    note: '纵轴为当天 0 点起的小时，以 HH:MM 显示；一场的动态取开播前最近的一条预告，没有则不画。'
+    note: '只统计 0 点开播的场次（白天突击场不画，避免纵轴被拉高让零点附近的波动看不清）。纵轴为当天 0 点起的小时，以 HH:MM 显示；一场的动态取开播前最近的一条预告，没有则不画。'
   },
   '直播流水': {
     source: 'live-capture 的 sc_message.price，以及 room_event（gift / guard）的 price、gift_num、coin_type。',
@@ -430,9 +430,9 @@ export function renderCharts(app, data, formulas = {}) {
     }
     return p;
   }
-  function trend(title, unit, series, fmt) {
+  function trend(title, unit, series, fmt, rows, axis) {
     const p = panel(title);
-    const time = timeline(p, sessionRows, series, unit, false, null, fmt || format, sessionAxis);
+    const time = timeline(p, rows || sessionRows, series, unit, false, null, fmt || format, axis || sessionAxis);
     charts.push(time);
     time.update();
   }
@@ -453,10 +453,18 @@ export function renderCharts(app, data, formulas = {}) {
     trend('直播时长', '分钟', [
       ['本场时长', d => d.covered ? Math.round(d.minutes) : null]
     ]);
+    // 开播时刻只统计 0 点场：白天突击场（如 11-22 16:33）会把纵轴拉到十几小时，
+    // 让 0 点场几分钟的波动全挤在底部。其余图仍含全部场次。
+    const midnightRows = sessionRows.filter(d => d.startHour != null && d.startHour < 1);
+    const midnightAxis = {
+      ...sessionAxis,
+      range: slice => slice.length + ' 场 0 点直播 · ' +
+        slice[0].key.slice(0, 5) + ' 至 ' + slice.at(-1).key.slice(0, 5)
+    };
     trend('开播与动态时刻', '', [
       ['开播', d => d.startHour],
       ['动态', d => d.dynHour]
-    ], hourLabel);
+    ], hourLabel, midnightRows, midnightAxis);
     trend('直播流水', '元', [
       ['总收入', d => d.covered ? d.scAmt + d.giftAmt + d.guardAmt : null],
       ['SC', d => d.covered ? d.scAmt : null, 'scCount'],
