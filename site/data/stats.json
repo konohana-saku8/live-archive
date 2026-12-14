@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-14 22:38",
+ "updated": "2026-12-14 22:59",
  "source": "live-capture / capture.db @ v20",
  "sessions": [
   {
@@ -3513,6 +3513,246 @@
      "previous": null
     }
    },
+   "sessions": [
+    {
+     "active": 4250,
+     "first": 4250,
+     "returning": 0,
+     "retained": 0,
+     "previous": null
+    },
+    {
+     "active": 3343,
+     "first": 1154,
+     "returning": 2189,
+     "retained": 2189,
+     "previous": 4250
+    },
+    {
+     "active": 1728,
+     "first": 342,
+     "returning": 1386,
+     "retained": 1164,
+     "previous": 3343
+    },
+    {
+     "active": 3204,
+     "first": 740,
+     "returning": 2464,
+     "retained": 1171,
+     "previous": 1728
+    },
+    {
+     "active": 2964,
+     "first": 524,
+     "returning": 2440,
+     "retained": 1859,
+     "previous": 3204
+    },
+    {
+     "active": 2788,
+     "first": 452,
+     "returning": 2336,
+     "retained": 1711,
+     "previous": 2964
+    },
+    {
+     "active": 2715,
+     "first": 374,
+     "returning": 2341,
+     "retained": 1605,
+     "previous": 2788
+    },
+    {
+     "active": 3092,
+     "first": 581,
+     "returning": 2511,
+     "retained": 1652,
+     "previous": 2715
+    },
+    {
+     "active": 3018,
+     "first": 500,
+     "returning": 2518,
+     "retained": 1772,
+     "previous": 3092
+    },
+    {
+     "active": 2883,
+     "first": 443,
+     "returning": 2440,
+     "retained": 1695,
+     "previous": 3018
+    },
+    {
+     "active": 2819,
+     "first": 371,
+     "returning": 2448,
+     "retained": 1643,
+     "previous": 2883
+    },
+    {
+     "active": 2782,
+     "first": 363,
+     "returning": 2419,
+     "retained": 1619,
+     "previous": 2819
+    },
+    {
+     "active": 2799,
+     "first": 403,
+     "returning": 2396,
+     "retained": 1589,
+     "previous": 2782
+    },
+    {
+     "active": 4624,
+     "first": 2120,
+     "returning": 2504,
+     "retained": 1117,
+     "previous": 2799
+    },
+    {
+     "active": 2671,
+     "first": 326,
+     "returning": 2345,
+     "retained": 1121,
+     "previous": 4624
+    },
+    {
+     "active": 2516,
+     "first": 257,
+     "returning": 2259,
+     "retained": 1474,
+     "previous": 2671
+    },
+    {
+     "active": 2639,
+     "first": 280,
+     "returning": 2359,
+     "retained": 1511,
+     "previous": 2516
+    },
+    {
+     "active": 2449,
+     "first": 225,
+     "returning": 2224,
+     "retained": 1506,
+     "previous": 2639
+    },
+    {
+     "active": 2574,
+     "first": 289,
+     "returning": 2285,
+     "retained": 1420,
+     "previous": 2449
+    },
+    {
+     "active": 2431,
+     "first": 214,
+     "returning": 2217,
+     "retained": 1411,
+     "previous": 2574
+    },
+    {
+     "active": 2172,
+     "first": 164,
+     "returning": 2008,
+     "retained": 1293,
+     "previous": 2431
+    },
+    {
+     "active": 2381,
+     "first": 190,
+     "returning": 2191,
+     "retained": 1335,
+     "previous": 2172
+    },
+    {
+     "active": 2227,
+     "first": 179,
+     "returning": 2048,
+     "retained": 1363,
+     "previous": 2381
+    },
+    {
+     "active": 2069,
+     "first": 126,
+     "returning": 1943,
+     "retained": 1291,
+     "previous": 2227
+    },
+    {
+     "active": 2131,
+     "first": 173,
+     "returning": 1958,
+     "retained": 1247,
+     "previous": 2069
+    },
+    {
+     "active": 2090,
+     "first": 173,
+     "returning": 1917,
+     "retained": 1208,
+     "previous": 2131
+    },
+    {
+     "active": 2104,
+     "first": 163,
+     "returning": 1941,
+     "retained": 1196,
+     "previous": 2090
+    },
+    {
+     "active": 1993,
+     "first": 121,
+     "returning": 1872,
+     "retained": 1178,
+     "previous": 2104
+    },
+    {
+     "active": 2018,
+     "first": 124,
+     "returning": 1894,
+     "retained": 1195,
+     "previous": 1993
+    },
+    {
+     "active": 1950,
+     "first": 137,
+     "returning": 1813,
+     "retained": 1181,
+     "previous": 2018
+    },
+    {
+     "active": 1805,
+     "first": 92,
+     "returning": 1713,
+     "retained": 1115,
+     "previous": 1950
+    },
+    {
+     "active": 1887,
+     "first": 143,
+     "returning": 1744,
+     "retained": 1063,
+     "previous": 1805
+    },
+    {
+     "active": 1872,
+     "first": 123,
+     "returning": 1749,
+     "retained": 1070,
+     "previous": 1887
+    },
+    {
+     "active": 1971,
+     "first": 149,
+     "returning": 1822,
+     "retained": 1078,
+     "previous": 1872
+    }
+   ],
    "ranges": {
     "2026-11-09/2026-11-09": {
      "frequency": [

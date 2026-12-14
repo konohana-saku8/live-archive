@@ -33,14 +33,14 @@ const META = {
     note: '同一账号当天多种互动只计一次；「首次」以采集端已收录的最早日期为界，收录期之前的历史行为无法判定。'
   },
   '互动观众构成': {
-    source: 'live-capture 的 danmaku、sc_message、room_event（gift / guard）账号集合；按采集端记录的开播日归属自然日。',
+    source: 'live-capture 的 danmaku、sc_message、room_event（gift / guard）账号集合；按采集端记录的场次归属，一场一根针。',
     steps: [
-      ['当日互动 A(d)', String.raw`A(d)=\{\,u \mid u \text{ 在 } d \text{ 日有互动}\,\}`, ''],
-      ['新观众占比 P(d)', String.raw`P(d)=100\cdot\frac{\lvert A(d)\setminus H(d)\rvert}{\lvert A(d)\rvert}`, 'H(d) 为 d 日之前已出现过互动的账号集合'],
-      ['回访占比 Q(d)', String.raw`Q(d)=100\cdot\frac{\lvert A(d)\cap H(d)\rvert}{\lvert A(d)\rvert}`, '即 100 − P(d)；含隔日回访与更早回访'],
-      ['隔日留存 R(d)', String.raw`R(d)=100\cdot\frac{\lvert A(d)\cap A(d-1)\rvert}{\lvert A(d-1)\rvert}`, '仅当 d 与 d−1 均有采集记录时计算']
+      ['本场互动 A(i)', String.raw`A(i)=\{\,u \mid u \text{ 在第 } i \text{ 场有互动}\,\}`, '按开播先后编号，一天多场各算各的'],
+      ['新观众占比 P(i)', String.raw`P(i)=100\cdot\frac{\lvert A(i)\setminus H(i)\rvert}{\lvert A(i)\rvert}`, 'H(i) 为第 i 场之前所有场次出现过的账号集合'],
+      ['回访占比 Q(i)', String.raw`Q(i)=100\cdot\frac{\lvert A(i)\cap H(i)\rvert}{\lvert A(i)\rvert}`, '即 100 − P(i)；含隔场回访与更早回访'],
+      ['隔场留存 R(i)', String.raw`R(i)=100\cdot\frac{\lvert A(i)\cap A(i-1)\rvert}{\lvert A(i-1)\rvert}`, '仅当相邻两场均有采集记录时计算，同一天的两场也算相邻']
     ],
-    note: '新观众必然随收录天数增加而减少：采集首日之前的历史互动无从得知，早期账号会被逐日计入 H(d)，因此 P(d) 下降既含真实趋势也含冷启动归零效应，不宜单独当作拉新能力解读。'
+    note: '新观众必然随收录场数增加而减少：采集首场之前的历史互动无从得知，早期账号会被逐场计入 H(i)，因此 P(i) 下降既含真实趋势也含冷启动归零效应，不宜单独当作拉新能力解读。其余各图仍按自然日统计，只有本图按场次。'
   },
   '单场弹幕数分布': {
     source: 'live-capture 的 danmaku 表；按 (场次, uid) 统计每名账号在单场内的弹幕条数，全区间累计。',
@@ -253,12 +253,14 @@ function circleDiagram(parent, hasChat) {
   };
 }
 
-// 图上拖选、触摸缩放、键盘可操作的起止日都只更新同一实例。
-function timeline(panel, days, series, unit, compact, onRange, fmt = format) {
+// 图上拖选、触摸缩放、键盘可操作的起止区间都只更新同一实例。
+// axis 可选：按场次的图传 {label, range, step} 覆盖横轴刻度、区间文案与滑块步长名。
+function timeline(panel, days, series, unit, compact, onRange, fmt = format, axis = {}) {
   const title = panel.querySelector('h2').textContent;
   let start = 0, end = days.length - 1;
-  let hoverIndex = null;   // 最后指向的那天；移开后保留，图例数值不清
-  const labels = days.map(d => scaleLabel(d.key));
+  let hoverIndex = null;   // 最后指向的点；移开后保留，图例数值不清
+  const axisLabel = axis.label || (d => scaleLabel(d.key));
+  const labels = days.map(d => axisLabel(d));
   const options = {
     responsive: true, maintainAspectRatio: false, animation: false, color: ink,
     interaction: { mode: 'index', intersect: false },
@@ -327,13 +329,13 @@ function timeline(panel, days, series, unit, compact, onRange, fmt = format) {
   const slider = noUiSlider.create(rail, {
     start: [0, days.length], range: { min: 0, max: days.length }, margin: 1, step: 1,
     connect: true, behaviour: 'tap-drag', animate: false, keyboardSupport: true,
-    handleAttributes: [{ 'aria-label': title + '开始日' }, { 'aria-label': title + '结束日' }]
+    handleAttributes: [{ 'aria-label': title + '开始' + (axis.step || '日') }, { 'aria-label': title + '结束' + (axis.step || '日') }]
   });
   const ticks = element('div', panel, null, 'st-ticks');
   const coverage = element('p', panel, '', 'st-range-note');
   function paintTicks(slice) {
     ticks.replaceChildren();
-    tickIndexes(slice.length).forEach(i => element('span', ticks, scaleLabel(slice[i].key)));
+    tickIndexes(slice.length).forEach(i => element('span', ticks, axisLabel(slice[i])));
   }
   function setRange(a, b) {
     start = a;
@@ -353,7 +355,8 @@ function timeline(panel, days, series, unit, compact, onRange, fmt = format) {
     preview.update('none');
     const slice = days.slice(start, end + 1);
     const covered = slice.reduce((a, d) => a + d.covered, 0);
-    coverage.textContent = slice.length + ' 天 · 采集端收录 ' + slice.reduce((a, d) => a + d.count, 0) + ' 场直播';
+    coverage.textContent = axis.range ? axis.range(slice) :
+      slice.length + ' 天 · 采集端收录 ' + slice.reduce((a, d) => a + d.count, 0) + ' 场直播';
     paintTicks(slice);
     if (onRange) onRange(slice, covered);
   }
@@ -385,7 +388,7 @@ export function renderCharts(app, data, formulas = {}) {
   element('p', header, data.sessions[0].dateLong + ' — ' +
     (data.sessions.at(-1).endDate || data.sessions.at(-1).key.slice(0, 10)).replaceAll('-', '.') +
     '　·　采集端收录 ' + data.sessions.length + ' 场直播');
-  element('p', header, '按天统计。拖动时间轴调整范围，点击图例筛选曲线；在图上移动会画出一根竖线标出日期，各曲线当天的数值显示在上方图例中。', 'st-guide');
+  element('p', header, '按天统计，「互动观众构成」按场次统计（一天多场分别计入）。拖动时间轴调整范围，点击图例筛选曲线；在图上移动会画出一根竖线标出日期或场次，各曲线在该点的数值显示在上方图例中。', 'st-guide');
   const layout = element('div', page, null, 'st-charts');
   const charts = [];
   const dispose = () => charts.forEach(chart => chart.destroy());
@@ -411,9 +414,9 @@ export function renderCharts(app, data, formulas = {}) {
     }
     return p;
   }
-  function trend(title, unit, series, fmt) {
+  function trend(title, unit, series, fmt, rows, axis) {
     const p = panel(title);
-    const time = timeline(p, days, series, unit, false, null, fmt);
+    const time = timeline(p, rows || days, series, unit, false, null, fmt, axis);
     charts.push(time);
     time.update();
   }
@@ -423,11 +426,26 @@ export function renderCharts(app, data, formulas = {}) {
       ['曾经互动', d => d.covered ? d.fans?.returning : null],
       ['首次记录', d => d.covered ? d.fans?.first : null]
     ]);
+    // 本图按场次：每场一根针，一天多场不合并；其余趋势图仍按自然日。
+    const sessions = data.sessions;
+    const sessionFans = fans?.sessions || [];
+    const sessionRows = sessions.map((s, i) => ({
+      key: s.date + ' ' + s.start,
+      fans: sessionFans[i] || {},
+      covered: 1,
+      count: 1
+    }));
+    const sessionAxis = {
+      label: d => d.key,
+      step: '场',
+      range: slice => slice.length + ' 场直播 · 第 ' +
+        (sessionRows.indexOf(slice[0]) + 1) + '—' + (sessionRows.indexOf(slice.at(-1)) + 1) + ' 场'
+    };
     trend('互动观众构成', '%', [
       ['新观众占比', d => d.fans?.active ? ratio(100 * d.fans.first, d.fans.active) : null],
       ['回访占比', d => d.fans?.active ? ratio(100 * d.fans.returning, d.fans.active) : null],
-      ['隔日留存', d => d.fans ? ratio(100 * d.fans.retained, d.fans.previous) : null]
-    ]);
+      ['隔场留存', d => d.fans ? ratio(100 * d.fans.retained, d.fans.previous) : null]
+    ], format, sessionRows, sessionAxis);
     trend('弹幕密度', '条 / 分钟', [
       ['每分钟弹幕', d => ratio(d.dm, d.minutes)]
     ]);

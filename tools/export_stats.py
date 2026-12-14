@@ -264,6 +264,28 @@ for i, w in enumerate(out):
     w["guardAmt"] = w["guardAmt"] / 1000
     prev = u
 
+# 按场的互动观众集合指标：与下面逐日 fans 同口径（四类 uid 并集），但以「场」为单位。
+# 「互动观众构成」图专用：一天多场时不再合并成一天，留存按相邻两场算。
+# previous 只在相邻两场都采集到互动时给值，前端 ratio 遇 None 自然画断点。
+session_history = set()
+session_fans = []
+prev_active = set()
+prev_measured = False
+for w in out:
+    u = w["_uid"]
+    active = u["dm"] | u["sc"] | u["gift"] | u["guard"]
+    measured = bool(w["dm"] or w["sc"] or w["gift"] or w["events"] or w["peak"] is not None)
+    session_fans.append({
+        "active": len(active),
+        "first": len(active - session_history),
+        "returning": len(active & session_history),
+        "retained": len(active & prev_active),
+        "previous": len(prev_active) if measured and prev_measured else None,
+    })
+    session_history.update(active)
+    prev_active = active
+    prev_measured = measured
+
 def blank_day(day):
     return {"key": day.isoformat(), "label": day.strftime("%m-%d"), "count": 0,
             "covered": 0, "minutes": 0, "dm": 0, "audience": 0, "repeat": 0,
@@ -347,7 +369,7 @@ venn["all"] = len(uid["dm"] & uid["sc"] & uid["gift"] & uid["guard"])
 extra = {
     "venn": venn,
     "days": days,
-    "fans": {"daily": daily, "ranges": ranges},
+    "fans": {"daily": daily, "sessions": session_fans, "ranges": ranges},
     "dmDist": dm_dist,
     "dmDistMax": dm_band_max,
     "scBand": sorted([[int(k), v] for k, v in sc_band.items()]),
