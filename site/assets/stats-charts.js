@@ -35,6 +35,22 @@ function empirical(pairs) {
   };
   return { total, count, pmf, cdf, quantile };
 }
+
+// 核密度估计：高斯核，在给定的整数取值点上算密度，按样本总数归一化（全域面积约 1）。
+// h 为带宽；离散数据若用 Silverman 小带宽会在整数间塌陷，故两张图统一用 1.6 起。
+function kernelDensity(pairs, h, xs) {
+  const total = pairs.reduce((s, [, n]) => s + n, 0);
+  if (!total) return xs.map(() => 0);
+  const phi = z => Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI);
+  return xs.map(x => {
+    let sum = 0;
+    for (const [k, n] of pairs) {
+      const z = (x - k) / h;
+      if (Math.abs(z) < 5) sum += n * phi(z);
+    }
+    return sum / (total * h);
+  });
+}
 const groups = ['上舰', 'SC', '礼物', '弹幕'];
 const groupName = mask => groups.filter((_, i) => mask & (1 << i)).join(' ∩ ');
 
@@ -62,16 +78,16 @@ const META = {
     note: '新观众必然随收录场数增加而减少：采集首场之前的历史互动无从得知，早期账号会被逐场计入 H(i)，因此 P(i) 下降既含真实趋势也含冷启动归零效应，不宜单独当作拉新能力解读。'
   },
   '单场弹幕数分布': {
-    source: 'live-capture 的 danmaku 表；按 (场次, uid) 统计每名账号在单场内的弹幕条数，全区间累计。柱为概率质量函数（占比），折线为经验累积分布函数（CDF）。',
+    source: 'live-capture 的 danmaku 表；按 (场次, uid) 统计每名账号在单场内的弹幕条数，全区间累计。画高斯核概率密度曲线，叠加经验累积分布函数（CDF）。',
     steps: [
       ['单场条数 n(u,i)', String.raw`n(u,i)=\bigl|\{\,m \mid m \text{ 为账号 } u \text{ 在第 } i \text{ 场发的弹幕}\,\}\bigr|`, ''],
       ['精确频数 c(n)', String.raw`c(n)=\bigl|\{\,(u,i) \mid n(u,i)=n\,\}\bigr|`, '同一账号在不同场各计一次，单位为「人·场」'],
-      ['总数 N', String.raw`N=\sum_n c(n)`, '全区间人·场数'],
-      ['每桶占比 p(b;w)', String.raw`p(b;w)=\frac{1}{N}\sum_{n\,\in\,B(b;w)}c(n)`, 'B(b;w) 为桶宽 w 的第 b 桶，w 由滑块选定：1 / 2 / 5 / 10 / 20 / 50 / 100'],
-      ['累计占比 F(k)', String.raw`F(k)=\frac{1}{N}\sum_{n\le k}c(n)`, '经验 CDF，即单场条数不超过 k 的人·场占比；由精确频数算，不受桶宽影响'],
+      ['总数 N', String.raw`N=\sum_n c(n)`, '全区间人·场数，密度按它归一化'],
+      ['概率密度 f(x)', String.raw`f(x)=\frac{1}{Nh}\sum_n c(n)\,\varphi\!\left(\frac{x-n}{h}\right)`, String.raw`\varphi 为标准正态核，h 为带宽（滑块可调）；全域 \int f(x)\,dx\approx 1`],
+      ['累计占比 F(k)', String.raw`F(k)=\frac{1}{N}\sum_{n\le k}c(n)`, '经验 CDF，由精确频数算、不受带宽影响；读占比看右轴'],
       ['分位数 x_q', String.raw`x_q=\min\{\,k \mid F(k)\ge q\,\}`, 'q = 50% / 80% / 90%，摘要里给出']
     ],
-    note: 'N_max 为全区间单场最高弹幕条数（本快照为 504 条），由极少数长尾记录贡献；桶宽越大柱越平滑，桶宽为 1 时逐条精确显示。占比与 CDF 的分母都是 N，桶宽只影响柱的聚合、不影响 CDF 与分位数。悬停图例同时给出占比与绝对人·场数。只统计落在采集窗口内、且有账号 id 的弹幕；入场不发弹幕的观众不会被计入，故分布只描述「发言者」的发言强度。'
+    note: '纵轴为概率密度、不是概率：单点高度不代表「百分之几」，要看区间面积或右轴累计曲线。密度按全量归一化，横轴只画 1–60 条（覆盖 99.5% 人·场），更长尾不显示。带宽由滑块调整，越大越平滑；离散数据用 Silverman 小带宽会在整数间塌陷，因此带宽下限约 1。只统计落在采集窗口内、且有账号 id 的弹幕；入场不发弹幕的观众不会被计入，故分布只描述「发言者」的发言强度。'
   },
   '弹幕密度': {
     source: 'live-capture 的 danmaku 条数；分母取采集端场次记录的直播时长。',
@@ -115,15 +131,15 @@ const META = {
     note: '圆面积为示意，人数以区域标注为准；同一账号同类互动多次只计一次。'
   },
   '互动人群的参与场次': {
-    source: 'live-capture 按场次窗口统计的四类互动账号；统计范围随场次轴选择变化。',
+    source: 'live-capture 按场次窗口统计的四类互动账号；统计范围随场次轴选择变化。画高斯核概率密度曲线，叠加经验累积分布函数（CDF）。',
     steps: [
       ['单人场次数 f(u)', String.raw`f(u)=\bigl\lvert\{\,i \mid u \text{ 在第 } i \text{ 场有至少一项互动}\,\}\bigr\rvert`, ''],
       ['人数分布 n(k)', String.raw`n(k)=\bigl\lvert\{\,u \mid f(u)=k\,\}\bigr\rvert`, 'k = 1, 2, 3, …'],
-      ['占比 p(k)', String.raw`p(k)=\frac{n(k)}{\sum_{j}n(j)}`, '柱高，仅来过 k 场的账号占比'],
-      ['累计占比 F(k)', String.raw`F(k)=\sum_{j\leq k}p(j)`, '即经验分布函数 CDF'],
+      ['概率密度 g(k)', String.raw`g(k)=\frac{1}{Mh}\sum_{j} n(j)\,\varphi\!\left(\frac{k-j}{h}\right)`, String.raw`M=\sum_j n(j)，\varphi 为标准正态核，此处固定带宽 h=1.6`],
+      ['累计占比 F(k)', String.raw`F(k)=\frac{1}{M}\sum_{j\leq k}n(j)`, '经验 CDF，由精确频数算；读占比看右轴'],
       ['分位数 x_q', String.raw`x_q=\min\{\,k \mid F(k)\geq q\,\}`, 'q = 50% / 80%，取累计占比首次达到该值的场数']
     ],
-    note: '只统计有互动行为的账号，没有入场数据，无法判断进场后是否退出；同场多种互动只计一次。分布形状不随选区规模变化，切选区只看结构；绝对人数在图例悬停与摘要文案中保留。'
+    note: '纵轴为概率密度、不是概率：单点高度不代表「百分之几」，要看区间面积或右轴累计曲线。只统计有互动行为的账号，没有入场数据，无法判断进场后是否退出；同场多种互动只计一次。分布形状不随选区规模变化，切选区只看结构；绝对人数在摘要文案中保留。'
   }
 };
 
@@ -494,24 +510,27 @@ export function renderCharts(app, data, formulas = {}) {
       ['舰长', d => d.covered ? d.guardAmt : null, 'guardCount']
     ]);
     if (data.extra.dmDist) {
-      // 精确频数 [[条数 n, 人·场数], ...]；按滑块选定的桶宽实时聚合成占比与 CDF。
+      // 精确频数 [[条数 n, 人·场数], ...]；高斯核密度估计画概率密度曲线，叠加经验 CDF。
       const exact = data.extra.dmDist;
       const dist = empirical(exact);
       const maxN = data.extra.dmDistMax || (exact.length ? exact[exact.length - 1][0] : 0);
       const total = dist.total;
+      const showMax = 60;  // 1–60 条覆盖 99.5% 人·场，更长尾不画（密度仍按全量归一化）
       const widths = [1, 2, 5, 10, 20, 50, 100];
-      let widthIdx = 2; // 默认桶宽 5 条
+      const bandwidths = widths.map(w => Math.max(1.0, w * 0.32)); // 桶宽档位映射到核带宽
+      let widthIdx = 2; // 默认带宽约 1.6
       const p = panel('单场弹幕数分布');
       const summary = element('p', p, '', 'st-summary');
       let barHover = null;
-      let bucketCounts = [];  // 每桶绝对人·场，供图例悬停双口径显示
-      let bucketCum = [];     // 每桶累计人·场
+      let curveDensity = [];  // 各点密度值，供图例悬停显示
+      let curveCum = [];      // 各点累计占比
       const chart = new Chart(canvas(p, '单场弹幕数分布'), {
-        type: 'bar',
+        type: 'line',
         data: { labels: [], datasets: [
-          { type: 'bar', label: '每桶占比', data: [], backgroundColor: colors[0],
-            borderColor: colors[0], borderRadius: 3, maxBarThickness: 48 },
-          { type: 'line', label: '累计占比', data: [], yAxisID: 'y1', borderColor: colors[1],
+          { label: '概率密度', data: [], borderColor: colors[0], backgroundColor: 'rgba(255,176,132,.16)',
+            borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, pointHitRadius: 10,
+            fill: true, tension: .35, spanGaps: true },
+          { label: '累计占比', data: [], yAxisID: 'y1', borderColor: colors[1],
             backgroundColor: colors[1], borderWidth: 2, pointRadius: 0, pointHoverRadius: 5,
             pointHitRadius: 10, spanGaps: true }
         ] },
@@ -524,8 +543,8 @@ export function renderCharts(app, data, formulas = {}) {
           scales: {
             x: { title: { display: true, text: '单场弹幕条数', color: ink },
               ticks: { color: ink, maxTicksLimit: 16, maxRotation: 0 } },
-            y: { beginAtZero: true, max: 100, title: { display: true, text: '占比 %', color: '#c4b3a7' },
-              ticks: { color: '#c4b3a7', callback: v => v + '%' }, grid: { color: grid } },
+            y: { beginAtZero: true, title: { display: true, text: '概率密度', color: '#c4b3a7' },
+              ticks: { color: '#c4b3a7', callback: v => (+v).toFixed(2) }, grid: { color: grid } },
             y1: { position: 'right', beginAtZero: true, max: 100, grid: { display: false },
               ticks: { color: '#c4b3a7', callback: v => v + '%' } }
           },
@@ -537,8 +556,8 @@ export function renderCharts(app, data, formulas = {}) {
                 if (barHover == null) return items;
                 items.forEach((item, i) => {
                   const v = c.data.datasets[i]?.data[barHover];
-                  if (v != null) item.text += ' · ' + pct(v) +
-                    '（' + format(i === 0 ? bucketCounts[barHover] : bucketCum[barHover]) + ' 人·场）';
+                  if (v == null) return;
+                  item.text += ' · ' + (i === 0 ? (+v).toFixed(4) : pct(v));
                 });
                 return items;
               }
@@ -551,7 +570,7 @@ export function renderCharts(app, data, formulas = {}) {
       installLegendHighlight(chart);
       charts.push(chart);
 
-      // 单滑块调桶宽；重算分桶、柱、累计折线与汇总文案。
+      // 滑块调核带宽；密度重算、CDF 与分位数不变。
       const controls = element('div', p, null, 'st-window');
       const readout = element('output', controls, '', 'st-selected-dates');
       const track = element('div', p, null, 'st-timeline');
@@ -559,45 +578,35 @@ export function renderCharts(app, data, formulas = {}) {
       const slider = noUiSlider.create(rail, {
         start: widthIdx, range: { min: 0, max: widths.length - 1 }, margin: 1, step: 1,
         connect: [true, false], behaviour: 'tap-drag', animate: false, keyboardSupport: true,
-        handleAttributes: [{ 'aria-label': '单场弹幕数分桶宽度' }]
+        handleAttributes: [{ 'aria-label': '核密度估计带宽' }]
       });
-      function rebucket() {
-        const w = widths[widthIdx];
-        const byCount = new Map(exact);
-        const labels = [], bars = [], cumulative = [];
-        bucketCounts = [];
-        bucketCum = [];
-        let acc = 0;
-        for (let lo = 1; lo <= maxN; lo += w) {
-          const hi = Math.min(lo + w - 1, maxN);
-          labels.push(lo === hi ? String(lo) : lo + (w === 1 ? '' : '–' + hi));
-          let n = 0;
-          for (let k = lo; k <= hi; k++) n += byCount.get(k) || 0;
-          acc += n;
-          bars.push(dist.total ? 100 * n / dist.total : 0);
-          cumulative.push(dist.total ? 100 * acc / dist.total : 0);
-          bucketCounts.push(n);
-          bucketCum.push(acc);
-        }
+      function redraw() {
+        const h = bandwidths[widthIdx];
+        const labels = Array.from({ length: showMax }, (_, i) => String(i + 1));
+        const xs = labels.map(Number);
+        curveDensity = kernelDensity(exact, h, xs);
+        curveCum = xs.map(x => dist.cdf(x));
         chart.data.labels = labels;
-        chart.data.datasets[0].data = bars;
-        chart.data.datasets[1].data = cumulative;
+        chart.data.datasets[0].data = curveDensity;
+        chart.data.datasets[1].data = curveCum;
         barHover = null;
         const handle = slider.getOrigins()[0].querySelector('[role="slider"]');
-        if (handle) handle.setAttribute('aria-valuetext', '每桶 ' + w + ' 条');
-        readout.textContent = '每桶 ' + w + ' 条 · 共 ' + labels.length + ' 桶';
-        const one = byCount.get(1) || 0;
+        if (handle) handle.setAttribute('aria-valuetext', '核带宽 ' + h.toFixed(1));
+        readout.textContent = '核带宽 ' + h.toFixed(1) + ' · 显示 1–' + showMax + ' 条';
+        const one = dist.count(1);
         summary.textContent = '共 ' + format(total) + ' 人·场；单场最高 ' + format(maxN) +
           ' 条，其中 ' + format(one) + ' 人·场只发了 1 条（' + pct(100 * one / total) +
           '）。半数在 ' + dist.quantile(50) + ' 条以内，八成不超过 ' + dist.quantile(80) +
-          ' 条，九成不超过 ' + dist.quantile(90) + ' 条。柱高为占比，悬停可看绝对数；拖动下方滑块调整每桶条数。';
+          ' 条，九成不超过 ' + dist.quantile(90) + ' 条。曲线为概率密度（按全量归一化，全域面积约 1），' +
+          '纵轴是密度值不是概率；占比看右轴累计曲线，悬停可看绝对数。横轴画到 ' + showMax +
+          ' 条（覆盖 99.5%），更长尾不显示。拖动下方滑块调整带宽。';
         chart.update('none');
       }
       slider.on('slide', (_, handleIndex, values) => {
         const idx = Math.round(values[0]);
-        if (idx !== widthIdx) { widthIdx = idx; rebucket(); }
+        if (idx !== widthIdx) { widthIdx = idx; redraw(); }
       });
-      rebucket();
+      redraw();
 
       // 挂进统一销毁流程：离开统计页时连同滑块一起销毁。
       charts.push({ destroy: () => slider.destroy() });
@@ -611,13 +620,13 @@ export function renderCharts(app, data, formulas = {}) {
         const diagrams = isVenn ? [circleDiagram(pair, false), circleDiagram(pair, true)] : [];
         charts.push(...diagrams);
         let barHover = null;
-        let freqCounts = [];   // 各档绝对人数，供图例悬停双口径显示
-        let freqCum = [];      // 各档累计人数
-        const chart = isVenn ? null : new Chart(canvas(p, '参与场次分布'), {
-          type: 'bar',
+        const chart = isVenn ? null : new Chart(canvas(p, '参与场次概率密度'), {
+          type: 'line',
           data: { labels: [], datasets: [
-            { type: 'bar', label: '占比', data: [], backgroundColor: colors[1], borderColor: colors[1], borderRadius: 3 },
-            { type: 'line', label: '累计占比', data: [], yAxisID: 'y1', borderColor: colors[0],
+            { label: '概率密度', data: [], borderColor: colors[1], backgroundColor: 'rgba(126,216,196,.16)',
+              borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, pointHitRadius: 10,
+              fill: true, tension: .35, spanGaps: true },
+            { label: '累计占比', data: [], yAxisID: 'y1', borderColor: colors[0],
               backgroundColor: colors[0], borderWidth: 2, pointRadius: 0, pointHoverRadius: 5,
               pointHitRadius: 10, spanGaps: true }
           ] },
@@ -629,8 +638,8 @@ export function renderCharts(app, data, formulas = {}) {
             },
             scales: {
               x: { title: { display: true, text: '参与场数', color: ink }, ticks: { color: ink } },
-              y: { beginAtZero: true, max: 100, title: { display: true, text: '占比 %', color: '#c4b3a7' },
-                ticks: { color: '#c4b3a7', callback: v => v + '%' }, grid: { color: grid } },
+              y: { beginAtZero: true, title: { display: true, text: '概率密度', color: '#c4b3a7' },
+                ticks: { color: '#c4b3a7', callback: v => (+v).toFixed(2) }, grid: { color: grid } },
               y1: { position: 'right', beginAtZero: true, max: 100, grid: { display: false },
                 ticks: { color: '#c4b3a7', callback: v => v + '%' } }
             },
@@ -642,8 +651,7 @@ export function renderCharts(app, data, formulas = {}) {
                   if (barHover == null) return items;
                   items.forEach((item, i) => {
                     const v = c.data.datasets[i]?.data[barHover];
-                    if (v != null) item.text += ' · ' + pct(v) +
-                      '（' + format(i === 0 ? freqCounts[barHover] : freqCum[barHover]) + ' 人）';
+                    if (v != null) item.text += ' · ' + (i === 0 ? (+v).toFixed(4) : pct(v));
                   });
                   return items;
                 }
@@ -669,16 +677,13 @@ export function renderCharts(app, data, formulas = {}) {
               const pairs = range.frequency;
               const max = pairs.reduce((m, [k]) => Math.max(m, k), 0);
               const labels = Array.from({ length: max }, (_, i) => String(i + 1));
+              const xs = labels.map(Number);
               const dist = empirical(pairs);
-              const bars = labels.map(label => dist.pmf(Number(label)));
-              const cumulative = labels.map(label => dist.cdf(Number(label)));
-              freqCounts = labels.map(label => dist.count(Number(label)));
-              freqCum = [];
-              let acc = 0;
-              for (const n of freqCounts) { acc += n; freqCum.push(acc); }
+              const density = kernelDensity(pairs, 1.6, xs);
+              const cumulative = xs.map(x => dist.cdf(x));
               barHover = null;
               chart.data.labels = labels;
-              chart.data.datasets[0].data = bars;
+              chart.data.datasets[0].data = density;
               chart.data.datasets[1].data = cumulative;
               const people = dist.total;
               const once = dist.count(1);
@@ -686,7 +691,8 @@ export function renderCharts(app, data, formulas = {}) {
                 ' 个有互动账号，覆盖 ' + covered + ' 场有记录的直播；其中 ' +
                 format(once) + ' 人只参与过 1 场（' + pct(100 * once / people) +
                 '）。半数只来过 ' + dist.quantile(50) + ' 场，八成不超过 ' +
-                dist.quantile(80) + ' 场。柱高为占比，悬停可看绝对人数。' : '所选时段暂无采集记录。';
+                dist.quantile(80) + ' 场。曲线为概率密度（高斯核带宽 1.6，全域面积约 1），' +
+                '纵轴是密度值不是概率；占比看右轴累计曲线。' : '所选时段暂无采集记录。';
               chart.update('none');
             }
           });
