@@ -1,6 +1,6 @@
 # live-archive
 
-火羽在 B 站直播的逐字稿档案。数据来自两个采集端：LiveTranslate（系统音频 → 日语 ASR → 混元 MT 译文）写 `TranslationHistory`，danmaku-it（B 站弹幕 / SC 旁路采集）写 `sc_message`、`danmaku`、`room_event`。两者共用一个 SQLite 文件，本仓库只保存整理后的结果，不入库数据库本身。
+火羽在 B 站直播的逐字稿档案。数据来自两端：LiveTranslate（系统音频 → 日语 ASR → 当前用 DeepSeek 翻译）写本机的 `TranslationHistory`；当前采集端 live-capture（手机 Termux 常驻服务，收 B 站弹幕 / SC / 礼物 / 动态、切场次并录录像）写手机上的 `capture.db`，动态与趋势数据直接从那里导出，近期的 SC / 弹幕校对也查那份库。本机库里早期的 `sc_message` / `danmaku` / `room_event` 是旧采集器 danmaku-it 留下的历史数据。本仓库只保存整理后的结果，不入库数据库本身。
 
 整个链路（三个项目、库表结构、切场规则、已知坑、备份与重建）见 [AGENT.md](AGENT.md) 及其文档地图；本文件只讲站点本身。
 
@@ -90,7 +90,7 @@ copy config.example.toml config.toml
 - 话题按 `tools/common.py` 里的关键词表归类；表是按这批直播的具体内容调的，属于经验规则，不是通用分类器。
 - 逐字稿保留识别原文；`quotes.json` 里的摘录做过断句、明显错字与语序的校正，两者会有细微差异。
 - 摘录按「段」收录：一般连同引出它的那句观众发言或当时语境一起保留，不做单句截取，也不作评价。
-- 校对译文时以 `sc_message` 为准：`message` 是观众手写的原文，`message_trans` 是 B 站官方译文；ASR + 机器翻译会错，SC 不会。同一份逐字稿里混着两代翻译器（早期 `OpenAI`、2026-11 起 `hunyuan-mt-chimera-7b`），对比时注意 `ApiUsed`。
+- 校对译文时以 `sc_message` 为准：`message` 是观众手写的原文，`message_trans` 是 B 站官方译文；ASR + 机器翻译会错，SC 不会。逐字稿里混着几代翻译器（早期 `OpenAI`、随后 `hunyuan-mt-chimera-7b`，现在 LiveTranslate 已切到 DeepSeek），记录里保留当时的 `ApiUsed`，对比时注意区分。
 
 ## 部署
 
