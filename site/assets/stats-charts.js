@@ -21,17 +21,25 @@ const ratio = (a, b) => b > 0 ? a / b : null;
 // 经验分布：pairs 为按取值升序的 [[值, 频数], ...]，给出 PMF / CDF / 分位数。
 // 分位数取满足 F(k) ≥ q 的最小 k，用精确频数算，不受分桶宽度影响。
 function empirical(pairs) {
-  const total = pairs.reduce((s, [, n]) => s + n, 0);
+  const rows = [...pairs].sort((a, b) => a[0] - b[0]);
+  const total = rows.reduce((s, [, n]) => s + n, 0);
   let acc = 0;
   const cum = new Map();
-  for (const [k, n] of pairs) { acc += n; cum.set(k, acc); }
-  const count = k => pairs.find(p => p[0] === k)?.[1] || 0;
+  for (const [k, n] of rows) { acc += n; cum.set(k, acc); }
+  const count = k => rows.find(p => p[0] === k)?.[1] || 0;
   const pmf = k => total ? 100 * count(k) / total : 0;
-  const cdf = k => total ? 100 * (cum.get(k) || 0) / total : 0;
+  // CDF 是阶梯函数：某个 k 没有样本时，累计占比应沿用不超过 k 的最后一个值。
+  // 不能用 cum.get(k)（缺口处返回 0），否则累计曲线会在缺口突然掉到 0 再弹回。
+  const cdf = k => {
+    if (!total) return 0;
+    let value = 0;
+    for (const [kk] of rows) { if (kk > k) break; value = cum.get(kk); }
+    return 100 * value / total;
+  };
   const quantile = q => {
     if (!total) return null;
-    for (const [k] of pairs) if (cum.get(k) >= total * q / 100) return k;
-    return pairs.length ? pairs[pairs.length - 1][0] : null;
+    for (const [k] of rows) if (cum.get(k) >= total * q / 100) return k;
+    return rows.length ? rows[rows.length - 1][0] : null;
   };
   return { total, count, pmf, cdf, quantile };
 }
