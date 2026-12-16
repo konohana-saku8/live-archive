@@ -67,6 +67,14 @@ const META = {
     ],
     note: '同一账号同场多种互动只计一次；「首次」以采集端已收录的首场为界，收录期之前的历史行为无法判定。'
   },
+  '四类互动人数': {
+    source: 'live-capture 的 danmaku、sc_message、room_event（gift / guard），历史场次由 hinome-events 补足；按当前场次取去重账号数。',
+    steps: [
+      ['单类人数 n_c(i)', String.raw`n_c(i)=\bigl\lvert\{\,u \mid u \text{ 在第 } i \text{ 场有 } c \text{ 类互动}\,\}\bigr\rvert`, 'c ∈ {弹幕, SC, 礼物, 上舰}'],
+      ['去重口径', String.raw`u \in U(c) \iff \exists m \in c`, '同一账号同场同类多次只计一次；跨类分别计入各自曲线']
+    ],
+    note: '四类曲线互不相加：同一人可同时出现在多条线上。上舰人数只含有上舰事件的场次；历史补足场次的采集口径与近期不同，早期数值偏低属正常。'
+  },
   '互动观众构成': {
     source: 'live-capture 的 danmaku、sc_message、room_event（gift / guard）账号集合；按采集端记录的场次归属，一场一根针。',
     steps: [
@@ -126,7 +134,7 @@ const META = {
     steps: [
       ['四类集合 U(c)', String.raw`U(c)=\{\,u \mid u \text{ 在区间内至少有一次 } c \text{ 类互动}\,\}`, 'c ∈ {上舰, SC, 礼物, 弹幕}'],
       ['互斥区域 v(M)', String.raw`v(M)=\bigl\lvert\{\,u \mid (\forall c\in M:\,u\in U(c))\wedge(\forall c\notin M:\,u\notin U(c))\,\}\bigr\rvert`, '记上舰=1、SC=2、礼物=4、弹幕=8；M ⊆ {1,2,4,8}'],
-      ['分组展示', String.raw`u\in U(\text{弹幕})`, '按是否属于 U(弹幕) 分成两张三圆图；圆外区域为仅发弹幕者']
+      ['单图展示', String.raw`M\subseteq\{1,2,4,8\}`, '四张圆一次画全 15 个互斥区域；区域人数以标注为准']
     ],
     note: '圆面积为示意，人数以区域标注为准；同一账号同类互动多次只计一次。'
   },
@@ -143,9 +151,10 @@ const META = {
   }
 };
 
-// 按弹幕行为分成两组，三圆图中七个区域都能保持精确含义。
-const circleMasks = [1, 2, 4, 3, 5, 6, 7];
-const regionColors = ['#dc986e', '#b49ad9', '#69bcae', '#d4a3b1', '#a1b28d', '#94acc7', '#dbc8b3'];
+// 四类人群的四圆图：15 个互斥区域（上舰=1、SC=2、礼物=4、弹幕=8）。
+const circleMasks = Array.from({length: 15}, (_, i) => i + 1);
+const regionColors = ['#dc986e', '#b49ad9', '#69bcae', '#d4a3b1', '#a1b28d', '#94acc7', '#dbc8b3',
+  '#e0b48f', '#c7a9e6', '#86cbbf', '#e6b0c5', '#b1c39c', '#a4bdd6', '#e6d2c0', '#c9b8d4'];
 
 function element(tag, parent, text, className) {
   const el = document.createElement(tag);
@@ -262,18 +271,17 @@ function tickIndexes(count) {
   return out;
 }
 
-function circleDiagram(parent, hasChat) {
+function circleDiagram(parent) {
   const figure = element('figure', parent, null, 'st-circle-figure');
-  const title = hasChat ? '发过弹幕' : '未发弹幕';
-  element('figcaption', figure, title);
-  const chart = new Chart(canvas(figure, title + '观众中的上舰、SC、礼物交集'), {
+  element('figcaption', figure, '四类互动人群的交集');
+  const chart = new Chart(canvas(figure, '上舰、SC、礼物、弹幕四类人群的交集'), {
     type: 'venn', data: { labels: circleMasks.map(groupName), datasets: [{
       data: circleMasks.map(mask => ({ sets: groups.filter((_, i) => mask & (1 << i)), value: 0 })),
       backgroundColor: regionColors.map(color => color + 'a6'), borderColor: '#342e30', borderWidth: 1.5
     }] },
     options: { responsive: true, maintainAspectRatio: false, animation: false,
       layout: { padding: 18 }, plugins: { legend: { display: false } },
-      scales: { x: { ticks: { color: ink, font: { size: 13, weight: 600 } } },
+      scales: { x: { ticks: { color: ink, font: { size: 12, weight: 600 } } },
         y: { ticks: { color: ink } } } }
   });
   const note = element('p', figure, '', 'st-circle-note');
@@ -281,11 +289,9 @@ function circleDiagram(parent, hasChat) {
     destroy: () => chart.destroy(),
     update(counts) {
       const ds = chart.data.datasets[0];
-      const base = hasChat ? 8 : 0;
-      circleMasks.forEach((mask, i) => { ds.data[i].value = counts[mask | base]; });
-      const total = counts.reduce((sum, n, mask) => sum + (Boolean(mask & 8) === hasChat ? n : 0), 0);
-      note.textContent = hasChat ? '仅发弹幕（圆外） ' + format(counts[8]) + ' 人 · 本组共 ' + format(total) + ' 人' :
-        '本组共 ' + format(total) + ' 人';
+      circleMasks.forEach((mask, i) => { ds.data[i].value = counts[mask] || 0; });
+      const total = counts.reduce((sum, n) => sum + n, 0);
+      note.textContent = '圆外（本区间无任何互动）不计入；圆内共 ' + format(total) + ' 人';
       chart.update('none');
     }
   };
@@ -418,6 +424,8 @@ export function renderCharts(app, data, formulas = {}) {
     covered: 1, count: 1, minutes: s.dur, dm: s.dm,
     scAmt: s.scAmt, giftAmt: s.giftAmt, guardAmt: s.guardAmt,
     scCount: s.sc, giftCount: s.gift, guardCount: s.events?.guard || 0,
+    people: {dm: s.overlap?.dm?.n ?? null, sc: s.overlap?.sc?.n ?? null,
+      gift: s.overlap?.gift?.n ?? null, guard: s.overlap?.guard?.n ?? null},
     startHour: s.startHour, dynHour: s.dynHour,
     fans: sessionFans[i] || {},
   }));
@@ -479,6 +487,12 @@ export function renderCharts(app, data, formulas = {}) {
       ['本场互动', d => d.covered ? d.fans?.active : null],
       ['曾经互动', d => d.covered ? d.fans?.returning : null],
       ['首次记录', d => d.covered ? d.fans?.first : null]
+    ]);
+    trend('四类互动人数', '人', [
+      ['弹幕人数', d => d.people?.dm],
+      ['SC 人数', d => d.people?.sc],
+      ['礼物人数', d => d.people?.gift],
+      ['上舰人数', d => d.people?.guard]
     ]);
     trend('互动观众构成', '%', [
       ['新观众占比', d => d.fans?.active ? ratio(100 * d.fans.first, d.fans.active) : null],
@@ -616,9 +630,8 @@ export function renderCharts(app, data, formulas = {}) {
         const isVenn = kind === 'venn';
         const p = panel(isVenn ? '四类互动人群的交集' : '互动人群的参与场次');
         p.classList.add(isVenn ? 'st-overlap-panel' : 'st-frequency-panel');
-        const pair = isVenn ? element('div', p, null, 'st-circle-pair') : null;
-        const diagrams = isVenn ? [circleDiagram(pair, false), circleDiagram(pair, true)] : [];
-        charts.push(...diagrams);
+        const diagram = isVenn ? circleDiagram(p) : null;
+        if (diagram) charts.push(diagram);
         let barHover = null;
         const chart = isVenn ? null : new Chart(canvas(p, '参与场次概率密度'), {
           type: 'line',
@@ -669,7 +682,7 @@ export function renderCharts(app, data, formulas = {}) {
             const range = fans.sessionRanges?.[slice[0].idx + '/' + slice.at(-1).idx];
             if (!range) { summary.textContent = '该范围缺少聚合数据。'; return; }
             if (isVenn) {
-              diagrams.forEach(diagram => diagram.update(range.exclusive));
+              diagram.update(range.exclusive);
               const people = range.exclusive.reduce((total, n) => total + n, 0);
               summary.textContent = '所选时段共有 ' + format(people) + ' 人参与过这四类互动中的至少一项，其中 ' +
                 format(range.exclusive[15]) + ' 人四项都参与过。';

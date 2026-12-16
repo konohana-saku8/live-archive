@@ -79,14 +79,19 @@
 `route()` 换页时先调 `ST.dispose()` 销毁图表与刷选插件，避免监听器堆叠。两个 json 都带 `meta.statsVer` 指纹换地址。
 
 - **数据从哪来**：`site/data/stats.json` 由 `tools/export_stats.py --ssh v20` 从手机 capture 库导出
-  （**不进 build 链**，下播收尾手动跑，见 [SITE.md](SITE.md) / [WORKFLOW.md](WORKFLOW.md)）；`gen_data.py` 只原样拷进产物、
+  （**不进 build 链**，下播收尾手动跑，见 [SITE.md](SITE.md) / [WORKFLOW.md](WORKFLOW.md)）；2026-10 前的历史场次
+  由 `tools/merge_stats.py` 把 `../hinome-events` 的场次融合进来（同一天优先我们自己的数据，`export_stats.py --uid-dump`
+  先导出每场四类 uid 集合；金额单位两边不同：hinome 的 price 已是元、礼物数量在 count，我们自己的库 price 是金瓜子/厘）。
+  融合脚本按 `export_stats.py` REMOTE 同算法重算所有派生指标，冷启动基准前移到最早一场（10-03）。
+  `gen_data.py` 只原样拷进产物、
   算出 `statsVer` 和首页概览 `statsOverview`。`formula-html.json` 是 `tools/render_formulas.mjs` 构建期把 LaTeX 预渲染成的
   HTML 片段（key 是公式源码），避免前端引 MathJax；`data.js` 不带这些大文件。
 - **图表**：用 chart.js + `chartjs-plugin-zoom` + `chartjs-chart-venn`，分「跨场次趋势」和「分布/人群」两类。
   趋势图每张都有下方完整时间轴 + 拖拽刷选（`onZoomComplete` 取 `scales.x.min/max` 当区间），多图区间各自独立，
   改一张不联动其它；图例 hover 高亮对应数据集。分布/人群图：单场弹幕数分布（桶宽可调）、弹幕密度、
-  直播流水（SC + 礼物 + 上舰按 `price×gift_num/1000` 算）、四类互动人群韦恩图（上舰/SC/礼物/弹幕，
-  按「发过弹幕 / 未发弹幕」拆两张三圆图保证七个区域含义精确）、互动人群的参与场次分布。
+  直播流水（SC + 礼物 + 上舰按 `price×gift_num/1000` 算）、四类互动人数趋势（每场弹幕/SC/礼物/上舰去重人数四条线）、
+  四类互动人群韦恩图（上舰/SC/礼物/弹幕合成**一张四圆图**，15 个互斥区域，2026-12-16 用户定稿；圆面积为示意、人数看标注）、
+  互动人群的参与场次分布。
   两张分布图按**概率密度曲线**呈现（2026-12-14 用户定稿，先做 PMF+CDF 柱图后推翻）：高斯核密度估计画曲线（带填充）、
   叠加经验 CDF 折线，左纵轴是密度值（不是概率）、右纵轴 0–100% 累计占比；摘要保留绝对规模并写出分位数
   （弹幕 P50/P80/P90、参与场次 P50/P80）。`kernelDensity()` 按全量样本归一化（全域面积约 1），

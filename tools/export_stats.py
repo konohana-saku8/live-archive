@@ -34,6 +34,7 @@ from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
 from time import time
 
+UID_DUMP = False  # 本机可替换为 True
 local_db = None
 p = local_db or os.path.expanduser("~/live-capture/data/capture.db")
 c = sqlite3.connect("file:" + p + "?mode=ro", uri=True)
@@ -362,6 +363,11 @@ for w in out:
 
 dm_dist = [[n, dm_exact[n]] for n in sorted(dm_exact)]
 
+# 可选：导出每场四类 uid 集合，供本机与 hinome-events 融合重算。
+# 只回传去重后的整数 uid 数组，不回传明细事件。
+uid_dump = [{"key": w["key"], "uid": {k: sorted(v) for k, v in w["_uid"].items()}}
+            for w in out] if UID_DUMP else None
+
 for w in out:
     w.pop("_uid", None)
     w.pop("_dmcount", None)
@@ -394,7 +400,10 @@ extra = {
     "giftBand": sorted([[int(k), v] for k, v in gift_band.items()]),
 }
 
-print(json.dumps({"sessions": out, "extra": extra}, ensure_ascii=False, separators=(",", ":")))
+result = {"sessions": out, "extra": extra}
+if UID_DUMP:
+    result["uidDump"] = uid_dump
+print(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
 '''
 
 
@@ -447,8 +456,10 @@ def attach_times(rows, extra, dynamics_path):
         row['dynHour'] = max(candidates) if candidates else None
 
 
-def fetch(ssh, db):
+def fetch(ssh, db, uid_dump=False):
     code = REMOTE
+    if uid_dump:
+        code = code.replace("UID_DUMP = False", "UID_DUMP = True", 1)
     if db:
         code = code.replace("local_db = None", "local_db = " + repr(os.path.abspath(db)), 1)
     if ssh:
@@ -457,14 +468,14 @@ def fetch(ssh, db):
         if proc.returncode:
             raise SystemExit('ssh 统计失败：' + proc.stderr.strip())
         data = json.loads(proc.stdout)
-        return data['sessions'], data.get('extra', {})
+        return data['sessions'], data.get('extra', {}), data.get('uidDump')
     if not db or not os.path.exists(db):
         raise SystemExit('找不到 capture.db：%r' % db)
     proc = subprocess.run([sys.executable, '-'], input=code, text=True, encoding="utf-8", capture_output=True)
     if proc.returncode:
         raise SystemExit('本地统计失败：' + proc.stderr.strip())
     data = json.loads(proc.stdout)
-    return data['sessions'], data.get('extra', {})
+    return data['sessions'], data.get('extra', {}), data.get('uidDump')
 
 
 def main():
@@ -474,10 +485,21 @@ def main():
     ap.add_argument('--ssh', default=cap.get('ssh') or '', help='远端 ssh 别名')
     ap.add_argument('--db', default=None, help='只读本地 capture.db；给了就不走 ssh')
     ap.add_argument('--out', default=os.path.join(cfg['site']['dir'], 'data', 'stats.json'))
+    ap.add_argument('--uid-dump', default=None, help='导出每场四类 uid 集合到指定文件（供融合用），不写 stats.json')
     args = ap.parse_args()
 
     ssh = args.ssh if args.db is None else ''
-    rows, extra = fetch(ssh, '' if ssh else (args.db or cap.get('db') or ''))
+    rows, extra, uid_dump = fetch(ssh, '' if ssh else (args.db or cap.get('db') or ''),
+                                  uid_dump=bool(args.uid_dump))
+    if args.uid_dump:
+        if uid_dump is None:
+            raise SystemExit('统计端未返回 uidDump')
+        with open(args.uid_dump, 'w', encoding='utf-8', newline='\n') as f:
+            json.dump(uid_dump, f, ensure_ascii=False, separators=(',', ':'))
+        print('uid dump: %d 场 → %s (%.1f MB)' % (
+            len(uid_dump), args.uid_dump,
+            os.path.getsize(args.uid_dump) / 1048576))
+        return 0
     dynamics_path = os.path.join(cfg['site']['dir'], 'data', 'dynamics.json')
     attach_times(rows, extra, dynamics_path)
     payload = {

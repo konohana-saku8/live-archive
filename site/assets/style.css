@@ -1607,10 +1607,10 @@ body.notice-open{overflow:hidden}
 .st-window button{padding:4px 10px;border-radius:20px}
 .st-range-note{margin-bottom:0}
 .st-frequency-panel,.st-overlap-panel{grid-column:1/-1}
-.st-circle-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0}
+.st-circle-pair{display:grid;grid-template-columns:1fr;gap:16px;margin:20px 0}
 .st-circle-figure{min-width:0;margin:0;text-align:center;border:1px solid var(--line);border-radius:10px;padding:14px;background:#ffffff03}
 .st-circle-figure figcaption{font-weight:600;color:var(--ink);font-size:15px}
-.st-circle-figure .st-plot{height:235px}
+.st-circle-figure .st-plot{height:400px}
 .st-circle-figure .st-circle-note{font-size:12px;margin:3px 0;color:var(--dim)}
 @media(max-width:600px){
   .st-source time{margin-left:0;width:100%}
