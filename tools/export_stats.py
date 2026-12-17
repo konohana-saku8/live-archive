@@ -486,6 +486,7 @@ def main():
     ap.add_argument('--db', default=None, help='只读本地 capture.db；给了就不走 ssh')
     ap.add_argument('--out', default=os.path.join(cfg['site']['dir'], 'data', 'stats.json'))
     ap.add_argument('--uid-dump', default=None, help='导出每场四类 uid 集合到指定文件（供融合用），不写 stats.json')
+    ap.add_argument('--base-out', default=None, help='--uid-dump 时同时导出纯手机库场次快照，供 merge_stats.py --base 使用')
     args = ap.parse_args()
 
     ssh = args.ssh if args.db is None else ''
@@ -499,6 +500,18 @@ def main():
         print('uid dump: %d 场 → %s (%.1f MB)' % (
             len(uid_dump), args.uid_dump,
             os.path.getsize(args.uid_dump) / 1048576))
+        if args.base_out:
+            dynamics_path = os.path.join(cfg['site']['dir'], 'data', 'dynamics.json')
+            attach_times(rows, extra, dynamics_path)
+            base_payload = {
+                'updated': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'),
+                'source': 'live-capture / capture.db' + (' @ ' + args.ssh if ssh else ''),
+                'sessions': rows,
+                'extra': extra,
+            }
+            with open(args.base_out, 'w', encoding='utf-8', newline='\n') as f:
+                json.dump(base_payload, f, ensure_ascii=False, indent=1)
+            print('base dump: %d 场 → %s' % (len(rows), args.base_out))
         return 0
     dynamics_path = os.path.join(cfg['site']['dir'], 'data', 'dynamics.json')
     attach_times(rows, extra, dynamics_path)

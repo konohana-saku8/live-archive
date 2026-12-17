@@ -52,10 +52,11 @@ ssh v20 'python3 - <<PY ... PY'            # 只读查当天 sc_message / danmak
 **2026-12 起 stats.json 含 hinome-events 融合的历史场次（10-03 起共 72 场）**：`export_stats.py` 只导出手机库（36 场），
 直接跑会把融合部分冲掉。更新数据页的完整顺序是：
 ```bash
-python tools/export_stats.py --ssh v20 --uid-dump .state/_uid_dump.json   # 先导出每场四类 uid 集合
-python tools/merge_stats.py --hinome ../hinome-events --uid-dump .state/_uid_dump.json  # 融合重算
+python tools/export_stats.py --ssh v20 --uid-dump .state/_uid_dump.json --base-out .state/_stats_base.json  # 同时导出四类 uid 集合与纯手机库场次快照
+python tools/merge_stats.py --hinome ../hinome-events --uid-dump .state/_uid_dump.json --base .state/_stats_base.json  # 用纯手机库快照融合重算
 ```
-（路径相对 live-archive 仓库根，hinome-events 在上一级；融合约 3 分钟。同一天重叠用我们自己的数据，金额单位两边不同由脚本换算。）
+（路径相对 live-archive 仓库根，hinome-events 在上一级；融合约几秒到 3 分钟。同一天重叠用我们自己的数据，金额单位两边不同由脚本换算。）
+**`--base-out` / `--base` 不能省**：`stats.json` 已是上一次的融合产物，直接拿它当 merge 的 base 会把新场次丢掉（新场次的 uid 在 dump 里但 merge 只按 base 的场次 key 找）。`--base-out` 导出的才是当次纯手机库场次。
 
 **数据页这一步有先后依赖**：`export_stats.py` 会读刚生成的 `dynamics.json`（开播与动态时刻图），必须先跑 `export_dynamics.py` 再跑它；两者都不跑 `export.py`，也不改 sessions。命令幂等，内容没变不重写文件；每次重跑会更新 `stats.json` 的 `updated` 字段（提交噪声，属预期）。**手机离线时跳过这两步并在汇报里说明，不阻断**写日记 / 挑摘录 / 构建等其他收尾工作——数据页落后一天不影响逐字稿与摘录。它是唯一需要从手机 capture 库更新的站点数据，`npm run build` 不跑它。
 
