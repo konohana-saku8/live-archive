@@ -12,7 +12,7 @@
 
 派生算法与 export_stats.py 的 REMOTE 完全一致，保证两套数据的指标同口径。
 
-  python tools/merge_stats.py --hinome D:/HibaneHinome/hinome-events \
+  python tools/exporters/merge_stats.py --hinome D:/HibaneHinome/hinome-events \
       --uid-dump .state/_uid_dump.json [--out site/data/stats.json]
 """
 import argparse
@@ -23,7 +23,10 @@ import sys
 from collections import Counter, defaultdict
 from datetime import date, timedelta
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+_TOOLS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+for _p in (os.path.dirname(os.path.abspath(__file__)), os.path.join(_TOOLS, 'fixes'),
+           os.path.join(_TOOLS, 'exporters'), _TOOLS):
+    sys.path.insert(0, _p)
 import common
 
 BEIJING = datetime.timezone(datetime.timedelta(hours=8))

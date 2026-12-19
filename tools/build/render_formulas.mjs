@@ -6,7 +6,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import katex from 'katex'
 
-const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
+const repoRoot = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))))
 const srcPath = path.join(repoRoot, 'site', 'assets', 'stats-charts.js')
 const outPath = path.join(repoRoot, '.build', 'public', 'formula-html.json')
 

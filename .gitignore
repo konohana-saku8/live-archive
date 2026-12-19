@@ -1,6 +1,6 @@
 # 构建产物
 dist/
-# Vite 的数据暂存（tools/gen_data.py 生成，dev 与 build 前重建）
+# Vite 的数据暂存（tools/generators/gen_data.py 生成，dev 与 build 前重建）
 .build/
 # Node 依赖
 node_modules/

@@ -10,6 +10,7 @@ from collections import Counter
 from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixes'))
 import time_fixes
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

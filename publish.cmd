@@ -30,7 +30,7 @@ if not defined PY (
 
 echo [live-archive] publishing...
 echo.
-"%PY%" "tools\publish.py" %*
+"%PY%" "tools\build\publish.py" %*
 set "RC=%ERRORLEVEL%"
 echo.
 if "%RC%"=="0" (

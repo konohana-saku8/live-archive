@@ -1,7 +1,7 @@
 # DATABASE.md — 枢纽数据库
 
 > SQLite 枢纽库的表结构、两代翻译器、SC 矫正锚点。
-> 主入口与文档地图见 [AGENT.md](../AGENT.md)。
+> 主入口与文档地图见 [AGENT.md](../../AGENT.md)。
 
 ---
 

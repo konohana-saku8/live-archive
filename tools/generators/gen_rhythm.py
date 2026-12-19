@@ -27,7 +27,10 @@ import json
 import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+_TOOLS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+for _p in (os.path.dirname(os.path.abspath(__file__)), os.path.join(_TOOLS, 'fixes'),
+           os.path.join(_TOOLS, 'exporters'), _TOOLS):
+    sys.path.insert(0, _p)
 import common
 
 KEY = '2026-11-28_0017'

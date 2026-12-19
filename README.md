@@ -10,11 +10,15 @@
 
 ```
 AGENT.md                 入口与文档地图（指向 docs/ 下各专题），优先读这份
-docs/                    维护文档：库表、站点、写作与摘录规范、前端、坑等专题（不在站点发布）
+docs/                    维护文档（不在站点发布）
+  rules/                 写作口径、摘录与引用规范、直播间梗与文化
+  pipeline/              枢纽库、采集与翻译、工作流与恢复
+  site/                  站点与工具链、前端、编辑器方案
+  notes/                 坑与待确认
 config.toml              本机配置（db 路径、切场阈值、时间窗），**不入库**
 config.example.toml      配置模板：复制成 config.toml 后按机器修改
 package.json             Vite 构建（唯一的 npm 依赖就是 vite 本身）
-vite.config.mjs          dev server 与 dist 构建配置；构建前自动跑 tools/gen_data.py
+vite.config.mjs          dev server 与 dist 构建配置；构建前自动跑 tools/generators/gen_data.py
 site/
   index.html             页面骨架，构建时替换 {{TITLE}} {{DESC}} {{STREAMER}}
   assets/                app.js（ES module，前端路由与检索）、style.css
@@ -27,10 +31,14 @@ site/
     subs/*.json           双语字幕轨（按场次分文件，随站点发布）
 tools/
   common.py              配置、数据库读取、会话切分、话题分类
-  export.py              db → site/data/sessions/*.json
-  gen_data.py            site/data → .build/：data.js、subs、版本号
-  build.py               调 Vite 构建 dist/（等价于 npm run build）
-  publish.py             导出 → 校验 → git commit（默认不推送；推送走 git push）
+  fixes/                 校勘：asr_fixes（全局校正）、overrides（单行覆盖）、time_fixes（时间戳）、writeback_overrides（回写 DB）
+  exporters/             导出：export（逐字稿）、export_subs（字幕）、export_dynamics（动态）、export_stats / merge_stats（数据页统计）
+  generators/            数据产出：gen_data（.build 数据）、gen_rhythm（整场节奏历史）、prepare_art（装饰图）
+  build/                 构建发布：build（Vite 构建）、publish（导出→校验→提交）、render_formulas（公式预渲染）
+editor/
+  server/                本地编辑器后端（server.py + pull.py 拉取手机库）
+  web/                   编辑器页面（index.html / app.js / style.css / icon.png）
+  desktop/               Electron 桌面壳（npm run editor）
 .build/                  构建前的数据暂存，不入库（gen_data.py 生成）
 ```
 
@@ -39,7 +47,7 @@ tools/
 **没有定时任务，直播结束后手动跑一次。**（原先有一个每小时 :20 的 Windows 计划任务，因为每次都会
 弹出控制台窗口，已移除。）流程是：导出 → 构建 → **提交到本地**（review 模式，不上传）；
 你确认内容没问题后，直接在仓库根 `git push origin main`，随后 GitHub Actions 自动发布。
-**不要跑 `publish.cmd --push` / `python tools/publish.py --push`**：它会重跑 export + build，并自动 commit
+**不要跑 `publish.cmd --push` / `python tools/build/publish.py --push`**：它会重跑 export + build，并自动 commit
 一个只有时间戳的 data 提交；AI 收尾时 `dist/` 已最新，直接 push 即可。origin 的 fetch/push 走 443
 （`ssh://git@ssh.github.com:443/...`）。capture 手机地址可能变，一律以 `~/.ssh/config` 的 `v20` 为准，不写死 IP。
 入口与流程见 [.skills/live-archive-daily/SKILL.md](.skills/live-archive-daily/SKILL.md)。
@@ -56,12 +64,12 @@ publish.cmd --dry-run      :: 只报告会改什么，不写文件、不提交
 底层脚本：
 
 ```bash
-python tools/export.py                     # 从数据库同步场次（幂等，内容没变不落盘）
-npm run dev                               # 开发模式：http://localhost:8799/（改数据自动重产）
-npm run build                             # 生成 dist/（等价于 python tools/build.py）
-python -m http.server 8799 -d dist        # 预览构建产物，固定 8799（占住 dist/，重建前先停）
-python tools/publish.py                    # 导出 → 构建校验 → commit（默认不推送）
-python tools/publish.py --push             # 旧入口，不推荐（会重跑 export+build 并加时间戳 data 提交）
+python tools/exporters/export.py         # 从数据库同步场次（幂等，内容没变不落盘）
+npm run dev                              # 开发模式：http://localhost:8799/（改数据自动重产）
+npm run build                            # 生成 dist/（等价于 python tools/build/build.py）
+python -m http.server 8799 -d dist       # 预览构建产物，固定 8799（占住 dist/，重建前先停）
+python tools/build/publish.py            # 导出 → 构建校验 → commit（默认不推送）
+python tools/build/publish.py --push     # 旧入口，不推荐（会重跑 export+build 并加时间戳 data 提交）
 ```
 
 首次使用或依赖变动后跑一次 `npm install`；配置先复制模板：
@@ -71,7 +79,7 @@ copy config.example.toml config.toml
 ```
 
 `config.toml` 只留在本机（已在 `.gitignore`），CI 没有它时使用内置默认值。
-`vite.config.mjs` 在 dev/build 启动时会自动调用 `tools/gen_data.py` 产出 `data.js` 与字幕轨，
+`vite.config.mjs` 在 dev/build 启动时会自动调用 `tools/generators/gen_data.py` 产出 `data.js` 与字幕轨，
 所以不需要单独执行；数据改动也会触发整页刷新。
 
 `publish.py` 的判断顺序：最后一条记录静默不足 `quiet_min`（默认 10 分钟）就认为还在直播，直接退出；

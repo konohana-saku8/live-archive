@@ -5,7 +5,7 @@ import zoom from 'chartjs-plugin-zoom';
 import { VennDiagramController, ArcSlice } from 'chartjs-chart-venn';
 import 'katex/dist/katex.min.css';
 
-// 公式 HTML 由 tools/render_formulas.mjs 在构建期预渲染，key 是 LaTeX 源码。
+// 公式 HTML 由 tools/build/render_formulas.mjs 在构建期预渲染，key 是 LaTeX 源码。
 let formulaHtml = {};
 
 Chart.register(LinearScale, CategoryScale, LineController, LineElement, PointElement,

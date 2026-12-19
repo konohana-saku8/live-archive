@@ -1,7 +1,7 @@
 # PITFALLS.md — 坑（按危险程度排）
 
 > 坑与自查判据，动库 / 导出 / 同步前先读。
-> 主入口与文档地图见 [AGENT.md](../AGENT.md)。
+> 主入口与文档地图见 [AGENT.md](../../AGENT.md)。
 
 ---
 
@@ -15,11 +15,11 @@
 
 `config.toml` 的 `db` 指向 `.data` 那份，`.state/config_data.toml` 是它的完整副本（用 `cp config.toml .state/config_data.toml` 同步），所以**不加 `--config` 也是对的**，`publish.cmd` 也安全了。
 
-自查判据：`python tools/export.py --dry-run` 应当出现 **「清掉 0」**；出现「移除」就说明库指错了，停下来别提交。
+自查判据：`python tools/exporters/export.py --dry-run` 应当出现 **「清掉 0」**；出现「移除」就说明库指错了，停下来别提交。
 
 ### 2. 手改 sessions JSON 的译文会被导出覆盖
 
-`export.py` 以数据库为准、**整份覆盖**场次 JSON。手改过的译文会在下次导出时被打回空白，所以**永远不要手改 `site/data/sessions/*.json`**。要改译文就改数据库，要改结构就改 `tools/export.py`——手改的东西下次导出必然蒸发。
+`export.py` 以数据库为准、**整份覆盖**场次 JSON。手改过的译文会在下次导出时被打回空白，所以**永远不要手改 `site/data/sessions/*.json`**。要改译文就改数据库，要改结构就改 `tools/exporters/export.py`——手改的东西下次导出必然蒸发。
 
 另一个副作用：重新导出历史场次会让**话题分类**漂移（`common.py` 的 `TOPICS` 关键词表调过时，比如「ありがとう」现在归「问候/感谢」而不再落到「日常杂聊」）。这是修正，不是损坏，但 commit 里会看到 `topics` / `ribbon` / `segs` 一起变。
 
@@ -132,7 +132,7 @@ time_window_keep = ["2026-11-02_1815"]
 
 ### 12. 录播字幕轨（subs/）的时间 0 是第一句翻译，不是开播整点
 
-字幕数据由 `tools/export_subs.py` 生成，**直接读 `.data/translation_history.db` 全量**（12k+ 行 → 18 场），不经 `export.py` 的时段过滤——所以站点没收的白天场（11-06_0923 / 11-06_1134 / 11-07_1118）这里照样有字幕。
+字幕数据由 `tools/exporters/export_subs.py` 生成，**直接读 `.data/translation_history.db` 全量**（12k+ 行 → 18 场），不经 `export.py` 的时段过滤——所以站点没收的白天场（11-06_0923 / 11-06_1134 / 11-07_1118）这里照样有字幕。
 
 关键约定：
 

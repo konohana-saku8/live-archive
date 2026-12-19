@@ -1,7 +1,7 @@
 # COLLECTORS.md — 采集与翻译两端
 
 > danmaku-it（SC / 弹幕采集）与 LiveTranslate（实时 ASR + LLM）的启动与配置。
-> 主入口与文档地图见 [AGENT.md](../AGENT.md)。
+> 主入口与文档地图见 [AGENT.md](../../AGENT.md)。
 
 ---
 

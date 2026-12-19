@@ -1,13 +1,13 @@
 # FRONTEND.md — 站点前端交互与视觉
 
 > 装饰插图、氛围层性能、话题分类、搜索、存档日历、时间轴与各类视图。数据侧见 [SITE.md](SITE.md)。
-> 主入口与文档地图见 [AGENT.md](../AGENT.md)。
+> 主入口与文档地图见 [AGENT.md](../../AGENT.md)。
 
 ---
 
 ### 装饰插图（2026-11-14 起）
 
-`site/brand/` 的场景图由 `tools/prepare_art.py <场景图> <白底立绘图>` 从原图生成（转 1024px 宽 / WebP q72）。不要直接改产物。桌面壁纸不再按页面或时段固定：加载时由 `index.html` 内联脚本从三张里随机选一张写入 `--scene`，全站共用，切页不换。
+`site/brand/` 的场景图由 `tools/generators/prepare_art.py <场景图> <白底立绘图>` 从原图生成（转 1024px 宽 / WebP q72）。不要直接改产物。桌面壁纸不再按页面或时段固定：加载时由 `index.html` 内联脚本从三张里随机选一张写入 `--scene`，全站共用，切页不换。
 
 | 文件 | 用途 |
 |---|---|
@@ -34,7 +34,7 @@
 ### 话题分类（2026-11-15 扩充到 23 类）
 
 - `tools/common.py` 的 `TOPICS` 是关键词表，`classify()` **按表顺序取第一个命中的正则**，都不中就落 `日常杂聊`。新增的 7 类（宠物/动物、音乐/唱歌、文字/词源、应援/比赛、周年/纪念、开播/收尾、中日文化）一律排在原有类别之后，避免抢走既有分类；正则要足够具体，别用「とり」「歌」这种会吃掉大量无关记录的宽词。
-- **改表后必须重跑 `python tools/export.py`**：每条记录的 `tp` 和每场的 `topics` / `ribbon` / `segs` 都是导出时算好写进 `site/data/sessions/*.json` 的。只改表不重导出，新类别永远 0 命中，而且 `OTHER_ID` 后移会让旧 `tp` 语义错位。重导出是幂等的，场次与记录正文不变，不要手改 sessions 文件。
+- **改表后必须重跑 `python tools/exporters/export.py`**：每条记录的 `tp` 和每场的 `topics` / `ribbon` / `segs` 都是导出时算好写进 `site/data/sessions/*.json` 的。只改表不重导出，新类别永远 0 命中，而且 `OTHER_ID` 后移会让旧 `tp` 语义错位。重导出是幂等的，场次与记录正文不变，不要手改 sessions 文件。
 - 前端 `D.topics` 由 `common.TOPIC_NAMES` 生成，首页「话题标签」数字就是它的长度。
 - **首页「话题分布」统计条已撤掉**（2026-11-24 用户定稿）：23 类里「日常杂聊」占 72.5%（14081/19424），关键词逐行分类救不回来——换 17 类仍是 70%，加上下文滑窗虽能压到 29%，但数字变成「段落」语义且打赏/SC 会膨胀到 18%。`records[].tp` 仍用于逐字稿 ribbon 色带、legend、场次话题计数，**不要删 TOPICS 表或改导出流程**。
 
@@ -78,13 +78,13 @@
 `fetch('formula-html.json?v=<statsVer>')`，三者就绪后调 `renderCharts(app, data, formulas)`，返回对象带 `dispose()`；
 `route()` 换页时先调 `ST.dispose()` 销毁图表与刷选插件，避免监听器堆叠。两个 json 都带 `meta.statsVer` 指纹换地址。
 
-- **数据从哪来**：`site/data/stats.json` 由 `tools/export_stats.py --ssh v20` 从手机 capture 库导出
-  （**不进 build 链**，下播收尾手动跑，见 [SITE.md](SITE.md) / [WORKFLOW.md](WORKFLOW.md)）；2026-10 前的历史场次
-  由 `tools/merge_stats.py` 把 `../hinome-events` 的场次融合进来（同一天优先我们自己的数据，`export_stats.py --uid-dump`
+- **数据从哪来**：`site/data/stats.json` 由 `tools/exporters/export_stats.py --ssh v20` 从手机 capture 库导出
+  （**不进 build 链**，下播收尾手动跑，见 [SITE.md](SITE.md) / [WORKFLOW.md](../pipeline/WORKFLOW.md)）；2026-10 前的历史场次
+  由 `tools/exporters/merge_stats.py` 把 `../hinome-events` 的场次融合进来（同一天优先我们自己的数据，`export_stats.py --uid-dump`
   先导出每场四类 uid 集合；金额单位两边不同：hinome 的 price 已是元、礼物数量在 count，我们自己的库 price 是金瓜子/厘）。
   融合脚本按 `export_stats.py` REMOTE 同算法重算所有派生指标，冷启动基准前移到最早一场（10-03）。
   `gen_data.py` 只原样拷进产物、
-  算出 `statsVer` 和首页概览 `statsOverview`。`formula-html.json` 是 `tools/render_formulas.mjs` 构建期把 LaTeX 预渲染成的
+  算出 `statsVer` 和首页概览 `statsOverview`。`formula-html.json` 是 `tools/build/render_formulas.mjs` 构建期把 LaTeX 预渲染成的
   HTML 片段（key 是公式源码），避免前端引 MathJax；`data.js` 不带这些大文件。
 - **图表**：用 chart.js + `chartjs-plugin-zoom` + `chartjs-chart-venn`，分「跨场次趋势」和「分布/人群」两类。
   趋势图每张都有下方完整时间轴 + 拖拽刷选（`onZoomComplete` 取 `scales.x.min/max` 当区间），多图区间各自独立，
@@ -115,7 +115,7 @@
 
 - **主题页与问答页已撤掉**（2026-11-26 用户定稿）：导航、首页入口、独立路由与 CSS 全部移除；旧的 `#/topics` / `#/qa` 链接分别回到首页与摘录页。带 SC 的摘录仍留在摘录页与时间线里，问答只是时间线的一种内容类型，不再有独立页面。`site/data/themes.json` 保留作源数据，但 `gen_data.py` 不再把它算进 `data.js` 的首屏数据。
 - **统一时间线** `#/timeline`：按日期把日记、动态、摘录、问答混排在一根竖轴上。注意**顶层 `D` 没有 dynamics**——动态在 `D.diary[].dyn` 里，从那里取。五种筛选写死在 `renderTimeline()` 的 `kinds` 表里；问答条目也跳到 `#/quotes?focus=<id>`；每条都带回到原页的链接。
-- **摘录 = 逐条话题贴**（2026-11-26 用户定稿）：一条摘录就是「讲同一件事的一组逐字稿条目」，正文与档案页**共用同一份逐字稿数据**。`gen_data` 把选段输出为 `lines:[{t,jp,zh}]`：有 `sel` 时按行号精确取行，老条目由 `topic_lines()` 按首末句圈段；前端 `loadQuotes()` 再从 `lines` 拼出 `jp/zh` 给搜索与首页摘要共用；**复制与图片卡片不用这个拼接结果**，直接读 `lines`，一条原文紧跟一条译文逐条输出（粘贴出去就是卡片上看到的顺序，条与条之间空一行）。`quoteCard()` 把每条渲染成 `.qpost`（时间戳 + 日文 + 中文），**引用块（`refs`，可多条 SC / 弹幕混排）**放正文开头、校勘说明放正文末尾；每条引用单独一块 `.qsc`（SC 暖色胶囊），`kind:'dm'` 的是 `.qsc.qdm`（弹幕冷色胶囊 +「弹幕」角标），数据侧格式见 [EXCERPT_RULES.md](EXCERPT_RULES.md)。旧的单条 `sc` / `dm` 由 `quoteRefs()` 并成一条读取，前端不需要分支。块的**标题行** `.qhead` 放圆角 tag + 简短概括 `title` + 日期 + 复制/卡片按钮：左边不再有独立的日期时间栏，因为每句 `.qpost` 自带时间戳。`title` 优先读源文件手写的 `title`，没有就由 `gen_data.quote_title()` 从正文首句提炼（跳过「嗯/那个」与感谢 SC 的开头）；要改标题在源摘录里写 `title` 字段，别改前端。**沉浸阅读功能已整个删除**（按钮、状态、浮层、CSS、自检断言），不要再放回。行距按阅读密度收紧：`.qpost` / `.tr` 的 padding 和 line-height 都刻意压小，不要改回展示柜式的大间距。
+- **摘录 = 逐条话题贴**（2026-11-26 用户定稿）：一条摘录就是「讲同一件事的一组逐字稿条目」，正文与档案页**共用同一份逐字稿数据**。`gen_data` 把选段输出为 `lines:[{t,jp,zh}]`：有 `sel` 时按行号精确取行，老条目由 `topic_lines()` 按首末句圈段；前端 `loadQuotes()` 再从 `lines` 拼出 `jp/zh` 给搜索与首页摘要共用；**复制与图片卡片不用这个拼接结果**，直接读 `lines`，一条原文紧跟一条译文逐条输出（粘贴出去就是卡片上看到的顺序，条与条之间空一行）。`quoteCard()` 把每条渲染成 `.qpost`（时间戳 + 日文 + 中文），**引用块（`refs`，可多条 SC / 弹幕混排）**放正文开头、校勘说明放正文末尾；每条引用单独一块 `.qsc`（SC 暖色胶囊），`kind:'dm'` 的是 `.qsc.qdm`（弹幕冷色胶囊 +「弹幕」角标），数据侧格式见 [EXCERPT_RULES.md](../rules/EXCERPT_RULES.md)。旧的单条 `sc` / `dm` 由 `quoteRefs()` 并成一条读取，前端不需要分支。块的**标题行** `.qhead` 放圆角 tag + 简短概括 `title` + 日期 + 复制/卡片按钮：左边不再有独立的日期时间栏，因为每句 `.qpost` 自带时间戳。`title` 优先读源文件手写的 `title`，没有就由 `gen_data.quote_title()` 从正文首句提炼（跳过「嗯/那个」与感谢 SC 的开头）；要改标题在源摘录里写 `title` 字段，别改前端。**沉浸阅读功能已整个删除**（按钮、状态、浮层、CSS、自检断言），不要再放回。行距按阅读密度收紧：`.qpost` / `.tr` 的 padding 和 line-height 都刻意压小，不要改回展示柜式的大间距。
 - **金句卡片** `makeQuoteCard()`：纯 canvas 画竖版 PNG（720 宽，高度按实际内容累加，**不设 2400 上限**），底图 `brand/scene-girls.webp` 同源，`toBlob` + 对象 URL 下载。底图是 16:9 横图，**按卡片宽度等比缩放、顶部对齐**（下沿淡出），不要 `drawImage(img,0,0,W,H)` 铺满整张竖版，否则横向会被挤扁。正文按 `q.lines` **一条原文接一条译文交替排版**（每条内部再各自折行），长摘录宁可图长也不截断。文案、配色都写死在函数里；改版式只需改这一处，不要引第三方库。
 - **本场高频词** `paintTranscript()`：对本场 `r.jp` 提 2–4 字汉字词与 3–8 字片假名词，过滤 `stopW` 后取频次前 14。点击跳到该词第一次出现的行（用 `jump(hit.t, true)` 的高亮，不另造机制）。它反映「这一场反复说什么」，与预设话题表是两套粒度。
 - **日语学习模式**：`state.learn` + `#learnMode` 开关，`renderList()` 不动 DOM 结构，靠 `.trlist.learn .tr .zh{display:none}` 隐藏译文；点 `.jp` 给该行加 `.show-zh` 展开。SC 块同属 `.tr`，自然生效。

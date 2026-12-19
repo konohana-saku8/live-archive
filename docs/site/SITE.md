@@ -1,7 +1,7 @@
 # SITE.md — live-archive 站点与工具链
 
 > 目录结构、命令、Cloudflare 部署、切场规则、数据 schema。前端交互见 [FRONTEND.md](FRONTEND.md)。
-> 主入口与文档地图见 [AGENT.md](../AGENT.md)。
+> 主入口与文档地图见 [AGENT.md](../../AGENT.md)。
 
 ---
 
@@ -14,7 +14,7 @@ config.toml               本机配置（db 路径、切场阈值、时间窗）
 config.example.toml       配置模板：复制成 config.toml 后按机器修改
 publish.cmd               一键入口（导出+构建+本地提交）
 package.json              Vite 构建依赖（vite 本身）
-vite.config.mjs           dev server / dist 构建；启动时自动调 tools/gen_data.py
+vite.config.mjs           dev server / dist 构建；启动时自动调 tools/generators/gen_data.py
 site/
   index.html              {{TITLE}} {{DESC}} {{STREAMER}} 构建时替换，版本号构建后注入
   assets/app.js           ES module；前端 hash 路由：#/ #/diary #/quotes #/timeline #/archive #/stats #/about（#/rhythm 重定向到摘录页）
@@ -28,27 +28,37 @@ site/
   data/quotes.json        摘录（编辑器 / 人工挑，按 session + sel 或 date + t 挂场次）
   data/tags.json          tag 注册表（编辑器写）
   data/overrides.json     逐字稿单行覆盖（编辑器 / 人工写，含 orig / why）
-  data/rhythm.json        11-28 整场卡的历史来源（tools/gen_rhythm.py 生成；整场卡已撤下，不再参与构建或单独发布）
+  data/rhythm.json        11-28 整场卡的历史来源（tools/generators/gen_rhythm.py 生成；整场卡已撤下，不再参与构建或单独发布）
   data/rhythm_links.json  手工指定的「哪些逐字稿回应哪些 SC / 弹幕」；sc 填 SC id，dm 填手工核对过的 name/text/t（不收翻译弹幕）；lines 可跨段，生成时按连续区间拆开、各自留在原时间位置
   data/sessions/*.json    每场直播一份，脚本导出，**禁止手改**
   data/subs/*.json        双语字幕轨（进 git，随站点发布，按场次分文件）
 editor/                   本地编辑器（Electron 壳 + Python 后端 + 页面）
-  desktop/main.js         Electron 主进程：起后端、开窗、窗口图标 editor/icon.png
-  server.py               本地 HTTP 后端，只监听 127.0.0.1
-  index.html / app.js     编辑器界面与交互
+  desktop/main.js         Electron 主进程：起后端、开窗、窗口图标 editor/web/icon.png
+  server/server.py        本地 HTTP 后端，只监听 127.0.0.1
+  server/pull.py          从手机库增量拉 SC / 弹幕到本机库
+  web/                    编辑器界面与交互（index.html / app.js / style.css / icon.png）
 .build/                   构建前的数据暂存（gitignore，gen_data.py 生成）
 tools/
   common.py               配置、读库、切场、话题分类（TOPICS 关键词表）
-  overrides.py            逐行覆盖的读取与套用（export / export_subs 共用）
-  export.py               db → site/data/sessions/
-  export_dynamics.py      live-capture 的 dynamics 表 → site/data/dynamics.json（默认 ssh 只读手机库）
-  export_stats.py         live-capture 的 capture.db → site/data/stats.json（数据页趋势，ssh 只读手机库；不进 build 链）
-  gen_rhythm.py           db + 手工映射 → site/data/rhythm.json（逐字稿全量按时间顺序，回应段落挂统一 refs：SC + 手工核对的弹幕；改场次改 KEY）
-  gen_data.py             site/data → .build/：data.js、版本哈希、subs、静态资源（保留 whole 标记直通，当前无整场卡）
-  render_formulas.mjs     构建期把趋势页的 LaTeX 公式预渲染成 formula-html.json（Vite 构建前调用）
-  export_subs.py          db → site/data/subs/（gen_data.py 调用，再复制进 .build/public/subs）
-  build.py                调 Vite 构建 dist/（等价于 npm run build）
-  publish.py              导出 → 构建 → commit（默认不 push）
+  fixes/                  校勘模块
+    asr_fixes.py          ASR / 机器译文全局校正表（FIXES）
+    overrides.py          逐行覆盖的读取与套用（export / export_subs 共用）
+    time_fixes.py         突击场 / 录播转写的时间戳校正
+    writeback_overrides.py  把 overrides 回写 TranslationHistory
+  exporters/              从库导出站点数据
+    export.py             db → site/data/sessions/
+    export_subs.py        db → site/data/subs/（gen_data.py 调用，再复制进 .build/public/subs）
+    export_dynamics.py    live-capture 的 dynamics 表 → site/data/dynamics.json（默认 ssh 只读手机库）
+    export_stats.py       live-capture 的 capture.db → site/data/stats.json（数据页趋势，ssh 只读手机库；不进 build 链）
+    merge_stats.py        把 hinome-events 的历史场次融合进 stats.json
+  generators/             从站内数据产出构建输入与资源
+    gen_data.py           site/data → .build/：data.js、版本哈希、subs、静态资源
+    gen_rhythm.py         db + 手工映射 → site/data/rhythm.json（整场节奏历史，不再参与构建）
+    prepare_art.py        场景图 / 立绘处理成站点装饰资源
+  build/                  构建与发布
+    build.py              调 Vite 构建 dist/（等价于 npm run build）
+    publish.py            导出 → 构建 → commit（默认不 push）
+    render_formulas.mjs   构建期把趋势页的 LaTeX 公式预渲染成 formula-html.json（Vite 构建前调用）
 dist/                     构建产物，不入库，CI 重新生成
 .state/                   日志、截图、临时 dump、config_data.toml（gitignore）
 .data/                    枢纽数据库（**未入 git**，见坑 2）
@@ -64,30 +74,30 @@ npm run editor                            # 起 Electron 壳 + Python 后端
 npm run editor:install                    # 首次装 Electron
 
 # 导出（幂等：内容没变不落盘）
-python tools/export.py
-python tools/export.py --dry-run          # 先看会改什么，「清掉」必须是 0
-python tools/export_dynamics.py           # B 站动态：默认 ssh 只读手机 capture 库
-python tools/export_dynamics.py --db PATH # 改读本地 capture.db（通常为空，仅调试）
+python tools/exporters/export.py
+python tools/exporters/export.py --dry-run          # 先看会改什么，「清掉」必须是 0
+python tools/exporters/export_dynamics.py           # B 站动态：默认 ssh 只读手机 capture 库
+python tools/exporters/export_dynamics.py --db PATH # 改读本地 capture.db（通常为空，仅调试）
 
 # 数据页趋势（下播收尾：手机在线时跑，须在 export_dynamics.py 之后，读 dynamics.json）
-python tools/export_stats.py --ssh v20    # → site/data/stats.json；幂等，updated 字段每次会变
-python tools/export_stats.py --db PATH    # 改读本地 capture.db（调试用）
+python tools/exporters/export_stats.py --ssh v20    # → site/data/stats.json；幂等，updated 字段每次会变
+python tools/exporters/export_stats.py --db PATH    # 改读本地 capture.db（调试用）
 
 # 把近期 overrides 回写 DB（默认原文+译文；写前自动备份到 .data/backups/）
-python tools/writeback_overrides.py --since 2026-11-13 --dry-run
-python tools/writeback_overrides.py --since 2026-11-13
-python tools/writeback_overrides.py --since 2026-11-13 --translation-only   # 只写译文
+python tools/fixes/writeback_overrides.py --since 2026-11-13 --dry-run
+python tools/fixes/writeback_overrides.py --since 2026-11-13
+python tools/fixes/writeback_overrides.py --since 2026-11-13 --translation-only   # 只写译文
 
 # 构建 / 本地预览
 npm install                               # 首次或依赖变动后
 npm run dev                               # 开发模式：http://localhost:8799/（改 site/data 自动重产并刷新）
-npm run build                             # 产物 dist/（等价于 python tools/build.py）
-python tools/build.py                     # 页脚「更新于」= 本次构建时刻，自动写入，无需手改
-BUILD_TIME="2026.11.10 22:00" python tools/build.py   # 覆盖构建时刻（复现/调试用）
+npm run build                             # 产物 dist/（等价于 python tools/build/build.py）
+python tools/build/build.py                     # 页脚「更新于」= 本次构建时刻，自动写入，无需手改
+BUILD_TIME="2026.11.10 22:00" python tools/build/build.py   # 覆盖构建时刻（复现/调试用）
 python -m http.server 8799 -d dist        # 固定 8799（预览产物；dev server 也用这个端口，别同时开）
 
 # 发布（review 模式：只到本地提交）
-publish.cmd                 # 等价于 python tools/publish.py
+publish.cmd                 # 等价于 python tools/build/publish.py
 publish.cmd --push          # 旧入口，不推荐；确认后直接 git push origin main
 publish.cmd --force         # 刚下播就想发，跳过「静默 10 分钟」判断
 publish.cmd --dry-run
@@ -98,7 +108,7 @@ git push origin main        # 人工确认后的唯一推送方式（origin 走 
 `publish.cmd --push` / `publish.py --push` 会重跑 export + build，并自动 commit 一个只有时间戳的 data 提交；
 `dist/` 已最新时不要用它，直接 `git push origin main`。origin 的 fetch/push 走 443（`ssh://git@ssh.github.com:443/...`）。
 
-数据产出由 `vite.config.mjs` 在 dev/build 启动时调用 `tools/gen_data.py` 完成（`data.js`、版本哈希、
+数据产出由 `vite.config.mjs` 在 dev/build 启动时调用 `tools/generators/gen_data.py` 完成（`data.js`、版本哈希、
 subs 都落在 `.build/public/`），Vite 只负责打包与发布，产物路径与版本号规则和旧版一致。
 
 CI：`.github/workflows/pages.yml`，`site/**` / `tools/**` / 构建配置有推送后自动
@@ -111,7 +121,7 @@ CI：`.github/workflows/pages.yml`，`site/**` / `tools/**` / 构建配置有推
 - **构建配置**：Build command `npm ci && npm run build`，输出目录 `dist`，框架预设选 None。
   环境变量 `NODE_VERSION=22`、`PYTHON_VERSION=3.12`（仓库根已放 `.node-version` / `runtime.txt` 兜底；
   **`runtime.txt` 里只能写 `3.12`**，Cloudflare 不认 Heroku 的 `python-3.12` 写法）。
-  Vite 构建前会调 `tools/gen_data.py`，所以构建机必须有 Python 3.11+，这点和 GitHub Actions 一致。
+  Vite 构建前会调 `tools/generators/gen_data.py`，所以构建机必须有 Python 3.11+，这点和 GitHub Actions 一致。
 - **必须关 Rocket Loader**（Speed → Optimization）：它会把 `type="module"` 脚本改为异步加载，
   影响首屏渲染与 `navigator.serviceWorker.register('sw.js')` 的时机，症状是偶发白屏或 PWA 装不上。
   Auto Minify 已被 Cloudflare 下线，无需处理。
@@ -149,19 +159,19 @@ CI：`.github/workflows/pages.yml`，`site/**` / `tools/**` / 构建配置有推
 | 路径 | 谁写 | 能手改吗 |
 |---|---|---|
 | `.data/translation_history.db` | LiveTranslate / danmaku-it / 编辑器「拉取手机库」；回写用 `writeback_overrides.py` | 不直接手改；只读查询，靠外部备份 |
-| `site/data/sessions/*.json` | `tools/export.py` | **不能**。整份覆盖，且会删除库里切不出来的场次 |
-| `site/data/subs/*.json`、`subs/index.json` | `tools/export_subs.py` | **不能**。不在本次 index 里的场次会被删除 |
+| `site/data/sessions/*.json` | `tools/exporters/export.py` | **不能**。整份覆盖，且会删除库里切不出来的场次 |
+| `site/data/subs/*.json`、`subs/index.json` | `tools/exporters/export_subs.py` | **不能**。不在本次 index 里的场次会被删除 |
 | `site/data/quotes.json` | 编辑器 / 人工 | 能。编辑器保存时备份到 `.state/editor-backups/` |
 | `site/data/overrides.json` | 编辑器 / 人工 | 能。逐行修正，`export.py` / `export_subs.py` 时套用 |
 | `site/data/tags.json` | 编辑器 | 能 |
 | `site/data/diary.json` | 人工 | 能；编辑器不管日记 |
-| `site/data/dynamics.json` | `tools/export_dynamics.py` | **不能**，重新导出会覆盖 |
-| `.build/` | `tools/gen_data.py` | **不能**，生成物 |
+| `site/data/dynamics.json` | `tools/exporters/export_dynamics.py` | **不能**，重新导出会覆盖 |
+| `.build/` | `tools/generators/gen_data.py` | **不能**，生成物 |
 | `dist/` | Vite | **不能**，生成物 |
-| `tools/fixes_data.json` / `tools/asr_fixes.py` | 编辑器 / 人工 | 能；全局修正，下次 export 生效 |
+| `tools/fixes/fixes_data.json` / `tools/fixes/asr_fixes.py` | 编辑器 / 人工 | 能；全局修正，下次 export 生效 |
 
 - **`npm run build` 只跑 gen_data + Vite，不跑 export**。在编辑器里改的 `overrides.json` 必须先 `export.py`（或点编辑器「重建站点」）才会进 sessions 和 dist；只 build 的话，页面仍是旧译文。**编辑器保存摘录 / 行内修改本身也不会写 sessions**：摘录写 `quotes.json`，行内修改写 `overrides.json`，sessions 只在 export 时被重写。
-- **数据页 `stats.json` 也不进 build 链**：它只能由 `export_stats.py --ssh v20` 从手机库更新，下播收尾时手动跑（见 [WORKFLOW.md](WORKFLOW.md) 第 2 步）。只 build 不会刷新趋势图。
+- **数据页 `stats.json` 也不进 build 链**：它只能由 `export_stats.py --ssh v20` 从手机库更新，下播收尾时手动跑（见 [WORKFLOW.md](../pipeline/WORKFLOW.md) 第 2 步）。只 build 不会刷新趋势图。
 - **`export.py` 会删文件**：`site/data/sessions/` 里存在、但这次从 DB 没生成出来的场次会被 `os.remove()`。`export_subs.py` 同理删 subs。「跳过」是时间窗过滤，不等于安全——被跳过且磁盘上有文件的场次也会进「移除」。
 - **会让 export 删除历史场次的配置改动**：`source.db` 指错（尤其旧的 C# 库）、`time_window` 改窄、`time_window_keep` 漏掉白天场、`session_gap_min` / `min_records` 改变导致场次文件名变化。动这些之前先 `export.py --dry-run`，确认「清掉 0」。
 - **编辑器「重建站点」= export → export_subs → gen_data → Vite**，同样有删除风险；DB 不稳时不要直接点，先手动 dry-run。
@@ -182,7 +192,7 @@ CI：`.github/workflows/pages.yml`，`site/**` / `tools/**` / 构建配置有推
 
 - `names` **可选**：正文里写到的观众 uname 才填，按正文首次出现顺序；只用于前端把名字包成 `.dname` 做轻微字体区分，不改正文文字，也不写进搜索索引的正文。没有具名观众就省略这个字段。
 
-`dynamics.json`（list，由 `tools/export_dynamics.py` 生成，**禁止手改**）
+`dynamics.json`（list，由 `tools/exporters/export_dynamics.py` 生成，**禁止手改**）
 
 ```json
 { "id": "动态 ID", "ts": 1795336374, "date": "2026-11-22", "time": "16:32",
@@ -227,7 +237,7 @@ CI：`.github/workflows/pages.yml`，`site/**` / `tools/**` / 构建配置有推
 ```
 
 - 键是「场次文件名 + `HH:MM:SS#同秒序号`」；同秒多行必须带 `#n`，只用时间戳会串行。
-- 由 `tools/export.py` / `export_subs.py` 在 `asr_fixes` 之后套用，逐字稿、字幕、摘录一起生效；改回原样就等于撤销。
+- 由 `tools/exporters/export.py` / `export_subs.py` 在 `asr_fixes` 之后套用，逐字稿、字幕、摘录一起生效；改回原样就等于撤销。
 
 `tags.json`（list，编辑器写）：tag 注册表，前台筛选仍按条数排序。
 

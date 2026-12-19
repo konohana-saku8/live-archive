@@ -282,7 +282,7 @@
   // 一条摘录可以挂多个 tag；老数据只有 tag，取一下并集即可。
   function qTags(q) { return q.tags && q.tags.length ? q.tags : [q.tag].filter(Boolean); }
 
-  /* 页脚元信息：built 是这次构建的时刻（由 tools/build.py 写入），generated 是
+  /* 页脚元信息：built 是这次构建的时刻（由 tools/build/build.py 写入），generated 是
      数据截止到的那一场结束时间。两者都有就都显示——只写「更新于」容易让人以为
      那一分钟刚开过播。 */
   function setFoot() {

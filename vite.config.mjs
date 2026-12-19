@@ -1,11 +1,11 @@
 // live-archive 的 Vite 配置。
 //
-// 分工：Python（tools/gen_data.py）负责一切数据与资源产出，Vite 只负责
+// 分工：Python（tools/generators/gen_data.py）负责一切数据与资源产出，Vite 只负责
 // dev server 和把 site/ 打成 dist/。构建前自动跑 Python，因此单独执行
 // `npx vite build` 也能得到完整产物；CI 没有本地数据库时 Python 会沿用
 // 仓库里已入库的 site/data/subs。
 //
-// 产物形态必须和旧的 tools/build.py 保持一致：assets/app.js、assets/style.css、
+// 产物形态必须和旧的 tools/build/build.py 保持一致：assets/app.js、assets/style.css、
 // assets/data.js、brand/、subs/、.nojekyll，
 // 版本号统一挂在 data / app / style 三个 URL 上。
 import { defineConfig } from 'vite'
@@ -44,12 +44,12 @@ function resolvePython() {
       // 换下一个候选
     }
   }
-  throw new Error('[live-archive] 找不到 Python 3.11+，tools/gen_data.py 无法执行')
+  throw new Error('[live-archive] 找不到 Python 3.11+，tools/generators/gen_data.py 无法执行')
 }
 
 /** 跑 Python 数据产出，返回 manifest（版本号 + 页面信息）。 */
 function generate() {
-  const args = [path.join(repoRoot, 'tools', 'gen_data.py'), '--out', buildDir]
+  const args = [path.join(repoRoot, 'tools', 'generators', 'gen_data.py'), '--out', buildDir]
   if (process.env.LIVE_ARCHIVE_CONFIG) args.push('--config', process.env.LIVE_ARCHIVE_CONFIG)
   try {
     execFileSync(resolvePython(), args, { cwd: repoRoot, stdio: 'inherit' })
@@ -61,7 +61,7 @@ function generate() {
 
 /** 构建期把公式渲染成静态 HTML，浏览器端免带 KaTeX 解析器。 */
 function renderFormulas() {
-  const script = path.join(repoRoot, 'tools', 'render_formulas.mjs')
+  const script = path.join(repoRoot, 'tools', 'build', 'render_formulas.mjs')
   try {
     execFileSync(process.execPath, [script], { cwd: repoRoot, stdio: 'inherit' })
   } catch (err) {

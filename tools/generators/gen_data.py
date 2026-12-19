@@ -11,7 +11,7 @@
 
 由 vite.config.mjs 在 dev 启动和 build 前调用，也可以单独跑：
 
-  python tools/gen_data.py [--config config.toml] [--out .build]
+  python tools/generators/gen_data.py [--config config.toml] [--out .build]
 
 版本号算法与旧的 build.py 一致：data（去掉构建时刻）+ app.js + style.css 的
 sha256 前 10 位。同样的数据必然得到同样的版本号，用来判断线上是否已更新。
@@ -26,7 +26,10 @@ import shutil
 import sys
 from datetime import datetime, timedelta, timezone
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+_TOOLS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+for _p in (os.path.dirname(os.path.abspath(__file__)), os.path.join(_TOOLS, 'fixes'),
+           os.path.join(_TOOLS, 'exporters'), _TOOLS):
+    sys.path.insert(0, _p)
 import common
 import export_subs
 
@@ -254,7 +257,7 @@ def collect(site_dir):
         profile = json.load(f)
     sessions = load_sessions(site_dir)
     if not sessions:
-        print('!! site/data/sessions 为空，先跑 tools/export.py', file=sys.stderr)
+        print('!! site/data/sessions 为空，先跑 tools/exporters/export.py', file=sys.stderr)
         raise SystemExit(1)
 
     with open(os.path.join(site_dir, 'data', 'quotes.json'), encoding='utf-8') as f:
@@ -267,7 +270,7 @@ def collect(site_dir):
         with open(diary_path, encoding='utf-8') as f:
             diary_raw = json.load(f)
 
-    # 主播动态：由 tools/export_dynamics.py 从 live-capture 的 dynamics 表导出
+    # 主播动态：由 tools/exporters/export_dynamics.py 从 live-capture 的 dynamics 表导出
     dynamics_path = os.path.join(site_dir, 'data', 'dynamics.json')
     dynamics_out = []
     if os.path.exists(dynamics_path):

@@ -1,7 +1,7 @@
 # OPEN-QUESTIONS.md — 待确认
 
 > 尚未定稿的开放项。
-> 主入口与文档地图见 [AGENT.md](../AGENT.md)。
+> 主入口与文档地图见 [AGENT.md](../../AGENT.md)。
 
 ---
 

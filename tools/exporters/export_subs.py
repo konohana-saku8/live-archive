@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """把翻译数据库导出成按场次分文件的双语字幕轨。
 
-  python tools/export_subs.py          # 单独导一次（dist/ 必须已存在）
+  python tools/exporters/export_subs.py          # 单独导一次（dist/ 必须已存在）
   （日常不用单独跑：build.py 会在构建末尾自动调用 emit_from_db()）
 
 数据直接读 translation_history.db，也就是 LiveTranslate 当时逐句翻出来的那张表：
@@ -37,7 +37,10 @@ import sqlite3
 import sys
 from datetime import datetime, timedelta, timezone
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+_TOOLS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+for _p in (os.path.dirname(os.path.abspath(__file__)), os.path.join(_TOOLS, 'fixes'),
+           os.path.join(_TOOLS, 'exporters'), _TOOLS):
+    sys.path.insert(0, _p)
 import common
 import asr_fixes
 import time_fixes

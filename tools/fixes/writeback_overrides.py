@@ -11,9 +11,9 @@
   - 直播可能仍在进行时拒绝执行（最后一条记录静默不足 quiet_min）
 
 用法：
-  python tools/writeback_overrides.py --since 2026-11-13 --dry-run
-  python tools/writeback_overrides.py --since 2026-11-13
-  python tools/writeback_overrides.py --since 2026-11-13 --translation-only
+  python tools/fixes/writeback_overrides.py --since 2026-11-13 --dry-run
+  python tools/fixes/writeback_overrides.py --since 2026-11-13
+  python tools/fixes/writeback_overrides.py --since 2026-11-13 --translation-only
 """
 import argparse
 import datetime
@@ -24,7 +24,10 @@ import sys
 import time
 from collections import Counter
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+_TOOLS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+for _p in (os.path.dirname(os.path.abspath(__file__)), os.path.join(_TOOLS, 'fixes'),
+           os.path.join(_TOOLS, 'exporters'), _TOOLS):
+    sys.path.insert(0, _p)
 import common
 import asr_fixes
 import overrides

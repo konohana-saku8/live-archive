@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""构建 dist/：数据由 tools/gen_data.py 产出，页面与静态资源由 Vite 打包。
+"""构建 dist/：数据由 tools/generators/gen_data.py 产出，页面与静态资源由 Vite 打包。
 
-  python tools/build.py           # 生成 dist/
-  python tools/build.py --check   # 兼容旧调用：行为相同，照常构建并校验
+  python tools/build/build.py           # 生成 dist/
+  python tools/build/build.py --check   # 兼容旧调用：行为相同，照常构建并校验
 
 Vite 配置在仓库根的 vite.config.mjs；它会在构建前自己调用 gen_data.py，
 所以 `npm run build` 与这个脚本等价。首次使用先跑 `npm install`。
@@ -13,13 +13,13 @@ import shutil
 import subprocess
 import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 VITE = os.path.join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js')
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--config', help='传给 tools/gen_data.py 的数据配置')
+    ap.add_argument('--config', help='传给 tools/generators/gen_data.py 的数据配置')
     ap.add_argument('--check', action='store_true', help='兼容旧参数，行为不变')
     args = ap.parse_args()
 

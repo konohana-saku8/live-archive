@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """火羽直播档案 · 本地编辑器后端（只用标准库）
 
-启动：python editor/server.py [端口，默认 8765]
+启动：python editor/server/server.py [端口，默认 8765]
 只在本机监听 127.0.0.1，不联网。DB 只读；写入只用原子替换 + 备份。
 
 写回的东西：
   site/data/quotes.json   摘录（含 sel / tags）
   site/data/tags.json     tag 注册表
-  tools/fixes_data.json   编辑器新增的全局修正
+  tools/fixes/fixes_data.json   编辑器新增的全局修正
 
 不改原始 DB、不改 .build / dist（由重建命令产出）。
 """
@@ -24,8 +24,9 @@ from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+sys.path.insert(0, os.path.join(ROOT, 'tools', 'fixes'))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import asr_fixes  # noqa: E402  （加载时已读入 fixes_data.json）
 import overrides  # noqa: E402  单行覆盖的键规则与导出共用
@@ -36,7 +37,7 @@ SESS_DIR = os.path.join(DATA, 'sessions')
 QUOTES = os.path.join(DATA, 'quotes.json')
 TAGS = os.path.join(DATA, 'tags.json')
 OVERRIDES = os.path.join(DATA, 'overrides.json')
-FIXES = os.path.join(ROOT, 'tools', 'fixes_data.json')
+FIXES = os.path.join(ROOT, 'tools', 'fixes', 'fixes_data.json')
 BACKUP = os.path.join(ROOT, '.state', 'editor-backups')
 CONF = os.path.join(ROOT, 'config.toml')
 DB = os.environ.get('LC_DB') or os.path.join(ROOT, '.data', 'translation_history.db')
@@ -537,9 +538,9 @@ def rebuild():
     node = find_node()
     vite = os.path.join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js')
     cmds = [
-        ('tools/export.py', [sys.executable, os.path.join(ROOT, 'tools', 'export.py')]),
-        ('tools/export_subs.py', [sys.executable, os.path.join(ROOT, 'tools', 'export_subs.py')]),
-        ('tools/gen_data.py', [sys.executable, os.path.join(ROOT, 'tools', 'gen_data.py')]),
+        ('tools/exporters/export.py', [sys.executable, os.path.join(ROOT, 'tools', 'exporters', 'export.py')]),
+        ('tools/exporters/export_subs.py', [sys.executable, os.path.join(ROOT, 'tools', 'exporters', 'export_subs.py')]),
+        ('tools/generators/gen_data.py', [sys.executable, os.path.join(ROOT, 'tools', 'generators', 'gen_data.py')]),
     ]
     log = []
     if node and os.path.exists(vite):
@@ -629,7 +630,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(context((q.get('key') or [''])[0]))
             elif path in ('/', '/index.html', '/app.js', '/style.css', '/icon.png'):
                 name = 'index.html' if path == '/' else path.lstrip('/')
-                fp = os.path.join(os.path.dirname(os.path.abspath(__file__)), name)
+                fp = os.path.join(ROOT, 'editor', 'web', name)
                 with open(fp, 'rb') as f:
                     body = f.read()
                 self.send_response(200)

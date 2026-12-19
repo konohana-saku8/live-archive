@@ -1,7 +1,7 @@
 # EDITOR-PROPOSAL.md — 直播档案编辑器方案
 
 > 状态：**P0 已实现**。把「逐字稿勾选生成摘录 / ASR 全局修正 / 单行改写 / tag 管理」从手改 JSON 与 Python 表，变成可视化编辑；不写数据库里的翻译记录（只在「拉取手机库」时追加 SC 与弹幕），也不动导出链路的权威性。
-> 主入口与文档地图见 [AGENT.md](../AGENT.md)，校勘口径见 [EXCERPT_RULES.md](EXCERPT_RULES.md)、[WRITING-RULES.md](WRITING-RULES.md)。
+> 主入口与文档地图见 [AGENT.md](../../AGENT.md)，校勘口径见 [EXCERPT_RULES.md](../rules/EXCERPT_RULES.md)、[WRITING-RULES.md](../rules/WRITING-RULES.md)。
 
 ## 启动
 
@@ -17,15 +17,15 @@ npm run editor     # 在 live-archive 根目录
 
 调试窗口：在 `editor/desktop` 里跑 `npm start -- --dev` 会额外打开 DevTools。
 
-只有桌面窗口这一种形态，没有浏览器入口，也不需要任何 `.bat` / `.cmd`。后端 `editor/server.py` 是壳拉起的内部服务，只监听 127.0.0.1。
+只有桌面窗口这一种形态，没有浏览器入口，也不需要任何 `.bat` / `.cmd`。后端 `editor/server/server.py` 是壳拉起的内部服务，只监听 127.0.0.1。
 
-改完点「重建站点」才会进 `dist/`；编辑器本身不自动重建。写入前会把原文件备份到 `.state/editor-backups/`。窗口和页面图标是 `editor/icon.png`（与站内 favicon 同一张「火」图标）。
+改完点「重建站点」才会进 `dist/`；编辑器本身不自动重建。写入前会把原文件备份到 `.state/editor-backups/`。窗口和页面图标是 `editor/web/icon.png`（与站内 favicon 同一张「火」图标）。
 
 ### 下播后的使用顺序
 
 编辑器只读 `site/data/sessions/*.json`，**不会自己从 DB 导出新场次**，所以不是「开编辑器就能编辑」：
 
-1. `python tools/export.py`，把新场次写进 `site/data/sessions/`。
+1. `python tools/exporters/export.py`，把新场次写进 `site/data/sessions/`。
 2. `npm run editor`；左栏选场次。手机端刚采集完的话，先在上下文抽屉点「⇣ 拉取手机库」，把新 SC / 弹幕追加到本机 DB（手机需在线）。
 3. 勾选逐字稿行生成摘录，引用块可挂**多条** SC / 弹幕（`refs` 数组，可混排），填 title / tag / note，保存。保存摘录只写 `quotes.json`；行内铅笔只写 `overrides.json`——**编辑器不会直接改 `site/data/sessions/*.json`**，只有点「重建站点」时 `export.py` 才把 overrides 套进 sessions。
 4. 点「重建站点」（export → export_subs → gen_data → vite build）。只跑 `npm run build` 不会套用新的 overrides。
@@ -45,7 +45,7 @@ npm run editor     # 在 live-archive 根目录
   - 应用写的是 `site/data/overrides.json`（精确到某场某行，逐行可还原），不是全局规则，所以不会顺带改掉别处；匹配口径是「已导出的逐字稿」，改完规则要先重建才反映到搜索里。
   - 正则模式里替换串支持 `$1` / `${1}` / `$&`（按 VSCode 习惯写，后端转成 Python 的 `\g<n>`）；正则写错会直接在状态行报错，不会静默 0 命中。
   - 结果超过 800 行时列表只给前 800 行并标明，`全部替换` 也只处理列出的这些（避免一次误改全库）。本轮已应用的行标「已应用」并变灰，换搜索条件才重置。
-  - 下面另有「存为全局规则」折叠区（`tools/fixes_data.json`）：一条规则作用于所有场次，**包括以后新导出的场次**。新增时先试跑 DB 原始记录命中数，命中 0 或串太短会拒绝；历史 `asr_fixes.py::FIXES` 只读保留，导出时两者一起生效。
+  - 下面另有「存为全局规则」折叠区（`tools/fixes/fixes_data.json`）：一条规则作用于所有场次，**包括以后新导出的场次**。新增时先试跑 DB 原始记录命中数，命中 0 或串太短会拒绝；历史 `asr_fixes.py::FIXES` 只读保留，导出时两者一起生效。
 - **逐字稿内搜索**：中间栏工具栏的放大镜（或 `Ctrl/Cmd+F`）在列表上方展开一条查找栏，照 VSCode「在文件中查找」的手感——输入即高亮全部命中（原文和译文都搜），右侧显示 `当前 / 命中行数`，`Aa` 区分大小写、`.*` 走正则（写坏直接在状态位报「正则错误」），`Enter` / `Shift+Enter` 或上下箭头在命中行之间跳，当前行整行压暗底 + 左侧橙条；`Esc` 关闭并清掉高亮。
   - **不过滤行**：列表始终是完整逐字稿，搜索时勾选、行内铅笔照常可用——过滤会丢掉上下文，也容易勾错相邻行。
   - 勾选某行会让列表整块重画，这里存了 `scrollTop` 再复原，高亮和当前位置都不会跳回顶部；换场次自动收起并清空关键词。
@@ -67,13 +67,13 @@ npm run editor     # 在 live-archive 根目录
 | `site/data/quotes.json` | 新条目带 `session` / `sel`（`{i: 行号, t: 时间戳}`）/ `tags` / `title`；引用块写 `refs: [{kind:'sc'|'dm', name, text}]`，**可多条混排**（旧数据的单条 `sc` / `dm` 仍能读，编辑器保存后会换成 `refs`）；老条目原样保留 |
 | `site/data/tags.json` | 新增，tag 注册表 |
 | `site/data/overrides.json` | 新增，逐字稿单行覆盖（含 `why` 与 `orig`）；行内铅笔与全库搜索替换都写这里 |
-| `tools/fixes_data.json` | 新增（编辑器创建），结构化全局修正 |
+| `tools/fixes/fixes_data.json` | 新增（编辑器创建），结构化全局修正 |
 | `site/data/sessions/*.json` | 不写，由 `export.py` 产出 |
-| `translation_history.db` | 编辑器不写；只有「拉取手机库」会**追加** SC / 弹幕（手机端只读）。逐字稿回写用 CLI `tools/writeback_overrides.py`（手动、可 dry-run、写前备份） |
+| `translation_history.db` | 编辑器不写；只有「拉取手机库」会**追加** SC / 弹幕（手机端只读）。逐字稿回写用 CLI `tools/fixes/writeback_overrides.py`（手动、可 dry-run、写前备份） |
 
 ### 尚未做
 
-- 回写 DB：已提供命令行 `tools/writeback_overrides.py`（`--since` + `--dry-run`，默认回写原文+译文，写前 SQLite 备份，保留 overrides 作审计）；编辑器内还没有按钮。
+- 回写 DB：已提供命令行 `tools/fixes/writeback_overrides.py`（`--since` + `--dry-run`，默认回写原文+译文，写前 SQLite 备份，保留 overrides 作审计）；编辑器内还没有按钮。
 - P1：重复摘录检测、草稿自动保存、撤销栈、快捷键。
 - P2：重建后自动跑自检；代码签名与安装包（目前只是 Electron 壳，没做 `electron-builder` 打包）。
 
@@ -83,13 +83,13 @@ npm run editor     # 在 live-archive 根目录
 
 ## 1. 现状与痛点
 
-现有链路：`translation_history.db` → `tools/export.py` → `site/data/sessions/*.json` → `tools/gen_data.py` → `.build/public/` → `tools/build.py` → `dist/`。
+现有链路：`translation_history.db` → `tools/exporters/export.py` → `site/data/sessions/*.json` → `tools/generators/gen_data.py` → `.build/public/` → `tools/build/build.py` → `dist/`。
 
 人工维护的部分集中在三个地方：
 
 | 内容 | 现在的做法 | 痛点 |
 |---|---|---|
-| 逐字稿译文 / ASR 修正 | 追加 `tools/asr_fixes.py::FIXES`，或手改导出的 `sessions/*.json` | 手改导出文件会被下次 `export.py` 覆盖；写表要开 Python 文件、想命中范围靠肉眼 |
+| 逐字稿译文 / ASR 修正 | 追加 `tools/fixes/asr_fixes.py::FIXES`，或手改导出的 `sessions/*.json` | 手改导出文件会被下次 `export.py` 覆盖；写表要开 Python 文件、想命中范围靠肉眼 |
 | 摘录 | 手写 `site/data/quotes.json` 的 `jp/zh` 首末句，构建时靠 `topic_lines()` 模糊匹配圈段 | 边界漂移（串进闲聊、截在半句），每次都要重跑才知道圈对了没 |
 | tag | 直接写在每条摘录的 `tag` 字符串里 | 改名/合并要全文替换，无注册表，不知道哪些 tag 已被使用 |
 
@@ -126,11 +126,11 @@ flowchart LR
 ## 4. 数据契约改动（最小侵入）
 
 1. **`site/data/quotes.json`**：每条可增加 `session`（场次文件名，消除同日两场歧义）与 `sel`（显式选段，元素为 `{t, n}`，`n` 是同时间戳内的第几条，通常 0）。保留 `jp/zh` 作为旧条目的首末句锚点；新增 `title`。
-   - `tools/gen_data.py`：有 `sel` 时按 `session + t + n` 从逐字稿逐行取 `lines`，**不再模糊匹配**；没有 `sel` 的旧条目继续走 `topic_lines()`，行为不变。
+   - `tools/generators/gen_data.py`：有 `sel` 时按 `session + t + n` 从逐字稿逐行取 `lines`，**不再模糊匹配**；没有 `sel` 的旧条目继续走 `topic_lines()`，行为不变。
    - 这样「勾选 → 摘录」是确定性的：页面上看到的每一行就是摘录里的每一行。
 2. **`site/data/tags.json`（新增）**：tag 注册表（名称、顺序、备注）。前台筛选仍可按条数排序；注册表让「空 tag / 改名 / 合并」有处可依。
-3. **`tools/fixes_data.json`（新增）**：结构化全局修正条目 `{bad, good, why, session, t}`。`tools/asr_fixes.py` 启动时读入并追加到 `FIXES`；**原有 Python `FIXES` 保留、只读展示**，历史条目不动。写入前校验：长串唯一命中、先试跑命中数、必须写校勘依据。
-4. **`site/data/overrides.json`（新增）**：单行覆盖 `{session, ts, jp, zh, why}`，`ts` 用 DB 的 `Timestamp`（两代导出共用）。`tools/export.py` 与 `tools/export_subs.py` 在应用 `FIXES` 之后再套覆盖。
+3. **`tools/fixes/fixes_data.json`（新增）**：结构化全局修正条目 `{bad, good, why, session, t}`。`tools/fixes/asr_fixes.py` 启动时读入并追加到 `FIXES`；**原有 Python `FIXES` 保留、只读展示**，历史条目不动。写入前校验：长串唯一命中、先试跑命中数、必须写校勘依据。
+4. **`site/data/overrides.json`（新增）**：单行覆盖 `{session, ts, jp, zh, why}`，`ts` 用 DB 的 `Timestamp`（两代导出共用）。`tools/exporters/export.py` 与 `tools/exporters/export_subs.py` 在应用 `FIXES` 之后再套覆盖。
    - 用途区分：同一错词在多处出现 → 全局修正；只有这一行语气/措辞要改 → 单行覆盖。
 
 ## 5. 功能清单

@@ -5,9 +5,9 @@
 舰长 / 事件 / 人气采样，不拉明细回本机：远程一次遍历各表，按窗口分桶后只回传紧凑统计。
 趋势图另按北京时间开播日补一份逐日聚合与逐日区间集合指标。
 
-  python tools/export_stats.py            # 按配置走手机 ssh（默认）
-  python tools/export_stats.py --ssh v20  # 显式指定 ssh 别名
-  python tools/export_stats.py --db PATH  # 只读本地 capture.db
+  python tools/exporters/export_stats.py            # 按配置走手机 ssh（默认）
+  python tools/exporters/export_stats.py --ssh v20  # 显式指定 ssh 别名
+  python tools/exporters/export_stats.py --db PATH  # 只读本地 capture.db
 
 输出幂等：内容没变就不重写文件。不修改 capture.db，也不碰 sessions/*.json。
 
@@ -25,7 +25,10 @@ import os
 import subprocess
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+_TOOLS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+for _p in (os.path.dirname(os.path.abspath(__file__)), os.path.join(_TOOLS, 'fixes'),
+           os.path.join(_TOOLS, 'exporters'), _TOOLS):
+    sys.path.insert(0, _p)
 import common
 
 REMOTE = r'''

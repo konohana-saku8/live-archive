@@ -2,8 +2,8 @@
 """从 translation_history.db 导出每场直播为 site/data/sessions/*.json
 
 用法：
-  python tools/export.py            # 增量/幂等：重算全部场次，内容没变就不落盘
-  python tools/export.py --dry-run  # 只打印会改动哪些文件
+  python tools/exporters/export.py            # 增量/幂等：重算全部场次，内容没变就不落盘
+  python tools/exporters/export.py --dry-run  # 只打印会改动哪些文件
 """
 import argparse
 import os
@@ -11,7 +11,10 @@ import sys
 from collections import Counter
 from datetime import datetime
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+_TOOLS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+for _p in (os.path.dirname(os.path.abspath(__file__)), os.path.join(_TOOLS, 'fixes'),
+           os.path.join(_TOOLS, 'exporters'), _TOOLS):
+    sys.path.insert(0, _p)
 import common
 import asr_fixes
 import overrides

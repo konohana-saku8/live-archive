@@ -36,8 +36,8 @@ jobs:
           cache: "npm"
       - name: Install dependencies
         run: npm ci
-      # 数据由 tools/gen_data.py 产出（无数据库时沿用已入库的 site/data/subs），
-      # 页面与静态资源由 Vite 打包；两条命令等价于原来的 python tools/build.py。
+      # 数据由 tools/generators/gen_data.py 产出（无数据库时沿用已入库的 site/data/subs），
+      # 页面与静态资源由 Vite 打包；两条命令等价于原来的 python tools/build/build.py。
       - name: Build site
         run: npm run build
       - uses: actions/configure-pages@v5

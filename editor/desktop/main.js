@@ -17,7 +17,7 @@ if (!app || !process.versions.electron) {
 
 const PORT = Number(process.env.LC_EDITOR_PORT || 8765);
 const ROOT = path.resolve(__dirname, '..', '..');   // live-archive 根目录
-const ICON = path.join(ROOT, 'editor', 'icon.png'); // 站内 favicon 同款「火」图标
+const ICON = path.join(ROOT, 'editor', 'web', 'icon.png'); // 站内 favicon 同款「火」图标
 let py = null;
 
 // Windows 任务栏按 AppUserModelID 归组；不设的话可能显示成 electron.exe 的图标。
@@ -65,7 +65,7 @@ async function waitReady(tries) {
 function startBackend() {
   const run = pythonRun();
   console.log('[py] using ' + run.cmd);
-  py = spawn(run.cmd, [path.join(ROOT, 'editor', 'server.py'), String(PORT)], {
+  py = spawn(run.cmd, [path.join(ROOT, 'editor', 'server', 'server.py'), String(PORT)], {
     cwd: ROOT,
     env: run.env,
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -113,7 +113,7 @@ app.whenReady().then(async () => {
     dialog.showErrorBox(
       '启动失败',
       'Python 后端没有就绪（端口 ' + PORT + '）。\n' +
-      '先确认 ' + path.join(ROOT, '.venv') + ' 里的 python 能跑，或手动执行 python editor/server.py 看看报什么错。'
+      '先确认 ' + path.join(ROOT, '.venv') + ' 里的 python 能跑，或手动执行 python editor/server/server.py 看看报什么错。'
     );
     app.quit();
     return;

@@ -2,7 +2,7 @@
 
 用法::
 
-    python tools/prepare_art.py <场景图> <白底立绘图>
+    python tools/generators/prepare_art.py <场景图> <白底立绘图>
 
 产物（写入 site/brand/）::
 
@@ -20,7 +20,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 OUT = ROOT / "site" / "brand"
 SENTINEL = (255, 0, 255)
 

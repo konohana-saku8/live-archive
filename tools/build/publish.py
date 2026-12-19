@@ -4,10 +4,10 @@
 默认是 review 模式：只导出、构建、本地提交，等人工确认内容后
 再执行 `publish.cmd --push`（或 `git push`）推上 GitHub Pages。
 
-  python tools/publish.py --dry-run     # 只看会发生什么，不写文件、不提交
-  python tools/publish.py               # 正常执行（无新数据时什么也不做；不推送）
-  python tools/publish.py --force       # 忽略「可能还在直播」的判断
-  python tools/publish.py --push        # 提交后直接推送（人工确认后再用）
+  python tools/build/publish.py --dry-run     # 只看会发生什么，不写文件、不提交
+  python tools/build/publish.py               # 正常执行（无新数据时什么也不做；不推送）
+  python tools/build/publish.py --force       # 忽略「可能还在直播」的判断
+  python tools/build/publish.py --push        # 提交后直接推送（人工确认后再用）
 """
 import argparse
 import json
@@ -17,7 +17,10 @@ import sys
 import time
 from datetime import datetime
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+_TOOLS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+for _p in (os.path.dirname(os.path.abspath(__file__)), os.path.join(_TOOLS, 'fixes'),
+           os.path.join(_TOOLS, 'exporters'), _TOOLS):
+    sys.path.insert(0, _p)
 import common
 
 ROOT = common.ROOT
@@ -92,7 +95,7 @@ def main():
             return 0
 
         # 2. 导出
-        cmd = [sys.executable, os.path.join(ROOT, 'tools', 'export.py')]
+        cmd = [sys.executable, os.path.join(ROOT, 'tools', 'exporters', 'export.py')]
         if args.config:
             cmd += ['--config', args.config]
         if args.dry_run:
@@ -106,7 +109,7 @@ def main():
             return 0
 
         # 3. 校验能否构建
-        p = run([sys.executable, os.path.join(ROOT, 'tools', 'build.py')] +
+        p = run([sys.executable, os.path.join(ROOT, 'tools', 'build', 'build.py')] +
                 (['--config', args.config] if args.config else []))
         sys.stdout.write(p.stdout)
 
