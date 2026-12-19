@@ -4,9 +4,9 @@
 默认走 config.toml [capture]：本机 capture 库通常没有动态，真实数据在手机上，
 用 ssh 只读查询，不碰手机的 data/。也可以 --db 指定本地 capture.db。
 
-  python tools/export_dynamics.py            # 按配置（手机 ssh）
-  python tools/export_dynamics.py --db PATH  # 只读本地库
-  python tools/export_dynamics.py --ssh v20 --mid 2094031249
+  python tools/exporters/export_dynamics.py            # 按配置（手机 ssh）
+  python tools/exporters/export_dynamics.py --db PATH  # 只读本地库
+  python tools/exporters/export_dynamics.py --ssh v20 --mid 2094031249
 
 输出幂等：内容没变就不重写文件。
 """
@@ -18,7 +18,10 @@ import re
 import subprocess
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+_TOOLS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+for _p in (os.path.dirname(os.path.abspath(__file__)), os.path.join(_TOOLS, 'fixes'),
+           os.path.join(_TOOLS, 'exporters'), _TOOLS):
+    sys.path.insert(0, _p)
 import common
 
 COLS = ['dyn_id', 'mid', 'pub_ts', 'dyn_type', 'text',
@@ -71,6 +74,8 @@ DYNAMIC_ZH_FIXES = {
         '今天也接下来就开播！\n\n新的一周又开始了。今年也只剩4周了\n感觉一眨眼就要迎来2027年了呢。',
     '今日もこの後から配信する！\n\nこの木なんの木のCMの歌がなくなってメロディだけになるらしい。\n皆がVの歌って言ってる歌の元ネタの歌なんだけど50年以上前からある歌なんだって。':
         '今天也接下来就开播！\n\n听说「这是一棵什么树」那首CM歌曲要没了，只剩旋律。\n就是大家说的「V之歌」的原曲，据说是一首有50多年历史的老歌了。',
+    '今日もこの後から配信する！\n\nゼルダの伝説が映画になるらしい。\nカービィもいつか映画化しないかなあ':
+        '今天也接下来就开播！\n\n听说塞尔达传说要拍成电影了。\n卡比不知道什么时候也能电影化呢。',
 }
 
 
