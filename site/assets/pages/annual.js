@@ -153,27 +153,29 @@ export function renderAnnual(detail) {
 
 function renderDetail(report, filename) {
   app.innerHTML = `<article class="yr-result dwrap">
-    <section class="hero hero-sm">
-      <div class="hero-copy">
-        <a class="back yr-back" id="yr-back" href="#/annual">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M20 12H4m7-7-7 7 7 7"/>
-          </svg>
-          返回年度报告
-        </a>
-        <header>
-          <div class="kicker">ANNUAL REPORT · ${year}</div>
-          <h1 class="dtitle-lg">${filename === 'preview' ? '示例报告' : '年度报告'} · <span class="accent" id="keyword"></span></h1>
-          <p class="lead" id="who"></p>
-          <div class="dinfo dmeta-row" id="keys"></div>
-        </header>
-        <div class="hero-cta">
-          <button class="btn" id="yr-copy">复制总结</button>
-          <a class="btn primary" id="yr-save">下载 HTML</a>
+    <a class="back yr-back" id="yr-back" href="#/annual">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 12H4m7-7-7 7 7 7"/>
+      </svg>
+      返回年度报告
+    </a>
+    <div class="yr-sheet">
+      <section class="hero hero-sm">
+        <div class="hero-copy">
+          <header>
+            <div class="kicker">ANNUAL REPORT · ${year}</div>
+            <h1 class="dtitle-lg">${filename === 'preview' ? '示例报告' : '年度报告'} · <span class="accent" id="keyword"></span></h1>
+            <p class="lead" id="who"></p>
+            <div class="dinfo dmeta-row" id="keys"></div>
+          </header>
+          <div class="hero-cta">
+            <button class="btn" id="yr-copy">复制总结</button>
+            <a class="btn primary" id="yr-save">下载 HTML</a>
+          </div>
         </div>
-      </div>
-    </section>
-    <div id="yr-report"></div>
+      </section>
+      <div id="yr-report"></div>
+    </div>
     <div class="dlinks"><a href="#/annual">← 返回重新查询</a></div>
   </article>`;
   setFoot();

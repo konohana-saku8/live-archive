@@ -123,7 +123,7 @@ export function renderReport(root, R) {
 export function offlineReport(root, header) {
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>火羽粉丝年度报告</title></head><body>${header.outerHTML}${root.innerHTML}
+<title>火羽粉丝年度报告</title></head><body><article>${header.outerHTML}${root.innerHTML}</article>
 <script>
 document.getElementById('copyBtn').onclick = async function () {
   try {
