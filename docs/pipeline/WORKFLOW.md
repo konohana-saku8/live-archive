@@ -18,7 +18,7 @@
    - 末行 `场次 N · 新增/更新 W · 未变 U · 清掉 R · 记录 T 条` 是汇总，`清掉` 就是 `移除` 的文件数。**R 必须是 0**；一旦出现「移除」，立刻停，先查 DB 路径 / 时间窗 / 场次切分，别继续构建或提交（见坑 1、坑 5）。
    - `移除` 的常见原因：配置指到了旧的 / 空的 DB；库被替换或截断；`time_window` 改窄把已导出的场次挡掉；`session_gap_min` 改变导致场次文件名变了。已提交的文件可以用 `git checkout -- site/data/sessions/<文件>` 恢复。
    - **编辑器只读 `site/data/sessions/*.json`，不会自己从 DB 导出**；不跑这一步，编辑器左栏永远看不到今天的场次。
-2. **刷新数据页**（手机在线时做，离线就跳过并在汇报里说明，不阻断后续）：先 `python tools/exporters/export_dynamics.py` 更新动态，再 `python tools/exporters/export_stats.py --ssh v20` 刷新 `site/data/stats.json` 的趋势图——后者读前者产出的 `dynamics.json`，顺序不能倒。两者都不跑 export.py、不改 sessions；`npm run build` 也不含这步，所以每场收尾要手动跑。地址一律用 `~/.ssh/config` 的 `v20`，不写死 IP。
+2. **刷新数据页**。按 [日常归档技能第 3 步](../../.skills/live-archive-daily/SKILL.md) 依次执行动态导出、统计临时快照与历史融合。手机相关命令用 `--ssh auto`，编辑器 Pull 自动发现。检查连接用 `python tools/phone.py`，见 [手机连接](PHONE.md)。离线时跳过刷新并说明，保留现有统计。
 3. **开编辑器**：`npm run editor`（已在运行时刷新窗口）。
    - 手机端刚采集完的话，先在右侧上下文抽屉点「⇣ 拉取手机库」，把新 SC / 弹幕追加到本机 DB（手机需在线；只追加，重复点不会翻倍）。
    - 左栏选场次 → 中间栏勾选逐字稿行 → 右侧填 title / tag / note → 保存
@@ -31,7 +31,7 @@
    - 版本哈希要变
 6. 起本地预览（`python -m http.server 8799 -d dist`），把页面交给用户看，**不截图自查**
 7. `git add site/data && git commit`（**不 push**），汇报：时长/条数/日记标题/新增摘录表/ahead 数，以及数据页是否已刷新（或手机离线跳过）
-8. 用户确认后才 `git push origin main`（origin 走 443；不要跑 `publish.cmd --push` / `python tools/build/publish.py --push`——会重跑 export + build 并自动 commit 一个只有时间戳的 data 提交）。capture 地址以 `~/.ssh/config` 的 `v20` 为准，不写死 IP
+8. 用户确认后才 `git push origin main`（origin 走 443；不要跑 `publish.cmd --push` / `python tools/build/publish.py --push`——会重跑 export + build 并自动 commit 一个只有时间戳的 data 提交）。
 
 **手动兜底**：不启动编辑器时，摘录仍可直接改 `site/data/quotes.json`（`jp/zh` 作锚点，或写 `sel` 精确选段），逐字稿修正写 `site/data/overrides.json`；链路与编辑器完全相同。
 

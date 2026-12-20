@@ -3,6 +3,8 @@
 
   .build/public/assets/data.js   site/data/ 的索引部分内联成 window.DATA
   .build/public/records/*.json   逐字稿按场次分片，档案页 / 搜索按需取
+  .build/public/search/*.json    单字、双字到候选场次的倒排索引
+  .build/public/stats*.json      统计概览及按需加载的区间聚合
   .build/public/quotes.json      全量摘录，摘录页 / 时间线 / 搜索按需取
   .build/public/diary/*.json     每篇日记的正文，日记详情页按需取
   .build/public/subs/*.json      双语字幕轨（按场次分文件，供外部工具取用）
@@ -13,8 +15,7 @@
 
   python tools/generators/gen_data.py [--config config.toml] [--out .build]
 
-版本号算法与旧的 build.py 一致：data（去掉构建时刻）+ app.js + style.css 的
-sha256 前 10 位。同样的数据必然得到同样的版本号，用来判断线上是否已更新。
+版本号覆盖去掉构建时刻的数据、前端模块、样式、SW 和依赖锁文件。
 """
 import argparse
 import difflib
@@ -419,12 +420,14 @@ def write_chunks(public_dir, sess_out, recs_out):
     片内每条写成 [t, jp, zh, tp] 而非对象：s 字段在单场文件里是恒定的，
     键名也是每行重复一遍，去掉这些后比 data.js 里原来的写法小四分之一左右。
 
-    指纹覆盖全部片的内容，前端拿它给分片 URL 打 ?v=，校正后不会吃旧缓存。
+    每场单独计算缓存指纹，另留全库指纹供构建日志使用。
     """
     rec_dir = os.path.join(public_dir, 'records')
-    if os.path.isdir(rec_dir):
-        shutil.rmtree(rec_dir)   # 场次可能被删掉，旧分片不能留在产物里
     os.makedirs(rec_dir, exist_ok=True)
+    expected = {s['chunk'] + '.json' for s in sess_out}
+    for name in os.listdir(rec_dir):
+        if name.endswith('.json') and name not in expected:
+            os.remove(os.path.join(rec_dir, name))
 
     by_sess = {}
     for r in recs_out:
@@ -433,13 +436,60 @@ def write_chunks(public_dir, sess_out, recs_out):
     h, total = hashlib.sha256(), 0
     for s in sess_out:
         txt = json.dumps(by_sess.get(s['id'], []), ensure_ascii=False, separators=(',', ':'))
-        with open(os.path.join(rec_dir, s['chunk'] + '.json'), 'w',
-                  encoding='utf-8', newline='\n') as f:
-            f.write(txt)
         blob = txt.encode('utf-8')
+        s['recVer'] = hashlib.sha256(blob).hexdigest()[:12]
+        path = os.path.join(rec_dir, s['chunk'] + '.json')
+        if os.path.isfile(path):
+            with open(path, 'rb') as f:
+                unchanged = f.read() == blob
+        else:
+            unchanged = False
+        if not unchanged:
+            with open(path, 'wb') as f:
+                f.write(blob)
         h.update(blob)
         total += len(blob)
     return total, h.hexdigest()[:10]
+
+
+def write_search(public_dir, recs, sessions):
+    """按单字和相邻双字建倒排表。每个词只记录候选场次，精确匹配仍查原文。"""
+    buckets = [{} for _ in range(128)]
+    directory = os.path.join(public_dir, 'search')
+    os.makedirs(directory, exist_ok=True)
+    # 样式、日记、摘录变更无需重新分词。缓存不进入 public，丢失或损坏可重建。
+    cache = os.path.join(os.path.dirname(public_dir), 'search-cache.json')
+    inputs = [1, [s['recVer'] for s in sessions]]
+    try:
+        with open(cache, encoding='utf-8') as f:
+            cached = json.load(f)
+        versions = cached['versions']
+        if cached['inputs'] == inputs and isinstance(versions, list) and len(versions) == len(buckets):
+            for i, version in enumerate(versions):
+                with open(os.path.join(directory, f'{i}.json'), 'rb') as f:
+                    if hashlib.sha256(f.read()).hexdigest()[:12] != version:
+                        break
+            else:
+                return versions
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    by_session = {}
+    for row in recs:
+        terms = by_session.setdefault(row['s'], set())
+        for field in ('jp', 'zh'):
+            text = (row[field] or '').lower()
+            terms.update(text)
+            terms.update(map(''.join, zip(text, text[1:])))
+    for sid, terms in by_session.items():
+        for term in terms:
+            bucket = (ord(term[0]) * 31 + (ord(term[1]) if len(term) > 1 else 0)) % len(buckets)
+            buckets[bucket].setdefault(term, []).append(sid)
+    versions = []
+    for i, bucket in enumerate(buckets):
+        txt = _write_json(os.path.join(directory, f'{i}.json'), dict(sorted(bucket.items())))
+        versions.append(hashlib.sha256(txt.encode('utf-8')).hexdigest()[:12])
+    _write_json(cache, {'inputs': inputs, 'versions': versions})
+    return versions
 
 
 def _write_json(path, obj):
@@ -523,7 +573,16 @@ def content_version(data, site_dir):
     # sw.js 也计入指纹：它虽由 copy_static 原样带过去、不参与打包，但内容一改
     # 就必须换地址。否则 GitHub Pages 对 sw.js 的 max-age=600 会让浏览器一直
     # 拿到旧 SW（Cloudflare 有 must-revalidate 才没这问题），新版本永远装不上。
-    for rel in ('assets/app.js', 'assets/style.css', 'assets/stats-charts.js', 'sw.js', '../package-lock.json'):
+    # 所有页面和功能模块都可能被打入固定文件名 app.js。
+    # 路径统一为正斜杠再排序，本地和 CI 的遍历顺序不影响缓存指纹。
+    sources = []
+    for directory, _, names in os.walk(os.path.join(site_dir, 'assets')):
+        for name in names:
+            if name.endswith(('.js', '.mjs', '.css')):
+                rel = os.path.relpath(os.path.join(directory, name), site_dir)
+                sources.append(rel.replace(os.sep, '/'))
+    for rel in [*sorted(sources), 'sw.js', '../package-lock.json']:
+        h.update(rel.encode('utf-8') + b'\0')
         # 按 LF 归一化后再算：工作区若是 CRLF，本地与 CI 算出的版本号会不一致
         with open(os.path.join(site_dir, rel), encoding='utf-8') as f:
             h.update(f.read().replace('\r\n', '\n').encode('utf-8'))
@@ -582,6 +641,7 @@ def main():
 
     # 逐字稿先落成按场次的分片，指纹要写进 meta，所以得赶在拼 data 之前
     chunk_bytes, rec_ver = write_chunks(public_dir, sess_out, recs_out)
+    search_versions = write_search(public_dir, recs_out, sess_out)
 
     # 摘录与日记正文同样按需取；首页要用的几句单独挑进 data.js
     quotes_ver, diary_ver = write_side(public_dir, q_out, diary_out)
@@ -591,15 +651,23 @@ def main():
     stats_ver, stats_updated = '', ''
     stats_overview = {}
     stats_src = os.path.join(site_dir, 'data', 'stats.json')
+    ranges_path = os.path.join(public_dir, 'stats-ranges.json')
+    if os.path.isfile(ranges_path):
+        os.remove(ranges_path)
     if os.path.isfile(stats_src):
         with open(stats_src, encoding='utf-8') as f:
             stats_txt = f.read()
-        with open(os.path.join(public_dir, 'stats.json'), 'w',
-                  encoding='utf-8', newline='\n') as f:
-            f.write(stats_txt)
-        stats_ver = hashlib.sha256(stats_txt.encode('utf-8')).hexdigest()[:10]
+        stats_data = json.loads(stats_txt)
+        fans = (stats_data.get('extra') or {}).get('fans')
+        if fans and 'sessionRanges' in fans:
+            ranges = fans.pop('sessionRanges')
+            # 图表按场次选区间，旧的按日聚合表不参与展示。
+            fans.pop('ranges', None)
+            detail = _write_json(ranges_path, ranges)
+            fans['rangesVer'] = hashlib.sha256(detail.encode('utf-8')).hexdigest()[:12]
+        stats_txt = _write_json(os.path.join(public_dir, 'stats.json'), stats_data)
+        stats_ver = hashlib.sha256(stats_txt.encode('utf-8')).hexdigest()[:12]
         try:
-            stats_data = json.loads(stats_txt)
             stats_updated = stats_data.get('updated', '')
             # 首页「数据概览」：不用累计量——累计值只随采集天数涨，说明不了内容。
             # 主数值取按采集日的均值，副行给最近一日相对前一日的增减。
@@ -686,7 +754,7 @@ def main():
             'quoteCount': len(q_out),
             'diaryCount': len(diary_out),
             'dynamicCount': len(dynamics_out),
-            # 逐字稿分片的内容指纹：前端拿它给 records/*.json 打 ?v=
+            'searchVersions': search_versions,
             'recVer': rec_ver,
             # 摘录与日记正文各自的内容指纹：分开取文件，也就能分开失效
             'quotesVer': quotes_ver,

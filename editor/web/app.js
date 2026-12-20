@@ -1220,9 +1220,9 @@
     if (btn.disabled) return;
     var label = btn.textContent;
     btn.disabled = true;
-    btn.textContent = '拉取中…';
+    btn.textContent = '探测并拉取中…';
     post('/api/pull', {}).then(function (d) {
-      toast('新增弹幕 ' + d.danmaku + ' 条 · SC ' + d.sc + ' 条（' + d.seconds + 's）');
+      toast(d.phone_ip + ' · 新增弹幕 ' + d.danmaku + ' 条 · SC ' + d.sc + ' 条（' + d.seconds + 's）');
       ctx.data = null;
       if (ctx.open) openCtx();
     }).catch(function (e) { toast(e.message, true); })

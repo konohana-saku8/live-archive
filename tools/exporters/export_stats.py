@@ -6,7 +6,7 @@
 趋势图另按北京时间开播日补一份逐日聚合与逐日区间集合指标。
 
   python tools/exporters/export_stats.py            # 按配置走手机 ssh（默认）
-  python tools/exporters/export_stats.py --ssh v20  # 显式指定 ssh 别名
+  python tools/exporters/export_stats.py --ssh auto  # 自动发现手机
   python tools/exporters/export_stats.py --db PATH  # 只读本地 capture.db
 
 输出幂等：内容没变就不重写文件。不修改 capture.db，也不碰 sessions/*.json。
@@ -30,6 +30,7 @@ for _p in (os.path.dirname(os.path.abspath(__file__)), os.path.join(_TOOLS, 'fix
            os.path.join(_TOOLS, 'exporters'), _TOOLS):
     sys.path.insert(0, _p)
 import common
+import phone
 
 REMOTE = r'''
 import sys, json, sqlite3, os
@@ -466,7 +467,7 @@ def fetch(ssh, db, uid_dump=False):
     if db:
         code = code.replace("local_db = None", "local_db = " + repr(os.path.abspath(db)), 1)
     if ssh:
-        proc = subprocess.run(['ssh', '-o', 'ConnectTimeout=15', ssh, 'python3 -'],
+        proc = subprocess.run([*phone.export_command(ssh), 'python3 -'],
                               input=code, text=True, encoding="utf-8", capture_output=True)
         if proc.returncode:
             raise SystemExit('ssh 统计失败：' + proc.stderr.strip())
@@ -485,7 +486,7 @@ def main():
     cfg = common.load_config()
     cap = cfg.get('capture', {})
     ap = argparse.ArgumentParser()
-    ap.add_argument('--ssh', default=cap.get('ssh') or '', help='远端 ssh 别名')
+    ap.add_argument('--ssh', default=cap.get('ssh') or '', help='auto 自动发现手机，或显式指定其他 SSH 目标')
     ap.add_argument('--db', default=None, help='只读本地 capture.db；给了就不走 ssh')
     ap.add_argument('--out', default=os.path.join(cfg['site']['dir'], 'data', 'stats.json'))
     ap.add_argument('--uid-dump', default=None, help='导出每场四类 uid 集合到指定文件（供融合用），不写 stats.json')
@@ -508,7 +509,7 @@ def main():
             attach_times(rows, extra, dynamics_path)
             base_payload = {
                 'updated': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'),
-                'source': 'live-capture / capture.db' + (' @ ' + args.ssh if ssh else ''),
+                'source': 'live-capture / capture.db' + (' @ phone' if ssh else ''),
                 'sessions': rows,
                 'extra': extra,
             }
@@ -520,7 +521,7 @@ def main():
     attach_times(rows, extra, dynamics_path)
     payload = {
         'updated': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'),
-        'source': 'live-capture / capture.db' + (' @ ' + args.ssh if ssh else ''),
+        'source': 'live-capture / capture.db' + (' @ phone' if ssh else ''),
         'sessions': rows,
         'extra': extra,
     }

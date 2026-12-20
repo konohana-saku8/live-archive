@@ -634,6 +634,28 @@ export function renderCharts(app, data, formulas = {}) {
       charts.push({ destroy: () => slider.destroy() });
     }
     if (fans) {
+      const rangeCharts = [];
+      let observer;
+      let disposed = false;
+      async function loadRanges() {
+        observer?.disconnect();
+        try {
+          const response = await fetch('stats-ranges.json?v=' + fans.rangesVer);
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          fans.sessionRanges = await response.json();
+          if (!disposed) rangeCharts.forEach(({ time }) => time.update());
+        } catch {
+          if (!disposed) rangeCharts.forEach(({ summary }) => {
+            summary.textContent = '区间统计载入失败，请重新打开数据页。';
+          });
+        }
+      }
+      if (fans.rangesVer && !fans.sessionRanges && 'IntersectionObserver' in window) {
+        observer = new IntersectionObserver(entries => {
+          if (entries.some(entry => entry.isIntersecting)) loadRanges();
+        }, { rootMargin: '500px' });
+      }
+      charts.push({ destroy() { disposed = true; observer?.disconnect(); } });
       for (const kind of ['frequency', 'venn']) {
         const isVenn = kind === 'venn';
         const p = panel(isVenn ? '四类互动人群的交集' : '互动人群的参与场次');
@@ -687,6 +709,10 @@ export function renderCharts(app, data, formulas = {}) {
         const summary = element('p', p, '', 'st-summary');
         const time = timeline(p, sessionRows, [['本场互动人数', d => d.covered ? d.fans?.active : null]], '人', true,
           (slice, covered) => {
+            if (fans.rangesVer && !fans.sessionRanges) {
+              summary.textContent = '正在载入区间统计…';
+              return;
+            }
             const range = fans.sessionRanges?.[slice[0].idx + '/' + slice.at(-1).idx];
             if (!range) { summary.textContent = '该范围缺少聚合数据。'; return; }
             if (isVenn) {
@@ -718,8 +744,11 @@ export function renderCharts(app, data, formulas = {}) {
             }
           });
         charts.push(time);
+        rangeCharts.push({ time, summary });
+        observer?.observe(p);
         time.update();
       }
+      if (!observer && fans.rangesVer && !fans.sessionRanges) loadRanges();
     }
     return dispose;
   } catch (error) {

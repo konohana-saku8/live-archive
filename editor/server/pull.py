@@ -2,7 +2,7 @@
 """从手机增量拉 SC 与弹幕到本机库（只读手机、只追加本地）。
 
 数据源是 Termux 里 live-capture 的 capture.db。手机上没有 sqlite3 命令行，
-所以走 `ssh v20 python3 -`：把一段查询脚本从 stdin 递过去，远端把结果按
+先由 tools/phone.py 自动发现手机地址，再走 SSH：把一段查询脚本从 stdin 递过去，远端把结果按
 400 行一批打成 JSON 行，外面套一层 gzip 再回传。
 
 去重口径：
@@ -18,13 +18,15 @@ import sqlite3
 import subprocess
 import time
 
+import phone
+
 OVERLAP_MS = 10 * 60 * 1000        # 弹幕重叠窗口
 SC_OVERLAP_S = 24 * 3600           # SC 重叠窗口（量小，宽松点）
 
 REMOTE = """\
 import os, sqlite3, json
 db = os.path.expanduser(%(db)r)          # ~ 在手机上展开，本机不要动
-con = sqlite3.connect(db)
+con = sqlite3.connect("file:" + db + "?mode=ro", uri=True)
 def dump(tag, sql, args):
     buf = []
     for row in con.execute(sql, args):
@@ -53,7 +55,7 @@ def marks(db_path):
     return dm, sc
 
 
-def pull(db_path, ssh='v20', remote_db='~/live-capture/data/capture.db', timeout=300):
+def pull(db_path, remote_db='~/live-capture/data/capture.db', timeout=300):
     """返回 {'danmaku': 新增条数, 'sc': 新增条数, 'seconds': 耗时, 'window': (起, 止)}"""
     started = time.time()
     dm_max, sc_max = marks(db_path)
@@ -61,7 +63,8 @@ def pull(db_path, ssh='v20', remote_db='~/live-capture/data/capture.db', timeout
     sc_from = max(0, sc_max - SC_OVERLAP_S)
     script = REMOTE % {'db': remote_db, 'dm_from': dm_from, 'sc_from': sc_from}
 
-    cmd = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', ssh, 'python3 - | gzip -c']
+    target = phone.ssh_command()
+    cmd = [*target, 'set -o pipefail; python3 - | gzip -c']
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE)
     try:
@@ -118,5 +121,6 @@ def pull(db_path, ssh='v20', remote_db='~/live-capture/data/capture.db', timeout
     finally:
         con.close()
 
-    return {'danmaku': added_dm, 'sc': added_sc, 'seconds': round(time.time() - started, 1),
+    phone.remember(target[-1])
+    return {'phone_ip': target[-1], 'danmaku': added_dm, 'sc': added_sc, 'seconds': round(time.time() - started, 1),
             'window': (dm_from, dm_max)}

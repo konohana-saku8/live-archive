@@ -5,6 +5,16 @@
 
 ---
 
+### 前端模块
+
+以下路径相对于 `site/assets/`。入口 `app.js` 只负责初始化，常规页面仍由 Vite 合并打包，统计图表保持按需加载。
+
+- `core/router.js` 解析 hash、处理旧链接并调用 `pages/` 中的页面。筛选和分页状态由各页面自己管理。
+- `core/view.js` 提供页面容器、分页、加载占位和清理机制。跨页异步操作比较 `pageTok`，需要释放的资源交给 `onPageLeave`。
+- `core/data.js` 读取构建生成的 `window.DATA`，负责请求去重和内存缓存。页面与搜索浮层通过具名导入共享加载器。
+- `core/calendar.js` 和 `core/format.js` 提供日期索引与格式化函数。`features/` 收纳逐字稿、摘录卡片、搜索浮层、导航和其他独立交互。
+
+
 ### 装饰插图（2026-11-14 起）
 
 `site/brand/` 的场景图由 `tools/generators/prepare_art.py <场景图> <白底立绘图>` 从原图生成（转 1024px 宽 / WebP q72）。不要直接改产物。桌面壁纸不再按页面或时段固定：加载时由 `index.html` 内联脚本从三张里随机选一张写入 `--scene`，全站共用，切页不换。
@@ -20,7 +30,7 @@
 
 **右下角立绘已下线**（2026-11-15 用户指定）：`character-full.webp` 连同 `.amb-char` 层、呼吸动画、`body.scrolled` 与 `--rot` 变量一并移除，站点不再发布这张图。`prepare_art.py` 仍保留白底立绘的处理能力备用，但产物不要放回 `site/brand/`；若要恢复立绘，白底必须按**边缘连通域**抠，不能按「接近白色」整体抠——衣服上的白花、眼白、皮肤高光也是浅色，会被一起吃掉。
 
-鼠标视差写在 `index.html` 的氛围层 + `style.css` + `app.js` 末尾那个独立 IIFE 里，`prefers-reduced-motion` 与触屏会自动降级成静态。
+鼠标视差写在 `index.html` 的氛围层 + `style.css` + `features/ambient.js` 里，`prefers-reduced-motion` 与触屏会自动降级成静态。
 
 ### 氛围层性能口径（2026-11-15 优化掉帧后定下）
 
@@ -40,7 +50,7 @@
 
 ### 全站搜索与页脚（2026-11-15）
 
-- 搜索是 `index.html` 里**独立于 hash 路由**的浮层（`.sd`）+ `app.js` 末尾独立 IIFE，数据全来自 `window.DATA`，分逐字稿 / 摘录 / 日记 / 场次四组。输入 120ms 防抖、每组限量；一万多条逐字稿每次全量扫一遍但只渲染前 8 条。命中日文就主显示日文、命中译文就主显示译文，两行都高亮。
+- 搜索浮层由 `features/search-dialog.js` 管理，独立于 hash 路由。输入防抖 120ms，结果分为逐字稿、摘录、日记和场次四组。`search.mjs` 用单字和双字索引筛选场次，再查逐字稿原文，索引加载失败时回退到逐场扫描。
 - 入口：导航右侧按钮、`Ctrl/Cmd+K`；非存档页按 `/` 也打开（存档页的 `/` 仍聚焦它自己的 `#q`）。↑↓ 选择、回车打开、Esc / 点遮罩关闭。
 - 跳转参数：逐字稿 `#/archive/<sid>?t=<时间>`，摘录 `#/quotes?focus=<qid>`（`quoteCard` 带 DOM id，`renderQuotes` 放开筛选、渲染到目标并加 `.hit` 描边），日记 `#/diary/<key>`，场次 `#/archive/<sid>`；「查看全部逐字稿」走 `#/archive/<sid>?q=<关键词>`，`renderArchive` 预填 `#q` 并跑一次全库检索。
 - 页脚：GitHub 仓库 `konohana-saku8/live-archive` 是必须项，另有主播主页 / 直播间、著作权与准确性提示、更新信息。**不标注整理者 / 作者姓名**（用户 2026-11-15 要求，避免蹭热度嫌疑），**不写备案 / 登记类信息**，也不要把实现细节搬回页脚（写作口径第 11 条）。
@@ -59,9 +69,9 @@
 
 ### 逐字稿时间轴 / SC 视图 / 热力图（2026-11-24）
 
-- **文字时间轴**（`bindTimeline()`，`app.js`）：每条 `.tr` 带 `data-t`，游标位置由「视口里已滚过吸顶安全线的最后一行」决定，手动滚动、拖轨道、点 ribbon、跟稿播放共用 `markRow()` 一套更新。`syncTimelineRows()` 在每次 `renderList()` 后重新采集行引用（搜索/筛选会重建 DOM）。播放按钮按 `SPEEDS=[1,2,4]` 切速、逐行 scrollTo + 加 `.reading` 高亮；定时器与滚动监听统一挂在 `live` 对象上，`stopLive()` 在换路由时清理。
+- **逐字稿**由 `features/transcript.js` 渲染。页面内换场次时更新请求序号，离开页面时通过 `onPageLeave` 使旧请求失效，避免异步响应覆盖新内容。
 - **播放条固定 + 拖动口径**（2026-11-24 用户指定）：播放/倍速/时间/轨道做成**底部固定播放条**（类网易云网页版），播放时页面一直滚，控件始终够得到。拖动时 `pointerdown`/`pointermove` 只更新滑块与时间字（`paint(f, clockAt(f))`），**松手 `pointerup` 才 `seekByX()` 滚动定位**——边拖边跳会让滑块跟着页面跑掉。窄屏把音乐抽屉与回顶按钮抬到播放条上方；`body.has-player` 预留底部留白。
-- **背景音乐**（2026-11-25 用户指定）：默认关闭、音量默认 30%（可调并记在 localStorage），`preload="none"`，只有点播放键才取音频。用 `site/audio/mata-ashita.m4a`（64 kbps AAC，约 1.2 MB）+ `app.js` 自建 `<audio>` 控件；**不要再换回网易云外链 iframe**——它的音量写死在跨域 iframe 内部（初始化 0.8），父页面既不能用参数也不能用消息调整。`copy_static()` 负责把 `audio/` 带进产物，`_headers` 给 `/audio/*` 缓存规则。
+- **背景音乐**（2026-11-25 用户指定）：默认关闭、音量默认 30%（可调并记在 localStorage），`preload="none"`，只有点播放键才取音频。用 `site/audio/mata-ashita.m4a`（64 kbps AAC，约 1.2 MB）+ `features/music.js` 自建 `<audio>` 控件；**不要再换回网易云外链 iframe**——它的音量写死在跨域 iframe 内部（初始化 0.8），父页面既不能用参数也不能用消息调整。`copy_static()` 负责把 `audio/` 带进产物，`_headers` 给 `/audio/*` 缓存规则。
 - **播放条的 fixed 陷阱**：`index.html` 的 `<div id="playerDock">` 必须挂在 `<main id="app">` **之外**。`playPageIn()` 给 main 加的 `.page-in` 动画带 `transform`，会创建 fixed 包含块；播放条若放在 main 内会被定位到文档底部（实测 `getBoundingClientRect().top ≈ 43000`）而不是视口。`stopLive()` 清空 dock 与 `.has-player`，`paintTranscript()` 开头也调它，换场次同样清理。
 - **时间映射**：`baseMin` 已是开播当天的总分钟，`want = baseMin*60 + frac*dur*60`；跨零点场次（开播 ≥12 点）用 `sessionSec()` 给 00:xx 的行 +86400。别在 `want` 里再额外加开播小时，会重复。
 - **只看 SC**：逐字稿里**没有**精确的 SC 边界（话题 0 只是「打赏/SC」关键词分类，她的回应散落在后续行）。所以 `scBlock()` 用本场 `D.quotes` 里带 `sc` 字段的摘录当 SC 单元：观众原文作引用、她的 `jp/zh` 作跟帖，附「在原稿中定位」深链。数据来源可靠、不靠猜边界。
@@ -73,12 +83,9 @@
 
 ### 数据趋势页 `#/stats`（2026-12-13 定稿）
 
-跨场次的互动统计看板，导航「数据」入口，`app.js::renderStats()` + `assets/stats-charts.js`。页面走异步渲染：
-`renderStats()` 并行 `fetch('stats.json?v=<statsVer>')`、`import('./stats-charts.js')`、
-`fetch('formula-html.json?v=<statsVer>')`，三者就绪后调 `renderCharts(app, data, formulas)`，返回对象带 `dispose()`；
-`route()` 换页时先调 `ST.dispose()` 销毁图表与刷选插件，避免监听器堆叠。两个 json 都带 `meta.statsVer` 指纹换地址。
+跨场次的互动统计看板由 `pages/stats.js` 并行请求统计概览、公式和 `stats-charts.js` 图表模块。区间聚合数据 `stats-ranges.json` 在底部图表接近视口时加载。图表模块返回的清理函数由 `onPageLeave` 登记，换页时销毁图表、观察器和滑块。
 
-- **数据从哪来**：`site/data/stats.json` 由 `tools/exporters/export_stats.py --ssh v20` 从手机 capture 库导出
+- **数据从哪来**：`site/data/stats.json` 由 `tools/exporters/export_stats.py --ssh auto` 从手机 capture 库导出
   （**不进 build 链**，下播收尾手动跑，见 [SITE.md](SITE.md) / [WORKFLOW.md](../pipeline/WORKFLOW.md)）；2026-10 前的历史场次
   由 `tools/exporters/merge_stats.py` 把 `../hinome-events` 的场次融合进来（同一天优先我们自己的数据，`export_stats.py --uid-dump`
   先导出每场四类 uid 集合；金额单位两边不同：hinome 的 price 已是元、礼物数量在 count，我们自己的库 price 是金瓜子/厘）。
@@ -120,4 +127,4 @@
 - **本场高频词** `paintTranscript()`：对本场 `r.jp` 提 2–4 字汉字词与 3–8 字片假名词，过滤 `stopW` 后取频次前 14。点击跳到该词第一次出现的行（用 `jump(hit.t, true)` 的高亮，不另造机制）。它反映「这一场反复说什么」，与预设话题表是两套粒度。
 - **日语学习模式**：`state.learn` + `#learnMode` 开关，`renderList()` 不动 DOM 结构，靠 `.trlist.learn .tr .zh{display:none}` 隐藏译文；点 `.jp` 给该行加 `.show-zh` 展开。SC 块同属 `.tr`，自然生效。
 - **搜索语法**：`parseQuery()` 支持 `tag:` `date:` `sc:` `jp:` `zh:` 前缀，可混用。高亮词取 `ctx.text`（parseQuery 的字段），**不是 `ctx.term`**——`term` 是 `collect()` 的返回字段，写错会让 `markEsc()` 收到 undefined 并抛错。
-- **PWA**：`site/sw.js` + `site/manifest.webmanifest` 没有被 index.html 引用，靠 `gen_data.py::copy_static()` 手拷进 `.build/public/` 才会进 dist。manifest 由 `app.js` 末尾动态注入 `<link>`（避免 Vite 改写路径），SW 在 load 后同源注册。缓存名 `CACHE='live-archive-v6'`，**改 sw.js 内容时把版本号 +1**，否则旧缓存不会被清。注册时拼上构建期注入的 `window.__SWVER__` 指纹（`sw.js?v=`）绕开 GitHub Pages 的 10 分钟强缓存；`index.html` 头部的 `la-sw-reset-v7` 熔断脚本会一次性注销旧 SW / 清缓存并刷新，解开旧缓存死锁。SW 对 sw.js / manifest 自身直接透传网络、不缓存；网络失败时返回可控的 503。SW 只在 HTTPS/localhost 生效；缓存失败不影响站点。详见 [SITE.md](SITE.md) 的 Cloudflare 段。
+- **PWA**：`site/sw.js` + `site/manifest.webmanifest` 没有被 index.html 引用，靠 `gen_data.py::copy_static()` 手拷进 `.build/public/` 才会进 dist。manifest 由 `features/offline.js` 动态注入 `<link>`（避免 Vite 改写路径），SW 在 load 后同源注册。缓存名 `CACHE='live-archive-v6'`，**改 sw.js 内容时把版本号 +1**，否则旧缓存不会被清。注册时拼上构建期注入的 `window.__SWVER__` 指纹（`sw.js?v=`）绕开 GitHub Pages 的 10 分钟强缓存；`index.html` 头部的 `la-sw-reset-v7` 熔断脚本会一次性注销旧 SW / 清缓存并刷新，解开旧缓存死锁。SW 对 sw.js / manifest 自身直接透传网络、不缓存；网络失败时返回可控的 503。SW 只在 HTTPS/localhost 生效；缓存失败不影响站点。详见 [SITE.md](SITE.md) 的 Cloudflare 段。

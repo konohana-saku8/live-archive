@@ -17,8 +17,9 @@ package.json              Vite 构建依赖（vite 本身）
 vite.config.mjs           dev server / dist 构建；启动时自动调 tools/generators/gen_data.py
 site/
   index.html              {{TITLE}} {{DESC}} {{STREAMER}} 构建时替换，版本号构建后注入
-  assets/app.js           ES module；前端 hash 路由：#/ #/diary #/quotes #/timeline #/archive #/stats #/about（#/rhythm 重定向到摘录页）
-  assets/stats-charts.js  数据趋势页的图表模块（renderStats 动态 import）；首页指标也在其中
+  assets/app.js           初始化页面路由和全站交互
+  assets/core/router.js   前端 hash 路由：#/ #/diary #/quotes #/timeline #/archive #/stats #/about（#/rhythm 重定向到摘录页）
+  assets/stats-charts.js  数据趋势页的图表模块（renderStats 动态 import）
   assets/style.css
   brand/                 头像、favicon、全站随机氛围底图（--scene 切换）
   data/profile.json       主播名 / 标题 / 描述
@@ -80,7 +81,7 @@ python tools/exporters/export_dynamics.py           # B 站动态：默认 ssh �
 python tools/exporters/export_dynamics.py --db PATH # 改读本地 capture.db（通常为空，仅调试）
 
 # 数据页趋势（下播收尾：手机在线时跑，须在 export_dynamics.py 之后，读 dynamics.json）
-python tools/exporters/export_stats.py --ssh v20    # → site/data/stats.json；幂等，updated 字段每次会变
+python tools/phone.py  # 验证手机连接；刷新融合统计按日常归档技能第 3 步操作
 python tools/exporters/export_stats.py --db PATH    # 改读本地 capture.db（调试用）
 
 # 把近期 overrides 回写 DB（默认原文+译文；写前自动备份到 .data/backups/）
@@ -152,7 +153,7 @@ CI：`.github/workflows/pages.yml`，`site/**` / `tools/**` / 构建配置有推
 - 少于 20 条的片段 → 当作误录丢弃
 - 开场时间不在 `time_window` 内 → 跳过；`time_window_keep` 里登记的场次例外（见坑 5）
 - 话题靠 `TOPICS` 关键词表归类，顺即是优先级；表是照这批直播调的**经验规则**，不是通用分类器
-- 版本哈希 = data.js + app.js + style.css 三者，任一改动都会让浏览器重新取
+- 版本哈希覆盖去掉构建时刻的 data.js、assets/ 下所有 JS、MJS 和 CSS、sw.js 与 package-lock.json。逐字稿及搜索索引分片各自计算内容指纹。
 
 ### 读写边界（防止手改被覆写）
 
@@ -171,7 +172,7 @@ CI：`.github/workflows/pages.yml`，`site/**` / `tools/**` / 构建配置有推
 | `tools/fixes/fixes_data.json` / `tools/fixes/asr_fixes.py` | 编辑器 / 人工 | 能；全局修正，下次 export 生效 |
 
 - **`npm run build` 只跑 gen_data + Vite，不跑 export**。在编辑器里改的 `overrides.json` 必须先 `export.py`（或点编辑器「重建站点」）才会进 sessions 和 dist；只 build 的话，页面仍是旧译文。**编辑器保存摘录 / 行内修改本身也不会写 sessions**：摘录写 `quotes.json`，行内修改写 `overrides.json`，sessions 只在 export 时被重写。
-- **数据页 `stats.json` 也不进 build 链**：它只能由 `export_stats.py --ssh v20` 从手机库更新，下播收尾时手动跑（见 [WORKFLOW.md](../pipeline/WORKFLOW.md) 第 2 步）。只 build 不会刷新趋势图。
+- **统计不进 build 链**。手机端通过 `export_stats.py --ssh auto` 导出临时快照，再合并历史场次，见 [WORKFLOW.md](../pipeline/WORKFLOW.md) 第 2 步。
 - **`export.py` 会删文件**：`site/data/sessions/` 里存在、但这次从 DB 没生成出来的场次会被 `os.remove()`。`export_subs.py` 同理删 subs。「跳过」是时间窗过滤，不等于安全——被跳过且磁盘上有文件的场次也会进「移除」。
 - **会让 export 删除历史场次的配置改动**：`source.db` 指错（尤其旧的 C# 库）、`time_window` 改窄、`time_window_keep` 漏掉白天场、`session_gap_min` / `min_records` 改变导致场次文件名变化。动这些之前先 `export.py --dry-run`，确认「清掉 0」。
 - **编辑器「重建站点」= export → export_subs → gen_data → Vite**，同样有删除风险；DB 不稳时不要直接点，先手动 dry-run。
@@ -202,8 +203,8 @@ CI：`.github/workflows/pages.yml`，`site/**` / `tools/**` / 构建配置有推
 
 - 只导 `config.toml [capture] mid` 这位 up 主，按 `pub_ts` 倒序；正文开头的零宽空格由导出脚本去掉。正文、译文和配图都为空的动态（`DYNAMIC_TYPE_LIVE_RCMD` 开播推送）不导出，否则挂进日记会变成空卡片。
 - **不在站上单独成页**：gen_data 按日期把动态挂进对应那篇日记的 `diary[].dyn`（同一天两场按时间就近分配，例如 16:32 归 16:33 那场），日记详情页在正文前渲染这一栏；当天没有日记、或那篇没有动态，就都不出现。`DATA.dynamics` 顶层数组已取消，总数仍在 `meta.dynamicCount`。
-- capture 本机库通常为空，脚本默认 ssh 到 `v20` 只读查手机库；加 `--db PATH` 才切本地库。重新抓过动态后重跑导出 + 构建。
-- 手机地址可能随搬家 / 换网络变化，**一律以 `~/.ssh/config` 的 `v20` 为准，文档和脚本都不写死 IP**；换了网络只改 ssh config，不改导出脚本或日记。
+- `--ssh auto` 自动发现并只读查询手机。加 `--db PATH` 读本地库，优先于手机连接。
+- 手机换 IP 无需改配置。发现协议、首次配对和排错见 [PHONE.md](../pipeline/PHONE.md)。
 
 `quotes.json`（list）
 

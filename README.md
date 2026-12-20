@@ -17,11 +17,14 @@ docs/                    维护文档（不在站点发布）
   notes/                 坑与待确认
 config.toml              本机配置（db 路径、切场阈值、时间窗），**不入库**
 config.example.toml      配置模板：复制成 config.toml 后按机器修改
-package.json             Vite 构建（唯一的 npm 依赖就是 vite 本身）
+package.json             Vite 8（Rolldown）构建、图表及公式等依赖
 vite.config.mjs          dev server 与 dist 构建配置；构建前自动跑 tools/generators/gen_data.py
 site/
   index.html             页面骨架，构建时替换 {{TITLE}} {{DESC}} {{STREAMER}}
-  assets/                app.js（ES module，前端路由与检索）、style.css
+  assets/                app.js（应用入口）、style.css、search.mjs（检索索引查询）、stats-charts.js（图表）
+    core/                路由、数据加载、页面生命周期、日历和格式化
+    pages/               首页、日记、摘录、时间线、存档、数据、关于
+    features/            搜索浮层、逐字稿、分享卡片、导航、音乐和离线支持等
   brand/                 头像与 favicon
   data/
     profile.json         主播名、标题、站点描述
@@ -49,7 +52,7 @@ editor/
 你确认内容没问题后，直接在仓库根 `git push origin main`，随后 GitHub Actions 自动发布。
 **不要跑 `publish.cmd --push` / `python tools/build/publish.py --push`**：它会重跑 export + build，并自动 commit
 一个只有时间戳的 data 提交；AI 收尾时 `dist/` 已最新，直接 push 即可。origin 的 fetch/push 走 443
-（`ssh://git@ssh.github.com:443/...`）。capture 手机地址可能变，一律以 `~/.ssh/config` 的 `v20` 为准，不写死 IP。
+（`ssh://git@ssh.github.com:443/...`）。编辑器 Pull 和手机导出通过 live-capture 自动发现地址，首次配置和排错见 [手机连接](docs/pipeline/PHONE.md)。
 入口与流程见 [.skills/live-archive-daily/SKILL.md](.skills/live-archive-daily/SKILL.md)。
 
 入口：
@@ -67,6 +70,7 @@ publish.cmd --dry-run      :: 只报告会改什么，不写文件、不提交
 python tools/exporters/export.py         # 从数据库同步场次（幂等，内容没变不落盘）
 npm run dev                              # 开发模式：http://localhost:8799/（改数据自动重产）
 npm run build                            # 生成 dist/（等价于 python tools/build/build.py）
+node tools/build/check_search.mjs        # 构建后对照全库扫描、分片指纹和统计源数据
 python -m http.server 8799 -d dist       # 预览构建产物，固定 8799（占住 dist/，重建前先停）
 python tools/build/publish.py            # 导出 → 构建校验 → commit（默认不推送）
 python tools/build/publish.py --push     # 旧入口，不推荐（会重跑 export+build 并加时间戳 data 提交）

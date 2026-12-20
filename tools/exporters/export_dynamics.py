@@ -6,7 +6,7 @@
 
   python tools/exporters/export_dynamics.py            # 按配置（手机 ssh）
   python tools/exporters/export_dynamics.py --db PATH  # 只读本地库
-  python tools/exporters/export_dynamics.py --ssh v20 --mid 2094031249
+  python tools/exporters/export_dynamics.py --ssh auto --mid 2094031249
 
 输出幂等：内容没变就不重写文件。
 """
@@ -23,6 +23,7 @@ for _p in (os.path.dirname(os.path.abspath(__file__)), os.path.join(_TOOLS, 'fix
            os.path.join(_TOOLS, 'exporters'), _TOOLS):
     sys.path.insert(0, _p)
 import common
+import phone
 
 COLS = ['dyn_id', 'mid', 'pub_ts', 'dyn_type', 'text',
         'text_trans', 'pics', 'jump_url', 'fetched_at']
@@ -89,7 +90,7 @@ def fetch_rows(ssh, db, mid):
     if ssh:
         # 整段代码用单引号包住给远端 shell；片段里只用双引号，避免引号打架
         code = "python3 -c '" + REMOTE.format(cols=json.dumps(COLS), mid=int(mid)) + "'"
-        out = subprocess.check_output(['ssh', ssh, code], text=True)
+        out = subprocess.check_output([*phone.export_command(ssh), code], text=True)
     else:
         if not db or not os.path.exists(db):
             raise SystemExit('找不到 capture.db：%r（或用 --ssh 指定手机）' % db)
@@ -147,7 +148,7 @@ def main():
     cfg = common.load_config()
     cap = cfg.get('capture', {})
     ap = argparse.ArgumentParser()
-    ap.add_argument('--ssh', default=cap.get('ssh') or '', help='远端 ssh 别名，留空读本地库')
+    ap.add_argument('--ssh', default=cap.get('ssh') or '', help='auto 自动发现手机，或显式指定其他 SSH 目标，留空读本地库')
     ap.add_argument('--db', default=None, help='本地 capture.db 路径；给了就只读本地库')
     ap.add_argument('--mid', type=int, default=int(cap.get('mid') or 0), help='只导出这位 up 主')
     ap.add_argument('--out', default=os.path.join(cfg['site']['dir'], 'data', 'dynamics.json'))

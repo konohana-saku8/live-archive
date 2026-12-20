@@ -23,8 +23,8 @@ dist = "dist"          # 构建产物（不入库，由 CI 生成）
 # 主播动态来自 live-capture 抓下来的 dynamics 表。
 # 默认走 ssh 只读手机库；不需要动态时把 ssh / db 留空即可。
 [capture]
-ssh = ""               # 本机 ~/.ssh/config 里的别名，例如 "v20"
-db = ""                # 手机上的 capture.db 路径
+ssh = "auto"           # 自动发现手机，首次配置见 docs/pipeline/PHONE.md；留空读本地库
+db = ""                # 本地 capture.db 路径
 mid = 0                # 只导出这位 up 主的动态
 
 [publish]

@@ -41,18 +41,19 @@ cd D:/HibaneHinome/live-archive && python tools/exporters/export.py
 
 ### 3. 取手机库的 SC 与动态，并更新数据页
 
-capture 地址可能变，**一律用 `~/.ssh/config` 里的别名 `v20`，不要写死 IP**（搬家 / 换网络只改 ssh config）。当场次数据拿不到时先 `ssh -o ConnectTimeout=12 v20 'echo OK'`，不通再试 adb。
+编辑器 Pull 和导出共用 [自动发现与 SSH 身份核验](../../docs/pipeline/PHONE.md)。用 `python tools/phone.py` 验证连接。优先验证上次地址、Windows 同一 MAC 的邻居记录，再尝试 UDP 8766。若 UDP 无应答且已知手机当前 IP，用 `python tools/phone.py --ip 手机当前IP` 核验并更新缓存。健康接口的 `lan_ip` 可能过期，主机密钥不匹配时停止并核实设备。
 
 ```bash
-python tools/exporters/export_dynamics.py            # 更新 site/data/dynamics.json（禁止手改）
-python tools/exporters/export_stats.py --ssh v20     # 更新 site/data/stats.json（数据页趋势，会冲掉融合数据）
-ssh v20 'python3 - <<PY ... PY'            # 只读查当天 sc_message / danmaku / dynamics
+python tools/exporters/export_dynamics.py --ssh auto  # 先更新动态
+python tools/phone.py --python < query.py             # 可选，传入只读查询脚本（bash）
+# PowerShell 可用 Get-Content -Raw -Encoding utf8 query.py | python tools/phone.py --python
 ```
 
 **2026-12 起 stats.json 含 hinome-events 融合的历史场次（10-03 起共 72 场）**：`export_stats.py` 只导出手机库（36 场），
 直接跑会把融合部分冲掉。更新数据页的完整顺序是：
 ```bash
-python tools/exporters/export_stats.py --ssh v20 --uid-dump .state/_uid_dump.json --base-out .state/_stats_base.json  # 同时导出四类 uid 集合与纯手机库场次快照
+python -c "from pathlib import Path; Path('.state').mkdir(exist_ok=True)"
+python tools/exporters/export_stats.py --ssh auto --uid-dump .state/_uid_dump.json --base-out .state/_stats_base.json  # 同时导出四类 uid 集合与纯手机库场次快照
 python tools/exporters/merge_stats.py --hinome ../hinome-events --uid-dump .state/_uid_dump.json --base .state/_stats_base.json  # 用纯手机库快照融合重算
 ```
 （路径相对 live-archive 仓库根，hinome-events 在上一级；融合约几秒到 3 分钟。同一天重叠用我们自己的数据，金额单位两边不同由脚本换算。）
@@ -107,7 +108,7 @@ origin 走 443（`ssh://git@ssh.github.com:443/...`）；`dist` 已最新时**�
 | 跨零点查不到记录 | 用 `start + dur*60` 算 end，不要用当天 24:00 |
 | 摘录挂不上场次 | `t` 写错或与场次 `date` 不一致，看构建警告 |
 | 本地与 CI 哈希不一致 | CRLF/LF 差异，`build.py` 已统一写 LF |
-| 手机库连不上 | 地址以 `v20` 为准，不通先测连通性，别急着改成写死 IP |
+| 手机库连不上 | 先用 `python tools/phone.py` 诊断，离线时保留已有统计，记录跳过原因 |
 | SC 只在 SC 里搜不到 | 提问可能来自弹幕；SC 和弹幕都要搜 |
 | 查库 0 条但明明有 | 时间参数没带日期，见流程第 3 步 |
 | 数据页图表没更新 | `export_stats.py` 没跑或手机离线；它不进 `npm run build`，且须在 `export_dynamics.py` 之后 |

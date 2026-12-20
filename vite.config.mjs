@@ -158,7 +158,7 @@ export default defineConfig({
     emptyOutDir: true,
     // 不做内联：图片在小体积时也会被 Vite 塞成 data URI，产物形态就和旧版不一样了
     assetsInlineLimit: 0,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         // 不按内容改名：版本号由上面统一注入，产物路径与旧 build.py 保持一致
         entryFileNames: 'assets/app.js',
