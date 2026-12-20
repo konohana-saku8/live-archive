@@ -1,3 +1,4 @@
+import { renderChristmas } from '../pages/christmas.js';
 import { renderStats } from '../pages/stats.js';
 import { app, beginPage, quiet, pageTok, loadingPage, failPage } from './view.js';
 import { renderQuotes } from '../pages/quotes.js';
@@ -53,16 +54,7 @@ function route() {
   }
   else if (r.view === 'timeline') { setNav('timeline'); renderTimeline(); }
   else if (r.view === 'stats') { setNav('stats'); renderStats(); }
-  else if (r.view === 'christmas') {
-    setNav('christmas');
-    const token = pageTok;
-    loadingPage('CHRISTMAS', '火羽的圣诞夜', '正在布置圣诞树…');
-    import('../pages/christmas.js').then(({ renderChristmas }) => {
-      if (token === pageTok) renderChristmas();
-    }).catch(() => {
-      if (token === pageTok) failPage('圣诞专场加载失败，请刷新重试。');
-    });
-  }
+  else if (r.view === 'christmas') { setNav('christmas'); renderChristmas(); }
   else if (r.view === 'annual') {
     setNav('annual');
     const token = pageTok;
@@ -114,7 +106,22 @@ function updateProgress() {
   document.body.classList.toggle('is-scrolled', window.pageYOffset > 24);
 }
 
+// 上线日起展示 14 个自然日，按档案站的北京时间计算，不记录访客状态。
+function markNewPages() {
+  const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+  for (const link of document.querySelectorAll('.nav a[data-added]')) {
+    const days = (Date.parse(today) - Date.parse(link.dataset.added)) / 86400000;
+    if (days >= 0 && days < 14) {
+      const badge = document.createElement('span');
+      badge.className = 'nav-new';
+      badge.textContent = '新';
+      link.append(badge);
+    }
+  }
+}
+
 function startRouter() {
+  markNewPages();
   window.addEventListener('scroll', updateProgress, { passive: true });
   window.addEventListener('resize', updateProgress, { passive: true });
   window.addEventListener('hashchange', route);
