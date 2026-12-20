@@ -3,13 +3,22 @@ import { app, setFoot } from '../core/view.js';
 
 export function renderChristmas() {
   const session = D.sessions.find(s => s.key === '2026-12-20_0018');
-  app.innerHTML = `<section class="hero hero-sm">
+  const timestamp = time => session
+    ? `<a href="#/archive/${session.id}?t=${encodeURIComponent(time)}" aria-label="查看 ${time} 的直播原文">${time} ↗</a>`
+    : '';
+  app.innerHTML = `<section class="hero hero-sm christmas-preview">
     <div class="hero-copy">
       <div class="kicker">CHRISTMAS 2026　·　圣诞特辑预告</div>
-      <h1>火羽的<span class="accent">圣诞回忆</span></h1>
-      <p class="lead">圣诞节快到了，先听火羽讲一小段往事。<br>那年学校的圣诞会，礼拜堂里熄了灯，每个人手里都亮着一支蜡烛。</p>
+      <h1>和火羽一起<span class="accent">过圣诞</span></h1>
+      <p class="lead">12 月 20 日凌晨，火羽聊到了圣诞安排。</p>
+      <ul class="christmas-notes">
+        <li><span>圣诞节当天，火羽会照常开播。</span>${timestamp('00:29:50')}</li>
+        <li><span>直播间的 BGM 也会换成圣诞曲。</span>${timestamp('00:32:51')}</li>
+      </ul>
     </div>
     <figure class="pull" hidden>
+      <p class="kicker">火羽的圣诞回忆</p>
+      <p class="christmas-story">说起学生时代的圣诞会，火羽记得礼拜堂里熄了灯，大家手里各拿着一支蜡烛。</p>
       <blockquote></blockquote>
       <figcaption>
         <span>火羽ひのめ</span>

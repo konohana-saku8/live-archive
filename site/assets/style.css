@@ -523,6 +523,15 @@ a.hl .hl-dot{
   a.hl .hl-cap em{font-size:10px}
 }
 
+/* 圣诞预告 */
+.christmas-preview h1{font-size:clamp(30px,10.5vw,84px)}
+.christmas-notes{list-style:none;margin:12px 0 0;padding:0;max-width:540px}
+.christmas-notes li{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 14px;padding:8px 0;border-bottom:1px solid var(--line);color:var(--ink)}
+.christmas-notes a{font:12px var(--mono);color:var(--fire-soft);white-space:nowrap}
+.christmas-notes a:hover{text-decoration:underline}
+.christmas-story{margin:0 0 10px;color:var(--dim)}
+.christmas-preview .kicker{margin:0 0 12px}
+
 /* ---------- 大引言：隔一段打一次节奏，别让整页都是等宽卡片 ---------- */
 .pull{
   margin:0;padding:42px 0 38px 26px;position:relative;
