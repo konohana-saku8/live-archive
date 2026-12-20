@@ -260,6 +260,6 @@ npm run build
 
 生成器读取桌面版的年度清单、用户索引、事件包、语录和 0 号账户示例报告。先在桌面项目准备同一年度的 `preview.html`。更新时一并检查 `site/annual/` 和 `site/assets/annual/preview.json`。日常站点构建直接复制年度包，无需桌面项目。
 
-网页只接受纯数字 UID。提交后，`site/assets/annual/worker.js` 先下载索引，找不到该用户就停止。命中后下载其余分包，按清单校验字节数和 SHA-256。分包包含按原始顺序排列的事件，每行最多 4096 条。Web Worker 分两次读取同一组压缩数据，计算个人统计和同场观众。聚合口径见 `aggregate.js`，对应桌面版 `report-worker.js`。十章报告在沙箱 iframe 中显示，下载为可离线打开的单文件 HTML。使用支持 Web Worker 和 DecompressionStream 的 HTTPS 或 localhost 浏览器。
+网页只接受纯数字 UID。提交后，`site/assets/annual/worker.js` 先下载索引，找不到该用户就停止。命中后下载其余分包，按清单校验字节数和 SHA-256。分包包含按原始顺序排列的事件，每行最多 4096 条。Web Worker 分两次读取同一组压缩数据，计算个人统计和同场观众。聚合口径见 `aggregate.js`，对应桌面版 `report-worker.js`。九章报告在年度报告标签页内展示，使用 Shadow DOM 隔离样式并继承本站主题。最长弹幕保留原文并自动换行。下载的单文件 HTML 可离线打开，仅包含渲染后的报告，不附带原始统计对象。使用支持 Web Worker 和 DecompressionStream 的 HTTPS 或 localhost 浏览器。
 
 **发布边界**　UID 是查询条件，不能验证身份。静态数据包包含全体观众的 UID、昵称、发言、时间和消费信息，任何能访问站点的人都能下载并解压。匿名选项仅隐藏所生成报告中的账户标识，仍含发言原文和消费记录。公开发布前需确认数据可公开。若只允许本人查看，需改用带身份验证的服务，不能直接发布这些分包。

@@ -1,0 +1,70 @@
+/* 站内继承主题变量。独立下载的文档使用同一套默认配色。 */
+body{
+  --bg:#0a0807;--panel:#161210;--ink:#f4eee6;--ink-2:#e2d8cc;--dim:#cdbfb0;
+  --fire:#ff7a45;--fire-soft:#ffa172;--gold:#e8c489;
+  --line:#ffffff14;--line-strong:#ffffff24;
+  --jp:"Songti SC","Noto Serif SC",serif;--mono:ui-monospace,monospace;
+  color:var(--ink);font:15px/1.7 "PingFang SC","Microsoft YaHei",sans-serif;
+  margin:auto;padding:0 18px;max-width:996px;background:radial-gradient(ellipse at top,#372018,transparent 800px),var(--bg);
+}
+:host{display:block}
+*{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+h1,h2,h3,p,ul{margin:0;padding:0}
+h1,h2,.keyword,.quote,.text{font-family:var(--jp)}
+.hero{text-align:center;padding:clamp(38px,7vw,76px) 0;text-shadow:0 2px 16px #100905}
+.year-tag,.label{font:500 13px var(--mono);letter-spacing:.16em;color:var(--gold)}
+.year-tag,.label{display:flex;gap:14px;align-items:center}
+.year-tag{justify-content:center}
+.year-tag:before,.year-tag:after,.label:after{content:"";height:1px;width:60px;background:linear-gradient(90deg,var(--gold),transparent)}
+.year-tag:before{transform:rotate(180deg)}
+h1{font-size:clamp(24px,4vw,38px);letter-spacing:.05em;margin:10px 0}
+.who,.sub,.meta-line,.name,.badge p,.mini span,footer,.title-row span,.row span{color:var(--dim);font-size:14px}
+.who b,.keys,.quote,.text{color:var(--ink)}
+.keyword{font-size:clamp(46px,8vw,82px);line-height:1.35;letter-spacing:.08em;font-weight:600;color:var(--fire-soft);margin:20px 0 10px}
+.keys{font-size:14px}
+.sec{margin-bottom:clamp(42px,6vw,74px)}
+h2{font-size:clamp(25px,4vw,36px);line-height:1.4;margin:10px 0}
+.sub{margin-bottom:20px;text-shadow:0 1px 5px #100905}
+.grid,.mini-grid{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card,.badge{border:1px solid var(--line-strong);border-radius:20px;padding:clamp(18px,3vw,30px);background:linear-gradient(135deg,#33231bec,#151110ed);backdrop-filter:blur(18px)}
+.title-row,.row,.msg-list li,.legend>div{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.title-row{flex-wrap:wrap;margin-bottom:14px}
+h3{font-size:17px}
+.timeline{border-left:2px solid var(--fire);padding-left:18px}
+.quote,.text{font-size:clamp(18px,2.4vw,24px);line-height:1.85;white-space:pre-wrap;margin:12px 0}
+#longest{max-width:100%;overflow-wrap:anywhere;white-space:pre-wrap;margin-bottom:0}
+.num,.rank-big,.mini b,.donut b{font:600 clamp(21px,3.1vw,34px)/1.4 var(--mono);color:var(--fire-soft)}
+.unit,.cnt,em{font-size:13px;color:var(--gold);font-style:normal;margin-left:5px}
+.cnt{flex:none}
+.track{background:var(--line-strong);height:7px;margin:14px 0 6px;border-radius:8px}
+.fill{background:linear-gradient(90deg,var(--fire),var(--gold));height:100%;border-radius:inherit}
+.row,.msg-list li,.legend>div{padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child,.msg-list li:last-child,.legend>div:last-child{border:0}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border-radius:12px;background:#ff995515;border:1px solid #ff995524;color:var(--ink-2);font-size:14px;padding:4px 10px;max-width:100%}
+.spending{display:flex;gap:28px;flex-wrap:wrap;align-items:center;justify-content:center}
+.donut,.mid{display:grid;place-items:center;border-radius:50%;aspect-ratio:1}
+.donut{width:min(190px,100%)}
+.mid{width:84%;background:var(--panel);align-content:center}
+.donut b{font-size:21px}
+.legend{flex:1 1 210px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:10px}
+.icon{font-size:25px}
+.badge b{font-size:18px;display:block;margin:7px 0}
+.row b{text-align:right;font-size:14px}
+.mini b,.mini span{display:block}
+.mini b{font-size:20px}
+.share{text-align:center}
+button{cursor:pointer;color:var(--bg);background:linear-gradient(120deg,var(--gold),var(--fire-soft));border:0;border-radius:25px;padding:12px 22px;font:inherit;font-weight:600;margin:12px 0}
+footer{font-size:12px;border-top:1px solid var(--line);padding:22px 0 36px}
+@media(max-width:740px){
+  .g2,.g3{grid-template-columns:1fr}
+  .g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid{gap:10px}
+  .stat{padding:15px 12px}
+  .title-row{gap:4px 10px}
+  .title-row span,.name,.meta-line,.mini span{font-size:13px}
+  .keys{font-size:12px}
+}
