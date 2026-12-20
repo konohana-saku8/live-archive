@@ -58,7 +58,7 @@ function route() {
     const token = pageTok;
     loadingPage('ANNUAL REPORT', '年度报告', '正在打开年度报告…');
     import('../pages/annual.js').then(({ renderAnnual }) => {
-      if (token === pageTok) renderAnnual();
+      if (token === pageTok) renderAnnual(r.seg1);
     }).catch(() => {
       if (token === pageTok) failPage('年度报告页面加载失败，请刷新重试。');
     });

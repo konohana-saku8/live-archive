@@ -7,11 +7,6 @@ export function renderReport(root, R) {
   const $ = id => root.getElementById(id);
   const nf = n => Number(n || 0).toLocaleString('zh-CN');
 
-  $('yearTag').textContent = R.meta.year + ' · ANNUAL REPORT';
-  $('who').innerHTML = '致 <b>' + esc(R.meta.name || R.meta.uid) + '</b> · uid ' + esc(R.meta.uid);
-  $('keyword').textContent = R.hero.keyword;
-  $('keys').textContent = R.hero.keywords.map((k,i) => (i+1) + ' / ' + k).join('　·　');
-
   $('firstSub').textContent = R.first
     ? '你第一次出现在这份存档里是 ' + R.first.time + '。从那天起，弹幕区多了一个熟悉的 ID。'
     : '这一年，你们还没有在这份存档里相遇。';
@@ -125,10 +120,10 @@ export function renderReport(root, R) {
   function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 }
 
-export function offlineReport(root) {
+export function offlineReport(root, header) {
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>火羽粉丝年度报告</title></head><body>${root.innerHTML}
+<title>火羽粉丝年度报告</title></head><body>${header.outerHTML}${root.innerHTML}
 <script>
 document.getElementById('copyBtn').onclick = async function () {
   try {

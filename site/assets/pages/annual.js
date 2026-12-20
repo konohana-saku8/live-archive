@@ -20,13 +20,33 @@ function reportView(report, anonymous) {
   return view;
 }
 
-export function renderAnnual() {
-  app.innerHTML = `<section class="yr">
-    <header>
-      <div class="yr-year"><i></i>${year}<i></i></div>
-      <h1>与火羽的这一年</h1>
-      <p>收录 ${num(sessions)} 场直播 · 数据截至 ${through.replaceAll('-', '.')}</p>
-    </header>
+// 只在当前年度报告栏目内暂存一次查询。地址和浏览器存储都不写入 UID。
+let current;
+let draft = '';
+let masked = false;
+
+export function renderAnnual(detail) {
+  onPageLeave(() => {
+    if (location.hash.split('/')[1] !== 'annual') {
+      current = undefined;
+      draft = '';
+      masked = false;
+    }
+  });
+  if (detail === 'sample') return renderDetail(reportView(preview, true), 'preview');
+  if (detail) {
+    if (detail === current?.key) return renderDetail(current.view, current.filename);
+    location.replace('#/annual');
+    return;
+  }
+  app.innerHTML = `<section class="yr dwrap">
+    <div class="hero hero-sm">
+      <div class="hero-copy">
+        <div class="kicker">ANNUAL REPORT · ${year}</div>
+        <h1 class="dtitle-lg">与火羽的这一年</h1>
+        <p class="lead">收录 ${num(sessions)} 场直播 · 数据截至 ${through.replaceAll('-', '.')}</p>
+      </div>
+    </div>
     <form class="yr-form" novalidate>
       <label for="annualUid">B 站 UID</label>
       <div class="yr-entry">
@@ -44,14 +64,6 @@ export function renderAnnual() {
       <div id="yr-status" role="status"></div>
       <small>先下载 ${size(index.bytes)} 索引，找到 UID 后再下载全年数据。查询和统计在浏览器内完成。匿名分享会隐藏昵称与 UID，仍保留弹幕原文、时间和消费统计，分享前请核对。</small>
     </form>
-  </section>
-  <section class="yr-result" hidden aria-label="火羽粉丝年度报告">
-    <div class="yr-actions">
-      <button type="button" id="yr-back">← 重新查询</button>
-      <button type="button" id="yr-copy">复制总结</button>
-      <a id="yr-save">下载 HTML</a>
-    </div>
-    <div id="yr-report"></div>
   </section>`;
   setFoot();
   const el = id => document.getElementById(id);
@@ -60,58 +72,24 @@ export function renderAnnual() {
   const status = el('yr-status'), meter = el('yr-meter');
   const bar = meter.querySelector('progress'), amount = el('yr-amount');
   const mask = el('yr-mask'), demo = el('yr-demo'), cancel = el('yr-cancel');
-  const landing = app.querySelector('.yr'), result = app.querySelector('.yr-result');
-  const root = el('yr-report').attachShadow({ mode: 'open' });
-  const save = el('yr-save'), copy = el('yr-copy');
-  let worker, reportUrl;
+  input.value = draft;
+  mask.checked = masked;
+  let worker;
 
-  function release() {
-    if (reportUrl) URL.revokeObjectURL(reportUrl);
-    reportUrl = null;
-    save.removeAttribute('href');
-    copy.onclick = null;
-    root.replaceChildren();
-  }
   function stop() {
     worker?.terminate();
     worker = null;
     cancel.hidden = true;
     input.disabled = submit.disabled = demo.disabled = mask.disabled = false;
   }
-  onPageLeave(() => {
-    stop();
-    release();
-  });
-  el('yr-back').onclick = () => {
-    release();
-    result.hidden = meter.hidden = true;
-    status.textContent = '';
-    landing.hidden = false;
-    input.focus({ preventScroll: true });
-    window.scrollTo(0, 0);
-  };
+  onPageLeave(stop);
 
-  function show(report, sample = false) {
-    const anonymous = sample || mask.checked;
-    renderReport(root, reportView(report, anonymous));
-    const html = offlineReport(root);
-    reportUrl = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
-    save.href = reportUrl;
-    save.download = year + '_' + (sample ? 'preview' : anonymous ? 'anonymous' : report.meta.uid) + '.html';
-    copy.textContent = '复制总结';
-    const copyBottom = root.getElementById('copyBtn');
-    copy.onclick = copyBottom.onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(report.shareText);
-        copy.textContent = copyBottom.textContent = '已复制 ✓';
-      } catch { copy.textContent = copyBottom.textContent = '请手动复制末尾文案'; }
-    };
-    landing.hidden = true;
-    result.hidden = false;
-    el('yr-back').focus({ preventScroll: true });
-    window.scrollTo(0, 0);
+  function openDetail(key) {
+    draft = input.value;
+    masked = mask.checked;
+    location.hash = '/annual/' + key;
   }
-  demo.onclick = () => show(preview, true);
+  demo.onclick = () => openDetail('sample');
   input.oninput = () => {
     status.textContent = '';
     meter.hidden = true;
@@ -152,8 +130,12 @@ export function renderAnnual() {
         if (data.status) { status.textContent = data.status; return; }
         stop();
         if (data.report) {
-          status.textContent = '完整年度报告已生成。';
-          show(data.report);
+          current = {
+            key: 'report-' + Date.now().toString(36),
+            view: reportView(data.report, mask.checked),
+            filename: mask.checked ? 'anonymous' : data.report.meta.uid
+          };
+          openDetail(current.key);
         } else if (data.error === 'missing') {
           status.textContent = year + ' 年存档中没有这个 UID，已停止下载。';
         } else {
@@ -166,5 +148,53 @@ export function renderAnnual() {
       stop();
       status.textContent = '无法启动年度报告，请刷新后重试。';
     }
+  };
+}
+
+function renderDetail(report, filename) {
+  app.innerHTML = `<article class="yr-result dwrap">
+    <section class="hero hero-sm">
+      <div class="hero-copy">
+        <a class="back yr-back" id="yr-back" href="#/annual">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 12H4m7-7-7 7 7 7"/>
+          </svg>
+          返回年度报告
+        </a>
+        <header>
+          <div class="kicker">ANNUAL REPORT · ${year}</div>
+          <h1 class="dtitle-lg">${filename === 'preview' ? '示例报告' : '年度报告'} · <span class="accent" id="keyword"></span></h1>
+          <p class="lead" id="who"></p>
+          <div class="dinfo dmeta-row" id="keys"></div>
+        </header>
+        <div class="hero-cta">
+          <button class="btn" id="yr-copy">复制总结</button>
+          <a class="btn primary" id="yr-save">下载 HTML</a>
+        </div>
+      </div>
+    </section>
+    <div id="yr-report"></div>
+    <div class="dlinks"><a href="#/annual">← 返回重新查询</a></div>
+  </article>`;
+  setFoot();
+  const header = app.querySelector('.yr-result header');
+  header.querySelector('#keyword').textContent = report.hero.keyword;
+  header.querySelector('#who').textContent = '致 ' + (report.meta.name || report.meta.uid) + ' · UID ' + report.meta.uid;
+  header.querySelector('#keys').textContent = report.hero.keywords.join(' · ');
+
+  const root = app.querySelector('#yr-report').attachShadow({ mode: 'open' });
+  renderReport(root, report);
+  const html = offlineReport(root, header);
+  const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+  onPageLeave(() => URL.revokeObjectURL(url));
+  const save = app.querySelector('#yr-save');
+  save.href = url;
+  save.download = year + '_' + filename + '.html';
+  const copy = app.querySelector('#yr-copy'), copyBottom = root.getElementById('copyBtn');
+  copy.onclick = copyBottom.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(report.shareText);
+      copy.textContent = copyBottom.textContent = '已复制 ✓';
+    } catch { copy.textContent = copyBottom.textContent = '请手动复制末尾文案'; }
   };
 }
