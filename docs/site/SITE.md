@@ -18,7 +18,7 @@ vite.config.mjs           dev server / dist 构建；启动时自动调 tools/ge
 site/
   index.html              {{TITLE}} {{DESC}} {{STREAMER}} 构建时替换，版本号构建后注入
   assets/app.js           初始化页面路由和全站交互
-  assets/core/router.js   前端 hash 路由：#/ #/diary #/quotes #/timeline #/archive #/stats #/about（#/rhythm 重定向到摘录页）
+  assets/core/router.js   前端 hash 路由：#/ #/diary #/quotes #/timeline #/archive #/stats #/annual #/christmas #/about（#/rhythm 重定向到摘录页）
   assets/stats-charts.js  数据趋势页的图表模块（renderStats 动态 import）
   assets/style.css
   annual/                 年度报告分片及 manifest.json，每年独立更新
@@ -263,3 +263,7 @@ npm run build
 网页只接受纯数字 UID。提交后，`site/assets/annual/worker.js` 先下载索引，找不到该用户就停止。命中后下载其余分包，按清单校验字节数和 SHA-256。分包包含按原始顺序排列的事件，每行最多 4096 条。Web Worker 分两次读取同一组压缩数据，计算个人统计和同场观众。聚合口径见 `aggregate.js`，对应桌面版 `report-worker.js`。年度报告沿用日记的站内详情导航。入口为 `#/annual`，示例为 `#/annual/sample`。生成后跳转至 `#/annual/report-<临时标识>`，地址不含 UID。仅在当前栏目内暂存最近一次结果，刷新或离开栏目后，旧详情链接会回到查询页。详情页复用日记页头与按钮，九章正文使用 Shadow DOM 隔离样式并继承本站主题。最长弹幕保留原文并自动换行。下载的单文件 HTML 可离线打开，仅包含渲染后的报告，不附带原始统计对象。使用支持 Web Worker 和 DecompressionStream 的 HTTPS 或 localhost 浏览器。
 
 **发布边界**　UID 是查询条件，不能验证身份。静态数据包包含全体观众的 UID、昵称、发言、时间和消费信息，任何能访问站点的人都能下载并解压。匿名选项仅隐藏所生成报告中的账户标识，仍含发言原文和消费记录。公开发布前需确认数据可公开。若只允许本人查看，需改用带身份验证的服务，不能直接发布这些分包。
+
+## 圣诞夜专场
+
+`#/christmas` 可从导航进入，12 月首页还会显示专场按钮。场景由 `site/assets/pages/winter-scene.js` 绘制，支持暂停飘雪和切换灯光。浏览器开启减少动态效果时默认静止。礼物首次打开时才读取摘录，按 `christmas.js` 的原句定位，链接回对应逐字稿时间点。更新摘录后，无法匹配的片段会自动跳过。

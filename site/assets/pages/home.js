@@ -187,6 +187,7 @@ function renderHome() {
           '<a class="btn primary" href="#/quotes">读摘录 →</a>' +
           '<a class="btn" href="#/archive">进存档</a>' +
           '<a class="btn" href="#/annual">年度报告</a>' +
+          (new Date().getMonth() === 11 ? '<a class="btn noel-invite" href="#/christmas">✧ 圣诞夜</a>' : '') +
         '</div>' +
       '</div>' +
 

@@ -53,6 +53,16 @@ function route() {
   }
   else if (r.view === 'timeline') { setNav('timeline'); renderTimeline(); }
   else if (r.view === 'stats') { setNav('stats'); renderStats(); }
+  else if (r.view === 'christmas') {
+    setNav('christmas');
+    const token = pageTok;
+    loadingPage('CHRISTMAS', '火羽的圣诞夜', '正在布置圣诞树…');
+    import('../pages/christmas.js').then(({ renderChristmas }) => {
+      if (token === pageTok) renderChristmas();
+    }).catch(() => {
+      if (token === pageTok) failPage('圣诞专场加载失败，请刷新重试。');
+    });
+  }
   else if (r.view === 'annual') {
     setNav('annual');
     const token = pageTok;
