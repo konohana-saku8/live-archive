@@ -5,9 +5,7 @@
 // `npx vite build` 也能得到完整产物；CI 没有本地数据库时 Python 会沿用
 // 仓库里已入库的 site/data/subs。
 //
-// 产物形态必须和旧的 tools/build/build.py 保持一致：assets/app.js、assets/style.css、
-// assets/data.js、brand/、subs/、.nojekyll，
-// 版本号统一挂在 data / app / style 三个 URL 上。
+// JS 模块由 Vite 统一生成带哈希的文件名，data.js 和 style.css 使用 ?v= 版本号。
 import { defineConfig } from 'vite'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -133,8 +131,8 @@ function archivePlugin() {
       // HTML 里的资源 URL 是 Vite 在 generateBundle 阶段才写的，必须等产物落盘后再收尾
       const indexPath = path.join(outDir, 'index.html')
       let html = fs.readFileSync(indexPath, 'utf8')
-      // 版本号统一挂在 data / app / style 三个 URL 上；内容不变就不换版本
-      html = html.replace(/((?:src|href)="[^"]*assets\/(?:app\.js|style\.css|data\.js))(?=")/g,
+      // 只为数据和样式加版本号。入口与异步模块回引的 JS 地址必须完全相同。
+      html = html.replace(/((?:src|href)="[^"]*assets\/(?:style\.css|data\.js))(?=")/g,
         `$1?v=${manifest.version}`)
       // Vite 在 base './' 下写成 ./assets/…，线上一直是不带 ./ 的相对路径
       html = html.replace(/((?:src|href)=")\.\//g, '$1')
@@ -160,8 +158,7 @@ export default defineConfig({
     assetsInlineLimit: 0,
     rolldownOptions: {
       output: {
-        // 不按内容改名：版本号由上面统一注入，产物路径与旧 build.py 保持一致
-        entryFileNames: 'assets/app.js',
+        entryFileNames: 'assets/app-[hash].js',
         chunkFileNames: 'assets/[name]-[hash].js',
         assetFileNames(info) {
           const name = (info.names && info.names[0]) || info.name || ''

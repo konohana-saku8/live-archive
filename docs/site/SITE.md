@@ -130,7 +130,7 @@ CI：`.github/workflows/pages.yml`，`site/**` / `tools/**` / 构建配置有推
 - **`site/_headers`**：由 `gen_data.py::copy_static()` 拷进产物根目录，Cloudflare 读取后生效
   （GitHub Pages 会原样当静态文件发布，无人引用，无副作用）。它负责三件事：
   - `/`、`/index.html`、`/sw.js` → `no-cache`，保证新版本能发出去；
-  - `/assets/*` → `max-age=31536000, immutable`，因为三个文件 URL 上都带 `?v=<hash>`；
+  - `/assets/*` → `max-age=31536000, immutable`，JS 模块使用带内容哈希的文件名，data.js 和 style.css 使用 `?v=<hash>`。入口脚本和异步模块对入口的引用必须使用同一个 URL，避免重复初始化路由；
   - `/manifest.webmanifest` → 显式 `application/manifest+json`，避免 Cloudflare 按 octet-stream 返回导致 PWA 不装。
   **注意规则会合并**：同一路径命中多条时 `Cache-Control` 会被逗号拼起来，所以 `/*` 里只放安全头，缓存只写具体路径。
 - **体积**：Cloudflare 自动 Brotli；`data.js` 已降到 85 KB（只留索引层），摘录 / 日记正文 / 逐字稿按需加载。
@@ -140,7 +140,7 @@ CI：`.github/workflows/pages.yml`，`site/**` / `tools/**` / 构建配置有推
   `npx wrangler pages deploy dist --project-name live-archive`，不依赖构建机的 Node/Python 版本。
 - **Service Worker**：`site/sw.js` + `site/manifest.webmanifest` 由 `gen_data.py::copy_static()` 手拷进
   `.build/public/`（index.html 不引用它们）。缓存名 `CACHE='live-archive-v7'`，**改 sw.js 内容时把版本号 +1**；
-  预缓存从 `index.html` 里读 `assets/*?v=` 的真实地址，避免和无版本号的那份各下一遍。
+  预缓存从 `index.html` 里读取构建后的实际资源地址。
   sw.js / manifest 自身在 fetch 事件里**直接透传网络、不进缓存**——浏览器靠 sw.js 字节判断是否有新版本，
   一旦命中 stale 缓存就会把旧 SW 和旧缓存钉死（症状：`assets/assets/` 双前缀、过期的 `?v=`）。
   注册地址带构建期注入的 `window.__SWVER__` 指纹（`sw.js?v=`，[vite.config.mjs](../vite.config.mjs) 写 index.html），
