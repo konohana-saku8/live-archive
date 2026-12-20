@@ -35,7 +35,7 @@ export function renderReport(root, R) {
   $('wordChips').innerHTML = R.words.map(w => '<span class="chip">' + esc(w.text) + '<em>' + w.count + '</em></span>').join('') || '<span class="chip">暂无</span>';
   $('emojiChips').innerHTML = R.emojis.map(w => '<span class="chip">' + esc(w.text) + '<em>' + w.count + '</em></span>').join('') || '<span class="chip">暂无</span>';
   $('longest').textContent = R.longest ? '「' + R.longest + '」' : '—';
-  $('longestLen').textContent = R.longest ? Array.from(R.longest).length + ' 字' : '';
+  $('longestLen').textContent = R.longest ? Array.from(R.longest).length + ' 字 · 存档原文' : '';
 
   const sp = R.spend;
   $('donutTotal').textContent = nf(Math.round(sp.total));

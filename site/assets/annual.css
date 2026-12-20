@@ -8,7 +8,13 @@
 .yr-result .yr-back{display:inline-flex;align-items:center;gap:10px;min-height:44px;font-size:14px;color:var(--ink-2)}
 .yr-back svg{width:38px;height:38px;padding:8px;border:1px solid var(--line-strong);border-radius:50%;color:var(--fire-soft);background:var(--panel)}
 .yr-back:is(:hover,:focus-visible) svg{border-color:var(--fire-soft);background:var(--panel-2)}
-.yr-result .hero-cta{margin-top:22px}
+.yr-result .hero{padding:20px 0}
+.yr-result .yr-back{margin-bottom:10px}
+.yr-result .kicker{margin-bottom:6px}
+.yr-result .dtitle-lg{margin:3px 0 6px}
+.yr-result .hero p.lead,.yr-result .dmeta-row{margin-top:4px}
+.yr-result .hero-cta{margin-top:12px;gap:10px}
+.yr-result .btn{padding:9px 16px}
 .yr-form{border:1px solid rgba(255,189,144,.25);border-radius:24px;padding:clamp(20px,4vw,38px);background:linear-gradient(140deg,rgba(57,34,24,.86),rgba(18,14,14,.93));box-shadow:0 20px 55px #10070340;backdrop-filter:blur(20px)}
 .yr-form label{font-size:14px;letter-spacing:.08em;color:var(--ink-2)}
 .yr-entry{display:flex;gap:12px;margin:9px 0 14px}

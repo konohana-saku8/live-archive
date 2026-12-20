@@ -16,7 +16,7 @@
   <h2>你的年度数据</h2>
   <p class="sub">每一条弹幕、每一次上舰，都是你在这里留下的痕迹。</p>
   <div class="grid g4" id="statGrid"></div>
-  <div class="card" style="margin-top:18px">
+  <div class="card">
     <div class="title-row"><h3>连续打卡</h3><span id="streakText"></span></div>
     <div class="track"><div class="fill" id="streakFill"></div></div>
   </div>
@@ -29,10 +29,10 @@
   <div class="grid g2">
     <div class="card"><div class="title-row"><h3>最常说的</h3><span>按重复次数</span></div><ul class="msg-list" id="msgList"></ul></div>
     <div class="card"><div class="title-row"><h3>年度高频词</h3><span>自动分词统计</span></div><div class="chips" id="wordChips"></div>
-      <div class="title-row" style="margin-top:26px"><h3>你的表情</h3><span>常用颜文字 / emoji</span></div><div class="chips" id="emojiChips"></div>
+      <div class="title-row"><h3>你的表情</h3><span>常用颜文字 / emoji</span></div><div class="chips" id="emojiChips"></div>
     </div>
   </div>
-  <div class="card" style="margin-top:18px"><div class="title-row"><h3>最长的一条弹幕</h3><span id="longestLen"></span></div><div class="quote" id="longest"></div></div>
+  <div class="card"><div class="title-row"><h3>最长的一条弹幕</h3><span id="longestLen"></span></div><div class="quote" id="longest"></div></div>
 </section>
 
 <section class="sec">
@@ -43,7 +43,7 @@
     <div class="donut" id="donut"><div class="mid"><b id="donutTotal"></b><small>年度应援 ¥</small></div></div>
     <div class="legend" id="spendLegend"></div>
   </div>
-  <div class="grid g2" style="margin-top:18px">
+  <div class="grid g2">
     <div class="card"><div class="title-row"><h3>上舰记录</h3><span>按等级</span></div><div class="chips" id="guardLevels"></div></div>
     <div class="card"><div class="title-row"><h3>最贵的一笔</h3><span id="maxTime"></span></div><div class="quote" id="maxText"></div><div class="meta-line" id="maxAmount"></div></div>
   </div>
@@ -79,11 +79,11 @@
     <div class="card">
       <div class="title-row"><h3>弹幕节奏</h3><span>按发送时间统计</span></div>
       <div class="mini-grid" id="funRhythm"></div>
-      <div class="title-row" style="margin-top:26px"><h3>最投入的一天 / 一场</h3></div>
+      <div class="title-row"><h3>最投入的一天 / 一场</h3></div>
       <div class="mini-list" id="funPeak"></div>
     </div>
   </div>
-  <div class="grid g2" style="margin-top:18px">
+  <div class="grid g2">
     <div class="card">
       <div class="title-row"><h3>同场搭子</h3><span id="funBuddyNote"></span></div>
       <div class="mini-list" id="funBuddies"></div>
@@ -100,8 +100,8 @@
   <h2>留一句给你</h2>
   <p class="sub">从直播档案的摘录里随机抽了一条，都是大小姐自己说过的话。</p>
   <div class="card" id="quoteCard">
-    <div class="chips" id="quoteMeta" style="margin-bottom:24px"></div>
-    <div class="quote" id="quoteZh" style="font-size:19px;line-height:1.95"></div>
+    <div class="chips" id="quoteMeta"></div>
+    <div class="quote" id="quoteZh"></div>
     <div class="meta-line" id="quoteJp"></div>
     <div class="meta-line" id="quoteFrom"></div>
   </div>
