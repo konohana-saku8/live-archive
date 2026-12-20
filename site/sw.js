@@ -1,7 +1,7 @@
 /* 离线缓存：首次打开后把页面骨架、样式、脚本、数据和场景图存下来，
    之后断网也能翻已缓存的内容。改动本文件时把 CACHE 的版本号 +1，
    旧缓存会在 activate 阶段清掉。 */
-var CACHE = 'live-archive-v6';
+var CACHE = 'live-archive-v7';
 var SCOPE = self.registration.scope;
 
 // 固定路径的静态资源；assets/ 下的三个文件 URL 上带 ?v=<hash>，构建后才知道，
@@ -61,6 +61,9 @@ self.addEventListener('fetch', function (e) {
   var url;
   try { url = new URL(req.url); } catch (err) { return; }
   if (url.origin !== self.location.origin) return;
+
+  // 年度数据约 48 MB，使用浏览器 HTTP 缓存，避免 SW 命中后后台再下载一份。
+  if (url.pathname.startsWith(new URL('annual/', SCOPE).pathname)) return;
 
   // SW 脚本自身与 manifest 绝不能走缓存：浏览器靠对比 sw.js 的字节来决定
   // 是否安装新版本。若 sw.js 被旧版的 stale-while-revalidate 缓存命中，

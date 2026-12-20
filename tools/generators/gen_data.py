@@ -578,7 +578,7 @@ def content_version(data, site_dir):
     sources = []
     for directory, _, names in os.walk(os.path.join(site_dir, 'assets')):
         for name in names:
-            if name.endswith(('.js', '.mjs', '.css')):
+            if name.endswith(('.js', '.mjs', '.css', '.html', '.json')):
                 rel = os.path.relpath(os.path.join(directory, name), site_dir)
                 sources.append(rel.replace(os.sep, '/'))
     for rel in [*sorted(sources), 'annual/manifest.json', 'sw.js', '../package-lock.json']:

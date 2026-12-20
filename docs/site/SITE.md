@@ -139,7 +139,7 @@ CI：`.github/workflows/pages.yml`，`site/**` / `tools/**` / 构建配置有推
 - **两种发法**：① 连 Git 仓库，push 自动构建（预览分支也给独立 URL）；② 本地构建后
   `npx wrangler pages deploy dist --project-name live-archive`，不依赖构建机的 Node/Python 版本。
 - **Service Worker**：`site/sw.js` + `site/manifest.webmanifest` 由 `gen_data.py::copy_static()` 手拷进
-  `.build/public/`（index.html 不引用它们）。缓存名 `CACHE='live-archive-v6'`，**改 sw.js 内容时把版本号 +1**；
+  `.build/public/`（index.html 不引用它们）。缓存名 `CACHE='live-archive-v7'`，**改 sw.js 内容时把版本号 +1**；
   预缓存从 `index.html` 里读 `assets/*?v=` 的真实地址，避免和无版本号的那份各下一遍。
   sw.js / manifest 自身在 fetch 事件里**直接透传网络、不进缓存**——浏览器靠 sw.js 字节判断是否有新版本，
   一旦命中 stale 缓存就会把旧 SW 和旧缓存钉死（症状：`assets/assets/` 双前缀、过期的 `?v=`）。
@@ -258,6 +258,8 @@ node tools/generators/annual.mjs ../hinome-annual-app/data
 npm run build
 ```
 
-生成器读取 `manifest.json`、`index.json.gz` 和对应年度的事件包。它按北京时间汇总，在 `site/annual/` 生成 16 个 gzip 分片和一份清单。发布时一起提交该目录。日常构建直接复用这些文件，无需安装桌面应用。生成器只查询索引中存在的正整数 UID，保留原始 UID 字符串精度，排除桌面端预览用的 0 号账户。
+生成器读取桌面版的年度清单、用户索引、事件包、语录和 0 号账户示例报告。先在桌面项目准备同一年度的 `preview.html`。更新时一并检查 `site/annual/` 和 `site/assets/annual/preview.json`。日常站点构建直接复制年度包，无需桌面项目。
 
-浏览器在本机从年度和 UID 派生查询键。输入不触发下载，提交后按清单字节数展示接收进度，校验文件再解压。使用 HTTPS 或 localhost 的现代浏览器。示例使用虚构数据。静态分片不提供身份验证，知道 UID 的人可以查询对应汇总。请勿在分片中加入昵称、弹幕原文、消费明细或其它非公开信息。
+网页只接受纯数字 UID。提交后，`site/assets/annual/worker.js` 先下载索引，找不到该用户就停止。命中后下载其余分包，按清单校验字节数和 SHA-256。分包包含按原始顺序排列的事件，每行最多 4096 条。Web Worker 分两次读取同一组压缩数据，计算个人统计和同场观众。聚合口径见 `aggregate.js`，对应桌面版 `report-worker.js`。十章报告在沙箱 iframe 中显示，下载为可离线打开的单文件 HTML。使用支持 Web Worker 和 DecompressionStream 的 HTTPS 或 localhost 浏览器。
+
+**发布边界**　UID 是查询条件，不能验证身份。静态数据包包含全体观众的 UID、昵称、发言、时间和消费信息，任何能访问站点的人都能下载并解压。匿名选项仅隐藏所生成报告中的账户标识，仍含发言原文和消费记录。公开发布前需确认数据可公开。若只允许本人查看，需改用带身份验证的服务，不能直接发布这些分包。
