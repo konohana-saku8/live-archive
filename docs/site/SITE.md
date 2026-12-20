@@ -21,6 +21,7 @@ site/
   assets/core/router.js   前端 hash 路由：#/ #/diary #/quotes #/timeline #/archive #/stats #/about（#/rhythm 重定向到摘录页）
   assets/stats-charts.js  数据趋势页的图表模块（renderStats 动态 import）
   assets/style.css
+  annual/                 年度报告分片及 manifest.json，每年独立更新
   brand/                 头像、favicon、全站随机氛围底图（--scene 切换）
   data/profile.json       主播名 / 标题 / 描述
   data/diary.json         直播日记（人工写，最新在最前）
@@ -247,3 +248,16 @@ CI：`.github/workflows/pages.yml`，`site/**` / `tools/**` / 构建配置有推
 **不写具体数字**（场次数、中日对照数会持续增长，写死就要反复改）。要确认当前量级，直接数：
 `ls site/data/sessions/*.json | wc -l`、`python -c "import json;print(len(json.load(open('site/data/quotes.json'))))"`。
 站点的「关于」页从 `meta.sessionCount / total / quoteCount / diaryCount` 自动读，不用手填。
+
+### 每年更新一次年度报告
+
+`#/annual` 只提供当前发布的一个年度，不随日常直播构建更新。年度包准备好后，在仓库根目录运行以下命令，参数指向桌面版数据目录。
+
+```bash
+node tools/generators/annual.mjs ../hinome-annual-app/data
+npm run build
+```
+
+生成器读取 `manifest.json`、`index.json.gz` 和对应年度的事件包。它按北京时间汇总，在 `site/annual/` 生成 16 个 gzip 分片和一份清单。发布时一起提交该目录。日常构建直接复用这些文件，无需安装桌面应用。生成器只查询索引中存在的正整数 UID，保留原始 UID 字符串精度，排除桌面端预览用的 0 号账户。
+
+浏览器在本机从年度和 UID 派生查询键。输入不触发下载，提交后按清单字节数展示接收进度，校验文件再解压。使用 HTTPS 或 localhost 的现代浏览器。示例使用虚构数据。静态分片不提供身份验证，知道 UID 的人可以查询对应汇总。请勿在分片中加入昵称、弹幕原文、消费明细或其它非公开信息。

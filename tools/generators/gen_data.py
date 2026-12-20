@@ -581,7 +581,7 @@ def content_version(data, site_dir):
             if name.endswith(('.js', '.mjs', '.css')):
                 rel = os.path.relpath(os.path.join(directory, name), site_dir)
                 sources.append(rel.replace(os.sep, '/'))
-    for rel in [*sorted(sources), 'sw.js', '../package-lock.json']:
+    for rel in [*sorted(sources), 'annual/manifest.json', 'sw.js', '../package-lock.json']:
         h.update(rel.encode('utf-8') + b'\0')
         # 按 LF 归一化后再算：工作区若是 CRLF，本地与 CI 算出的版本号会不一致
         with open(os.path.join(site_dir, rel), encoding='utf-8') as f:
@@ -594,7 +594,7 @@ def copy_static(site_dir, public_dir):
     不能只靠打包器。sw.js / manifest.webmanifest 也没有被 index.html 引用
     （动态注册），同样要手动带过去。_headers 是 Cloudflare Pages 的缓存与 MIME
     规则，必须落在产物根目录才会生效。"""
-    for folder in ('brand', 'audio'):
+    for folder in ('brand', 'audio', 'annual'):
         src = os.path.join(site_dir, folder)
         dst = os.path.join(public_dir, folder)
         # 先清空目标：换格式/换歌后旧文件不能留在产物里

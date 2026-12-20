@@ -186,6 +186,7 @@ function renderHome() {
         '<div class="hero-cta">' +
           '<a class="btn primary" href="#/quotes">读摘录 →</a>' +
           '<a class="btn" href="#/archive">进存档</a>' +
+          '<a class="btn" href="#/annual">年度报告</a>' +
         '</div>' +
       '</div>' +
 

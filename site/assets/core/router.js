@@ -1,5 +1,5 @@
 import { renderStats } from '../pages/stats.js';
-import { app, beginPage, quiet } from './view.js';
+import { app, beginPage, quiet, pageTok, loadingPage, failPage } from './view.js';
 import { renderQuotes } from '../pages/quotes.js';
 import { renderTimeline } from '../pages/timeline.js';
 import { renderArchivePage } from '../pages/archive.js';
@@ -53,6 +53,16 @@ function route() {
   }
   else if (r.view === 'timeline') { setNav('timeline'); renderTimeline(); }
   else if (r.view === 'stats') { setNav('stats'); renderStats(); }
+  else if (r.view === 'annual') {
+    setNav('annual');
+    const token = pageTok;
+    loadingPage('ANNUAL REPORT', '年度报告', '正在打开年度报告…');
+    import('../pages/annual.js').then(({ renderAnnual }) => {
+      if (token === pageTok) renderAnnual();
+    }).catch(() => {
+      if (token === pageTok) failPage('年度报告页面加载失败，请刷新重试。');
+    });
+  }
   // 存档只有一个页面：日历选日 → 选场次 → 同页展开逐字稿
   else if (r.view === 'archive') {
     setNav('archive');

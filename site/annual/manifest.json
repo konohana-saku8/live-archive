@@ -1,0 +1,88 @@
+{
+  "year": "2026",
+  "through": "2026-12-19",
+  "sessions": 302,
+  "users": 157580,
+  "files": [
+    {
+      "file": "part-0.bin",
+      "bytes": 190508,
+      "hash": "30b5a50851a8ef5c178ff841d22fb8fed462bf2cd8bdd778d30a7ef76cdf376b"
+    },
+    {
+      "file": "part-1.bin",
+      "bytes": 187045,
+      "hash": "c0e8e6b524d070f817d10027f08f3155c4280a6d3b77cb999f0f5b3269af5e61"
+    },
+    {
+      "file": "part-2.bin",
+      "bytes": 188798,
+      "hash": "295d5b52a0d6e8df5a584cef46e082b89e1c6cfa46bf4242b23a1a66e737c628"
+    },
+    {
+      "file": "part-3.bin",
+      "bytes": 188370,
+      "hash": "1b3022d3fbca2f028e1c5670af696a60a23f676b2884a5767385c0b58668c10b"
+    },
+    {
+      "file": "part-4.bin",
+      "bytes": 192186,
+      "hash": "3c5e0e10e039d128c6a74a957fa14ca16110305da78dd9a0a23e438f74452fcd"
+    },
+    {
+      "file": "part-5.bin",
+      "bytes": 188976,
+      "hash": "158310cd489244b21ce7f165c832a899aecc3d08f6df271dd7b5f2c5396ee9a2"
+    },
+    {
+      "file": "part-6.bin",
+      "bytes": 188290,
+      "hash": "2295622e1d8b9c662580632ecf228283293e19fe432d6defb17822f3266d1060"
+    },
+    {
+      "file": "part-7.bin",
+      "bytes": 191356,
+      "hash": "e5ce1ad25991bffabae2b37f3c7704c0954e75b5715995cecb1556c52c2d65df"
+    },
+    {
+      "file": "part-8.bin",
+      "bytes": 188207,
+      "hash": "e57e6bfcace61c10a4d02f8c2a123970002b155c0038306fb30ee42dc30c1f49"
+    },
+    {
+      "file": "part-9.bin",
+      "bytes": 189177,
+      "hash": "f0c41cf2ee7328df1e7c841905693023e2ea7c7d50bfffc6d4fdd51344b5037e"
+    },
+    {
+      "file": "part-10.bin",
+      "bytes": 187036,
+      "hash": "61d47680c50a3c7d03e08881e864fb8641fb113d87854eee5fb55674a73f734d"
+    },
+    {
+      "file": "part-11.bin",
+      "bytes": 187982,
+      "hash": "bc47c42da4864fe22956eba30eefa0bda9f49717514ecf3c05da757ec7a9cdab"
+    },
+    {
+      "file": "part-12.bin",
+      "bytes": 189004,
+      "hash": "d540d6e4ada7f1ad525611e0ff7788bd5e032ac7061e951262a9b1febfd685a5"
+    },
+    {
+      "file": "part-13.bin",
+      "bytes": 188661,
+      "hash": "42a9d642a1df4c4b97f109126cb03ec3de5b90175d1a8d01cae3028595f7bc07"
+    },
+    {
+      "file": "part-14.bin",
+      "bytes": 189478,
+      "hash": "24495633b61bff2e526226229504aa8a6a2ba2ef5d45aca2757fe56c0ed324bd"
+    },
+    {
+      "file": "part-15.bin",
+      "bytes": 188454,
+      "hash": "13f7c9429d1e7f15abb68850fca5568bc226b4dc729d33c74c4807227de2ed7d"
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+@import "./annual.css";
 @import "nouislider/dist/nouislider.css";
 :root{
   --bg:#0a0807;
@@ -353,7 +354,7 @@ main{position:relative;z-index:2;max-width:1240px;margin:0 auto;padding:0 40px 9
 .foot-bot #footMeta{margin-left:auto;white-space:nowrap;font-family:var(--mono)}
 @media(max-width:640px){
   .foot{padding:24px 20px 40px}
-  .foot-bot #footMeta{margin-left:0}
+  .foot-bot #footMeta{margin-left:0;white-space:normal}
 }
 
 /* ---------- hero ---------- */
