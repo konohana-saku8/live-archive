@@ -1,3 +1,4 @@
+import { renderGate } from '../pages/gate.js';
 import { renderChristmas } from '../pages/christmas.js';
 import { renderStats } from '../pages/stats.js';
 import { app, beginPage, quiet } from './view.js';
@@ -54,6 +55,7 @@ function route() {
       (r.q.focus ? '?focus=' + encodeURIComponent(r.q.focus) : ''));
     return;
   }
+  else if (r.view === 'gate') { setNav('gate'); renderGate(); }
   else if (r.view === 'timeline') { setNav('timeline'); renderTimeline(); }
   else if (r.view === 'stats') { setNav('stats'); renderStats(); }
   else if (r.view === 'christmas') { setNav('christmas'); renderChristmas(); }

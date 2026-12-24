@@ -159,6 +159,34 @@ function renderHome() {
       </span>
       <span class="home-xmas-go">读圣诞明信片 <b aria-hidden="true">→</b></span>
     </a>` +
+    '<a class="home-gate" href="#/gate">' +
+      '<span class="home-gate-art" aria-hidden="true">' +
+        '<svg viewBox="0 0 132 72" role="img" aria-hidden="true">' +
+          '<defs>' +
+            '<linearGradient id="hgSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2350"/><stop offset=".52" stop-color="#8c5a7e"/><stop offset=".78" stop-color="#f1b184"/><stop offset="1" stop-color="#f8d7ad"/></linearGradient>' +
+            '<linearGradient id="hgWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e7a289"/><stop offset="1" stop-color="#6d4a70"/></linearGradient>' +
+            '<radialGradient id="hgSun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff8e1"/><stop offset=".62" stop-color="#ffe1a6"/><stop offset="1" stop-color="#ffc07a" stop-opacity="0"/></radialGradient>' +
+          '</defs>' +
+          '<rect width="132" height="72" fill="url(#hgSky)"/>' +
+          '<circle cx="78" cy="42" r="16" fill="url(#hgSun)"/>' +
+          '<circle cx="78" cy="42" r="6.4" fill="#fff6dd"/>' +
+          '<path d="M0 45 L18 35 L34 43 L52 33 L70 44 L88 36 L106 44 L120 39 L132 45 V52 H0Z" fill="#6b4a72" opacity=".8"/>' +
+          '<rect y="46" width="132" height="26" fill="url(#hgWater)"/>' +
+          '<g fill="#fff3d8" opacity=".55"><rect x="73" y="49" width="10" height="1.4" rx=".7"/><rect x="70" y="53" width="16" height="1.4" rx=".7"/><rect x="74" y="57" width="8" height="1.2" rx=".6"/><rect x="71" y="61" width="14" height="1.2" rx=".6"/><rect x="75" y="65" width="6" height="1" rx=".5"/></g>' +
+          '<g fill="#a5311f"><rect x="52" y="24" width="3.2" height="24" rx="1"/><rect x="75" y="24" width="3.2" height="24" rx="1"/></g>' +
+          '<path d="M46 20 Q65 15.5 84 20 L84 24 Q65 19.6 46 24 Z" fill="#d64a2f"/>' +
+          '<rect x="49" y="27" width="32.4" height="2.8" rx="1.4" fill="#c43f27"/>' +
+          '<rect x="62.2" y="22.2" width="5.6" height="5" rx=".8" fill="#f1c07a" stroke="#a5311f" stroke-width=".9"/>' +
+          '<path d="M0 46 H132 V52 H0Z" fill="#3a2a4f" opacity=".25"/>' +
+        '</svg>' +
+      '</span>' +
+      '<span class="home-gate-copy">' +
+        '<small>明日へ　·　A JOURNEY TO TOMORROW</small>' +
+        '<strong>走过每一夜，推开明天的门</strong>' +
+      '</span>' +
+      '<span class="home-gate-go">走进明日へ <b aria-hidden="true">→</b></span>' +
+    '</a>' +
+
     '<section class="hero">' +
       // 主播入口放在首屏最上面：想看现场、想核对记录，第一眼就能出去
       // 直播间块用直播封面，主页块用主播头像，不再额外写一行说明
@@ -194,6 +222,7 @@ function renderHome() {
         '<div class="hero-cta">' +
           '<a class="btn primary" href="#/quotes">读摘录 →</a>' +
           '<a class="btn" href="#/archive">进存档</a>' +
+          '<a class="btn" href="#/gate">明日へ ◇</a>' +
         '</div>' +
       '</div>' +
 

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 1000" width="1200" height="2000">
+ <defs>
+  <linearGradient id="metal"><stop stop-color="#17191b"/><stop offset=".16" stop-color="#48433d"/><stop offset=".3" stop-color="#272727"/><stop offset=".5" stop-color="#15151b"/><stop offset=".8" stop-color="#3e3936"/><stop offset="1" stop-color="#101113"/></linearGradient>
+  <linearGradient id="gold" x2=".3" y2="1"><stop stop-color="#fbeac0"/><stop offset=".45" stop-color="#99734b"/><stop offset=".76" stop-color="#e3bd82"/><stop offset="1" stop-color="#76573a"/></linearGradient>
+  <radialGradient id="night"><stop stop-color="#503028"/><stop offset=".55" stop-color="#282527"/><stop offset="1" stop-color="#10171b"/></radialGradient>
+  <pattern id="mesh" width="38" height="54" patternUnits="userSpaceOnUse"><path d="M19 0 38 27 19 54 0 27Z" stroke="#cba275" opacity=".19" fill="none"/><circle cx="19" cy="27" r="1.4" fill="#99774e"/></pattern>
+  <pattern id="inlay" width="18" height="42" patternUnits="userSpaceOnUse"><path d="M9 1 17 21 9 41 1 21Z M9 10V32" stroke="#ae895e" fill="none"/></pattern>
+  <g id="leaf"><path d="M0 0Q-40-53 0-95Q38-55 0 0Z" fill="#342828" stroke="url(#gold)" stroke-width="2"/><path d="M0-4Q-19-46 0-84Q20-46 0-4Z" fill="#792f28" stroke="#b87947"/><path d="M0-6V-72" stroke="#d9aa69"/></g>
+  <g id="fan"><use href="#leaf"/><use href="#leaf" transform="rotate(30)"/><use href="#leaf" transform="rotate(60)"/></g>
+  <g id="flower"><use href="#fan"/><use href="#fan" transform="rotate(90)"/><use href="#fan" transform="rotate(180)"/><use href="#fan" transform="rotate(270)"/><circle r="24" fill="#422019" stroke="#bd8c54" stroke-width="5"/><path d="M0-22 7-6 21 0 7 6 0 22-7 6-21 0-7-6Z" fill="#ffe3ac"/></g>
+  <g id="wing">
+   <rect x="4" y="32" width="53" height="954" fill="url(#metal)" stroke="#090e10" stroke-width="5"/>
+   <rect x="21" y="56" width="18" height="902" fill="url(#inlay)"/>
+   <path d="M11 40V955M47 42V955M69 960V82H279V959" fill="none" stroke="url(#gold)" stroke-width="2"/>
+   <path d="M76 954V98H279M82 918 262 730V170L82 360Z" stroke="#6f5942" fill="none" stroke-width="3"/>
+   <path d="M70 110Q76 303 286 290Q168 244 70 110Z M79 953Q88 731 289 694Q137 821 79 953Z" stroke="url(#gold)" fill="#1a2022" stroke-width="2"/>
+   <path d="M72 102 286 315M78 942 292 691M98 939 279 762M256 953V790" fill="none" stroke="#ba9564" stroke-width="2"/>
+   <use href="#flower" transform="translate(173 164) scale(.49)"/>
+   <use href="#flower" transform="translate(176 854) scale(.44)"/>
+   <path d="M0 946H60V967H65V999H0Z M0 64V32H68V64Z" fill="url(#metal)" stroke="#080f15" stroke-width="4"/>
+   <path d="M0 954H59M0 966H62M0 51H64" stroke="#cbab76" stroke-width="3"/>
+  </g>
+ </defs>
+ <path d="M8 998V38H592V998Z" fill="url(#night)" stroke="#151516" stroke-width="6"/>
+ <path d="M52 46H548V981H52Z" fill="url(#mesh)"/>
+ <use href="#wing"/><use href="#wing" transform="translate(600) scale(-1 1)"/>
+ <path d="M0 4H600V35H589V47H11V35H0Z" fill="url(#metal)" stroke="#131517" stroke-width="5"/>
+ <path d="M0 16H600M8 31H592M58 973H542M58 985H542" stroke="url(#gold)" stroke-width="3"/>
+ <path d="M300 48 351 113 300 292 249 113Z M300 964 349 897 300 683 251 897Z" fill="#151719" stroke="url(#gold)" stroke-width="3"/>
+ <g transform="translate(300 478)" stroke="url(#gold)" fill="none">
+  <circle r="214" fill="url(#night)" stroke-width="6"/><circle r="206" stroke-width="2"/>
+  <circle r="192" stroke-dasharray="2.2 7.85" stroke-width="19"/><circle r="178" stroke-width="3"/>
+  <path d="M0-176 152 88H-152Z M0 176 152-88H-152Z" stroke-width="2"/>
+  <rect x="-124" y="-124" width="248" height="248" transform="rotate(45)" stroke-width="2"/>
+  <circle r="124" stroke-width="4"/><circle r="114" stroke-dasharray="2 5" stroke-width="5"/>
+  <circle r="105" fill="#201c1b"/><use href="#flower" transform="scale(1.08)"/>
+ </g>
+ <path d="M300 38V998" stroke="#08090c" stroke-width="10"/>
+ <path d="M300 48V993" stroke="#fdd99a" stroke-width="1.8"/>
+</svg>
