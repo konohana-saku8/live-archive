@@ -2,7 +2,7 @@ import { D, loadDiaryBody, loadQuotes, loadSession } from '../core/data.js';
 import { app, pageTok, setFoot } from '../core/view.js';
 import { renderLetters } from './christmas-story.js';
 
-const keys = ['2026-12-20_0018','2026-12-24_0015'];
+const keys = ['2026-12-20_0018','2026-12-24_0015','2026-12-25_0019'];
 
 export function renderChristmas() {
   const tok = pageTok;
@@ -11,7 +11,7 @@ export function renderChristmas() {
       <div class="kicker">CHRISTMAS 2026　·　圣诞特辑</div>
       <h1>把<span class="accent">明天见</span>攒成永远</h1>
       <p class="lead">また明日を、ひとつずつ。</p>
-      <p>这个平安夜，火羽说，不用许下永远的誓言。</p>
+      <p>圣诞前四天的礼拜堂、平安夜那句不用发誓的约定，还有圣诞夜的生日与线上派对。</p>
       <div class="xmas-bgm" id="bgmXmas" aria-label="圣诞特别背景音乐">
         <div class="xmas-bgm-head">
           <span class="music-stamp" aria-hidden="true"><span class="player-bell"></span></span>
@@ -35,16 +35,16 @@ export function renderChristmas() {
     </div>
   </section>
   <section class="xmas-body">
-    <p role="status">正在展开两夜的圣诞来信…</p>
+    <p role="status">正在展开三夜的圣诞来信…</p>
   </section>`;
   setFoot();
   const body = app.querySelector('.xmas-body');
   const sessions = keys.map(key=>D.sessions.findIndex(s=>s.key===key));
   const diaries = keys.map(key=>D.diary.find(d=>d.key===key));
   Promise.all([loadQuotes(), ...sessions.map(id=>loadSession(id)), ...diaries.map(d=>loadDiaryBody(d))])
-    .then(([quotes, r20, r24, d20, d24])=>{
+    .then(([quotes, ...rest])=>{
       if (tok !== pageTok) return;
-      renderLetters(body, quotes, [r20,r24], [d20,d24]);
+      renderLetters(body, quotes, rest.slice(0, keys.length), rest.slice(keys.length));
     }).catch(error=>{
       if (tok !== pageTok) return;
       console.error(error);
