@@ -2,7 +2,7 @@ import { D, loadDiaryBody, loadQuotes, loadSession } from '../core/data.js';
 import { app, pageTok, setFoot } from '../core/view.js';
 import { renderLetters } from './christmas-story.js';
 
-const keys = ['2026-12-20_0018','2026-12-24_0002'];
+const keys = ['2026-12-20_0018','2026-12-24_0015'];
 
 export function renderChristmas() {
   const tok = pageTok;
