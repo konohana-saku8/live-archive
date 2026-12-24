@@ -69,25 +69,61 @@ function makeLetter([title,start,end,paragraph], records, diary, quotes) {
     }
     blocks.push({type:'speech',label:line.t,jp:line.jp,zh:line.zh});
   }
-  return {title,date:diary.dateLong,blocks};
+  const preview = lines.find(l=>l.zh?.length>=8 && l.zh.length<=26 && !l.zh.includes(title));
+  return {title,date:diary.dateLong,preview:preview?.zh,blocks:paragraphs(blocks)};
+}
+
+// 只合并相邻发言，观众引用、动态和日记始终留在原处。网页和长图共用同一份段落。
+function paragraphs(blocks) {
+  const result = [];
+  let speech = [];
+  function flush() {
+    if (!speech.length) return;
+    const start = speech[0].label, end = speech[speech.length-1].label;
+    result.push({
+      type:'speech', label:start===end ? start : start+' – '+end,
+      jp:joinSpeech(speech,'jp'), zh:joinSpeech(speech,'zh')
+    });
+    speech = [];
+  }
+  for (const block of blocks) {
+    if (block.type==='speech') speech.push(block);
+    else { flush(); result.push(block); }
+  }
+  flush();
+  return result;
+}
+
+function joinSpeech(lines, lang) {
+  let text = '';
+  for (const line of lines) {
+    const part = line[lang]?.trim();
+    if (!part) continue;
+    if (text && !/[。！？!?、，,：:；;…～ー「『（]$/.test(text) && !/^[。！？!?、，,」』）]/.test(part)) {
+      const end = lang==='jp' ? /(?:です|でした|ます|ました|だよ|だね|ですよね|ください)$/ : /[吧呢哦嘛啊呀啦哟吗]$/;
+      text += end.test(text) ? '。' : (lang==='jp' ? '、' : '，');
+    }
+    text += part;
+  }
+  return text;
 }
 
 function letterHTML({title,date,blocks},index) {
   const number = String(index+1).padStart(2,'0');
   return `<article hidden class="letter tone-${index%3}" id="letter-${index+1}" tabindex="-1" aria-labelledby="cover-${index+1}">
-    <div class="shelf-return"><span>✦　Merry Christmas</span><button type="button" data-close>↑ 收回书架</button></div>
-    <header><div><small>HINOME　/　${date}　·　NO. ${number}</small>
-      <h3>${esc(title)}</h3></div><span aria-hidden="true">${['✷','❄','✦'][index%3]}</span>
+    <div class="letter-return"><span>✦　Merry Christmas</span><button type="button" data-close>↑ 收起明信片</button></div>
+    <header><div><small>POST CARD　/　${date}　·　NO. ${number}</small>
+      <h3>${esc(title)}</h3></div>${postageHTML(title,date,index)}
     </header>
     ${blocks.map(b=>`<div class="letter-${b.type}">
       <small>${esc(b.label)}</small>
       <div>${b.jp?`<p lang="ja">${esc(b.jp)}</p>`:''}${b.zh?`<p>${esc(b.zh)}</p>`:''}</div>
     </div>`).join('')}
-    <footer><button type="button" data-close>↑ 收回书架</button><button type="button" data-save="${index}" aria-label="保存贺卡：${esc(title)}">保存长图 ↓</button></footer>
+    <footer><button type="button" data-close>↑ 收起明信片</button><button type="button" data-save="${index}" aria-label="保存明信片：${esc(title)}">保存长图 ↓</button></footer>
   </article>`;
 }
 
-// 封面的烫金线描。按内容选用烛火、铃铛、星星等图案。
+// 邮票线描。按内容选用烛火、铃铛、星星等图案。
 const stamps = {
   tree:'M32 6 19 24h7L14 37h9L10 51h44L41 37h9L38 24h7Z M32 51v7 M24 58h16 M22 32q8 7 21 2 M19 43q11 6 25 1',
   bell:'M15 42q5-4 5-15a12 12 0 0 1 24 0q0 11 5 15l3 4H12Z M26 47a6 6 0 0 0 12 0 M29 15v-4a3 3 0 0 1 6 0v4 M18 41h28 M26 28q0-5 4-6',
@@ -97,19 +133,36 @@ const stamps = {
   apple:'M32 21C12 8 4 32 19 51q5 6 13 2 8 4 13-2C60 32 52 8 32 21Z M32 21q0-10-5-14 M33 16Q35 5 48 6 45 18 33 16Z M18 33q0-6 5-7'
 };
 
-function coverHTML(letter,index,time) {
-  const title = letter.title;
+function postageHTML(title,date,index) {
   const stamp = /苹果|草莓/.test(title) ? 'apple' : /礼拜|烛光/.test(title) ? 'candle'
     : /铃铛/.test(title) ? 'bell' : /星|明天见/.test(title) ? 'star'
     : ['tree','bell','star','gift','candle'][index%5];
+  return `<span class="postage" aria-hidden="true">
+      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${stamps[stamp]}"/></svg>
+      <span>HINOME</span>
+    </span>
+    <span class="postmark" aria-hidden="true">✦<br>${esc(date.slice(-5))}<br>❄</span>`;
+}
+
+function coverHTML(letter,index,time) {
+  const title = letter.title;
   const n = index+1;
-  return `<div class="book-slot">
-    <button type="button" class="book-cover tone-${index%3}" id="cover-${n}" aria-controls="letter-${n}" aria-expanded="false">
-      <small>NO. ${String(n).padStart(2,'0')}</small>
-      <svg aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${stamps[stamp]}"/></svg>
-      <strong>${esc(title)}</strong><small>${time}</small>
-    </button>
-  </div>`;
+  return `<button type="button" class="postcard tone-${index%3}" id="cover-${n}" aria-controls="letter-${n}" aria-expanded="false">
+    ${postageHTML(title,letter.date,index)}
+    <small>POST CARD　/　${String(n).padStart(2,'0')}</small>
+    <strong>${esc(title)}</strong>
+    <span class="post-line">${letter.preview ? '「'+esc(letter.preview)+'」' : 'Merry Christmas!'}</span>
+    <span class="post-time">${time}</span>
+    <svg class="village" aria-hidden="true" viewBox="0 0 440 80" preserveAspectRatio="none">
+      <path fill="currentColor" opacity=".2" d="M0 66Q80 20 204 52T440 19V80H0Z"/>
+      <path fill="currentColor" opacity=".44" d="M0 65Q94 80 218 47T440 54V80H0Z"/>
+      <g fill="currentColor"><path d="M312 64V40L333 22L354 40V64ZM371 70V50L389 35L407 50V70Z"/>
+        <path d="M241 66l12-20h-6l12-21 12 21h-6l12 20ZM272 65l14-25h-7l14-28 14 28h-7l14 25ZM400 68l15-25h-7l14-27 14 27h-7l11 25Z"/></g>
+      <path fill="#ffdf91" d="M320 43h8v10h-8zM337 43h8v10h-8zM384 51h8v9h-8z"/>
+      <path fill="none" stroke="#fffdf4" stroke-width="4" d="M307 42l26-22 26 22m8 9 22-18 22 18"/>
+      <path fill="#fffdf4" d="M0 64Q80 48 190 61T320 60T440 65V80H0Z"/>
+    </svg>
+  </button>`;
 }
 
 export function renderLetters(root, quotes, records, diaries) {
@@ -119,7 +172,7 @@ export function renderLetters(root, quotes, records, diaries) {
     const selected = quotes.filter(q=>q.date===day.date && (q.s==null || q.s===day.s));
     return `<section class="letters-day">
       <h2><small>${day.dateLong}</small>${i?'平安夜 · 大家聚过来了':'圣诞前四天 · 礼拜堂的灯'}</h2>
-      <div class="bookshelf">${list.map(entry=>{
+      <div class="postcards">${list.map(entry=>{
         const letter = makeLetter(entry,records[i],day,selected);
         letters.push(letter);
         return coverHTML(letter,letters.length-1,entry[1]) + letterHTML(letter,letters.length-1);
@@ -150,10 +203,10 @@ export function renderLetters(root, quotes, records, diaries) {
     target.scrollIntoView({block:closing?'center':'start',behavior:'instant'});
   }
   const deepLink = Number(location.hash.split('/')[2]);
-  const initial = root.querySelectorAll('.book-cover')[deepLink-1];
+  const initial = root.querySelectorAll('.postcard')[deepLink-1];
   if (initial) toggle(initial);
   root.addEventListener('click',event=>{
-    const cover = event.target.closest('.book-cover');
+    const cover = event.target.closest('.postcard');
     if (cover) toggle(cover);
     if (current && event.target.closest('[data-close]')) toggle(current);
     const button = event.target.closest('[data-save]');

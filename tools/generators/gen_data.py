@@ -324,8 +324,13 @@ def collect(site_dir):
             sc, jp, zh = split_sc(jp, zh)
         # 编辑器勾选过的条目用 sel 精确取行；老条目没有 sel，仍按首末句圈段。
         # 正文与逐字稿共用一份数据，jp/zh 由 lines 拼出。
-        lines = selected_lines(q.get('sel'), recs)
-        if not lines:
+        sel = q.get('sel')
+        lines = selected_lines(sel, recs)
+        if sel and len(lines) != len(sel):
+            raise ValueError(
+                f"摘录 {hit['key']} {q['t']} 只有 {len(lines)}/{len(sel)} 行与逐字稿匹配，"
+                "请核对 quotes.json 的 sel 行号和时间戳。")
+        if not sel:
             lines = topic_lines(jp, zh, recs, q['t'], q.get('note', ''), hit['start'])
         tags = q.get('tags') or ([q['tag']] if q.get('tag') else [])
         tags = [str(t).strip() for t in tags if str(t).strip()]

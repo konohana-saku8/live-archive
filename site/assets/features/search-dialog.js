@@ -1,4 +1,5 @@
 import { D, diaryReady, loadAllDiary, loadQuotes, lookupRecords, quotesFailed, quotesReady } from '../core/data.js';
+import { quoteRefs } from './quote-refs.js';
 import { esc, qTags } from '../core/format.js';
 
 // 全站搜索独立于 hash 路由。逐字稿先按索引筛场次，再在候选原文中匹配。
@@ -89,23 +90,30 @@ function initSearch() {
     // 摘录在 quotes.json：没取到就先跳过这一组，取到后重跑
     if (!quotesReady()) quotePending = !quotesFailed();
     else D.quotes.forEach(function (x) {
-      var scText = x.sc ? (x.sc.name + ' ' + x.sc.text) : '';
-      var dmText = x.dm ? (x.dm.name + ' ' + x.dm.text) : '';
-      var refText = scText + ' ' + dmText;
+      var refs = quoteRefs(x);
+      function matchesRef(r, query) { return has(r.name + ' ' + r.text, query); }
+      var sc = F.sc && refs.find(r=>r.kind === 'sc' && matchesRef(r, F.sc));
+      var dm = F.dm && refs.find(r=>r.kind === 'dm' && matchesRef(r, F.dm));
       if (F.tag && !qTags(x).some(function (t) { return t.toLowerCase().indexOf(F.tag.toLowerCase()) >= 0; })) return;
       if (F.date && x.date.indexOf(F.date) < 0) return;
-      if (F.sc && scText.toLowerCase().indexOf(F.sc.toLowerCase()) < 0) return;
-      if (F.dm && dmText.toLowerCase().indexOf(F.dm.toLowerCase()) < 0) return;
+      if ((F.sc && !sc) || (F.dm && !dm)) return;
       if (F.jp && !has(x.jp, F.jp)) return;
       if (F.zh && !has(x.zh, F.zh)) return;
-      if (ql && !has(refText + ' ' + x.jp + ' ' + x.zh + ' ' + x.note + ' ' + qTags(x).join(' '), ql)) return;
+      var match = ql && refs.find(r=>matchesRef(r, ql));
+      if (ql && !match && !has(x.jp + ' ' + x.zh + ' ' + x.note + ' ' + qTags(x).join(' '), ql)) return;
       qTotal++;
       if (qRows.length < LIMIT.quote) {
         var qmain = has(x.zh, term) ? x.zh : (has(x.jp, term) ? x.jp : x.zh);
         var qsub = qmain === x.zh ? x.jp : x.zh;
+        var ref = match || sc || dm;
+        if (ref) {
+          qsub = qmain;
+          qmain = (ref.kind === 'dm' ? '弹幕' : 'SC') + ' · ' + (ref.name || '观众') + '：' +
+            snip(ref.text, match ? term : (ref === sc ? F.sc : F.dm), 54);
+        }
         qRows.push({
           label: '摘录 · ' + x.tag, meta: x.date + ' ' + x.t,
-          text: snip(qmain, term, 68), sub: snip(qsub, term, 68),
+          text: ref ? qmain : snip(qmain, term, 68), sub: snip(qsub, term, 68),
           href: '#/quotes?focus=' + encodeURIComponent(x.id)
         });
       }

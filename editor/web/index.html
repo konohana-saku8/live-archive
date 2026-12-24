@@ -125,7 +125,13 @@
 <main id="view-lib" hidden>
   <section class="wide">
     <div class="col-head">全部摘录 <span id="libCount"></span>
-      <input id="libSearch" class="libsearch" placeholder="搜标题 / 正文 / tag"></div>
+      <select id="libSource" aria-label="按观众发言来源筛选">
+        <option value="">全部来源</option><option value="sc">含 SC</option>
+        <option value="dm">含弹幕</option><option value="mixed">SC 和弹幕混合</option>
+        <option value="unnamed">缺少昵称</option>
+        <option value="legacy">旧格式待核对</option><option value="none">无观众发言</option>
+      </select>
+      <input id="libSearch" class="libsearch" placeholder="搜标题 / 正文 / 标签 / 观众"></div>
     <div id="libList" class="liblist"></div>
   </section>
 </main>

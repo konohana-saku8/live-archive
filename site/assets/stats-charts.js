@@ -292,12 +292,11 @@ function hourLabel(value) {
     String(minutes % 60).padStart(2, '0');
 }
 
-function tickIndexes(count) {
-  const step = Math.max(1, Math.ceil(count / 14));
-  const out = [];
-  for (let i = 0; i < count; i += step) out.push(i);
-  if (out[out.length - 1] !== count - 1) out.push(count - 1);
-  return out;
+// 保留首尾，按可用宽度均匀分配刻度，避免手机上日期和时间挤到一起。
+function tickIndexes(count, width) {
+  if (count < 2) return count ? [0] : [];
+  const n = Math.min(count, 14, Math.max(2, Math.floor(width / 94)));
+  return Array.from({length:n}, (_, i) => Math.round(i * (count - 1) / (n - 1)));
 }
 
 function circleDiagram(parent) {
@@ -343,7 +342,7 @@ function timeline(panel, days, series, unit, compact, onRange, fmt = format, axi
       if (idx !== hoverIndex) { hoverIndex = idx; chart?.update('none'); }
     },
     scales: {
-      x: { ticks: { color: ink, maxTicksLimit: 14, maxRotation: 0 }, grid: { display: false } },
+      x: { ticks: { color: ink, maxTicksLimit: 14, autoSkipPadding: 18, maxRotation: 0 }, grid: { display: false } },
       y: { display: !compact, beginAtZero: true, max: unit === '%' ? 100 : undefined,
         title: { display: true, text: unit, align: 'end', color: axisColor },
         border: { display: false }, ticks: { color: axisColor, maxTicksLimit: 5, padding: 6,
@@ -392,9 +391,11 @@ function timeline(panel, days, series, unit, compact, onRange, fmt = format, axi
   const readout = element('output', controls, '', 'st-selected-dates');
   const reset = element('button', controls, '重置范围');
   const track = element('div', panel, null, 'st-timeline');
+  const ticks = element('div', panel, null, 'st-ticks');
   const preview = new Chart(canvas(track, title + ' · 完整时间轴', true), {
     type: 'line', data: { labels, datasets: datasets.map(d => ({ ...d, pointRadius: 0, borderWidth: 1.5 })) },
     options: { responsive: true, maintainAspectRatio: false, animation: false, events: [],
+      onResize: (_, size) => paintTicks(days.slice(start, end + 1), size.width),
       scales: { x: { display: false, offset: true }, y: { display: false, beginAtZero: true } },
       plugins: { legend: { display: false }, tooltip: { enabled: false } } }
   });
@@ -404,11 +405,10 @@ function timeline(panel, days, series, unit, compact, onRange, fmt = format, axi
     connect: true, behaviour: 'tap-drag', animate: false, keyboardSupport: true,
     handleAttributes: [{ 'aria-label': title + '开始' + (axis.step || '日') }, { 'aria-label': title + '结束' + (axis.step || '日') }]
   });
-  const ticks = element('div', panel, null, 'st-ticks');
   const coverage = element('p', panel, '', 'st-range-note');
-  function paintTicks(slice) {
+  function paintTicks(slice, width = preview.width) {
     ticks.replaceChildren();
-    tickIndexes(slice.length).forEach(i => element('span', ticks, axisLabel(slice[i])));
+    tickIndexes(slice.length, width).forEach(i => element('span', ticks, axisLabel(slice[i])));
   }
   function setRange(a, b) {
     start = a;

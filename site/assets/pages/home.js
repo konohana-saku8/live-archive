@@ -152,12 +152,12 @@ function renderHome() {
 
   app.innerHTML =
     `<a class="home-xmas" href="#/christmas">
-      <span class="home-xmas-books" aria-hidden="true"><i>✦</i><i>❄</i><i>✧</i></span>
+      <span class="home-xmas-mail" aria-hidden="true"><i>✦</i><i>❄</i><i>✧</i></span>
       <span class="home-xmas-copy">
         <small>圣诞特辑　·　CHRISTMAS 2026</small>
         <strong>把明天见攒成永远</strong>
       </span>
-      <span class="home-xmas-go">逛逛圣诞书架 <b aria-hidden="true">→</b></span>
+      <span class="home-xmas-go">读圣诞明信片 <b aria-hidden="true">→</b></span>
     </a>` +
     '<section class="hero">' +
       // 主播入口放在首屏最上面：想看现场、想核对记录，第一眼就能出去

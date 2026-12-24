@@ -12,9 +12,5 @@ function quoteRefs(q) {
   if (q && q.dm) out.push({ kind: 'dm', name: q.dm.name || '', text: q.dm.text || '' });
   return out;
 }
-function quoteRef(q) {
-  var refs = quoteRefs(q);
-  return refs.length ? refs[0] : null;
-}
 
-export { quoteRef, quoteRefs };
+export { quoteRefs };

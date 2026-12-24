@@ -14,10 +14,11 @@ export function renderChristmas() {
       <p>这个平安夜，火羽说，不用许下永远的誓言。</p>
       <div class="xmas-bgm" id="bgmXmas" aria-label="圣诞特别背景音乐">
         <div class="xmas-bgm-head">
-          <span class="xmas-bgm-disc" aria-hidden="true"></span>
+          <span class="music-stamp" aria-hidden="true"><span class="player-bell"></span></span>
           <div class="xmas-bgm-meta">
-            <strong>BEFORE METEOR: 星芒祭（Starlight Celebration）</strong>
-            <em>植松伸夫 &amp; 成田勤　·　圣诞特别 BGM</em>
+            <small>BEFORE METEOR</small>
+            <strong>星芒祭 <span lang="en">Starlight Celebration</span></strong>
+            <em>植松伸夫 &amp; 成田勤</em>
           </div>
         </div>
         <div class="xmas-bgm-row">

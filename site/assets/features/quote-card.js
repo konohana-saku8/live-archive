@@ -95,7 +95,7 @@ function makeQuoteCard(q, btn) {
       x.fillRect(PAD - 18, y - 16, TW + 36, b.lines.length * 36 + 66);
       x.fillStyle = isDm ? '#8fbde4' : '#79a9d6';
       x.font = '600 19px "Microsoft YaHei", sans-serif';
-      x.fillText((isDm ? '弹幕 · ' : '') + (b.r.name || '观众'), PAD, y);
+      x.fillText((isDm ? '弹幕' : 'SC') + (b.r.name ? ' · ' + b.r.name : ''), PAD, y);
       y += 32;
       x.fillStyle = '#c9c3be';
       x.font = '400 22px "Microsoft YaHei", sans-serif';
@@ -230,7 +230,7 @@ function initQuoteActions() {
     // 引用可能有多条（SC 与弹幕混排），按卡片上的顺序逐条带出
     var crefs = quoteRefs(q);
     var head = crefs.map(function (r) {
-      return (r.kind === 'dm' ? '【弹幕】' : '') + '「' +
+      return (r.kind === 'dm' ? '【弹幕】' : '【SC】') + '「' +
         (r.name ? r.name + '：' : '') + r.text + '」';
     }).join('\n') + (crefs.length ? '\n' : '');
     // 复制出去的正文和卡片上读到的顺序一致：一条原文跟一条译文交错，条目之间空一行。

@@ -1,4 +1,4 @@
-/* 主题切换：经典暗色（classic，默认）与直播间云纹亮色（pink）。
+/* 主题切换：经典暗色（classic）与直播间云纹亮色（pink，默认）。
    两套样式都在 assets/style.css 里，按 html[data-theme] 作用域生效；
    选择写进 localStorage，首屏由 index.html <head> 里的内联脚本先定好。 */
 var KEY = 'la_theme';
@@ -7,7 +7,7 @@ var SCENES = ['scene-girls', 'home-autumn', 'scene-crab-sunrise'];
 var MOBILES = ['sunset', 'moonlit', 'window', 'teatime'];
 
 function current() {
-  return root.getAttribute('data-theme') === 'pink' ? 'pink' : 'classic';
+  return root.getAttribute('data-theme') === 'classic' ? 'classic' : 'pink';
 }
 
 function applyStyles(theme) {

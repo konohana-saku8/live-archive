@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 126">
+  <defs>
+    <linearGradient id="silk" x2=".3" y2="1">
+      <stop stop-color="#6b091b"/><stop offset=".23" stop-color="#dc2037"/>
+      <stop offset=".55" stop-color="#a60723"/><stop offset=".78" stop-color="#d41c32"/>
+      <stop offset="1" stop-color="#67071d"/>
+    </linearGradient>
+    <linearGradient id="brass">
+      <stop stop-color="#804315"/><stop offset=".12" stop-color="#ffeb87"/>
+      <stop offset=".25" stop-color="#fffbd0"/><stop offset=".42" stop-color="#d69a2b"/>
+      <stop offset=".74" stop-color="#f2c751"/><stop offset=".94" stop-color="#fff296"/>
+      <stop offset="1" stop-color="#9c621a"/>
+    </linearGradient>
+    <radialGradient id="dome" cx=".56" cy=".29" r=".63">
+      <stop stop-color="#794101"/><stop offset=".49" stop-color="#8e5007"/>
+      <stop offset=".72" stop-color="#bd831e"/><stop offset=".9" stop-color="#f9db62"/>
+      <stop offset="1" stop-color="#aa6d15"/>
+    </radialGradient>
+    <linearGradient id="bowl" x2="0" y2="1">
+      <stop stop-color="#9f6216"/><stop offset=".28" stop-color="#e9bd46"/>
+      <stop offset=".65" stop-color="#ffdb64"/><stop offset=".88" stop-color="#ce9228"/>
+      <stop offset="1" stop-color="#75400f"/>
+    </linearGradient>
+    <!-- 一侧的上环和向外下垂的尾带，共用中央结点。 -->
+    <g id="ribbon" stroke="#560f21" stroke-width="2.5" stroke-linejoin="round">
+      <path fill="url(#silk)" d="M45 16Q37 29 8 48L13 63 29 59Q34 43 50 21Z"/>
+      <path fill="none" stroke="#f9be61" stroke-width="2.4" d="M17 59Q29 39 45 24"/>
+      <path fill="url(#silk)" d="M49 12Q28 1 5 4Q1 5 4 14L9 39Q10 43 18 40Q37 35 49 20Z"/>
+      <path fill="#71061d" stroke="none" d="M44 17Q20 24 10 36Q27 27 39 26Z"/>
+      <path fill="none" stroke="#fcbd65" stroke-width="3" d="M7 13Q23 10 45 15"/>
+      <path fill="none" stroke="#ffdb8e" stroke-width="1.8" d="M9 20Q22 16 39 17"/>
+    </g>
+  </defs>
+  <use href="#ribbon"/>
+  <use href="#ribbon" transform="translate(100 0) scale(-1 1)"/>
+  <rect x="43" y="9" width="14" height="15" rx="4" fill="url(#silk)" stroke="#570f21" stroke-width="2.5"/>
+  <path d="M50 24V46" stroke="#542b17" stroke-width="3"/>
+  <path d="M50 28L56 34 50 40 44 34Z" fill="#f6ca53" stroke="#603815" stroke-width="2"/>
+  <path d="M44 49C44 39 56 39 56 49" fill="none" stroke="#814414" stroke-width="4"/>
+  <!-- 扁底金铃：拱顶、下半部反光、横向开口与凸起的腰线。 -->
+  <g stroke="#572e10" stroke-width="2.8" stroke-linejoin="round">
+    <path fill="url(#dome)" d="M10 86C10 60 27 46 50 46S90 60 90 86Z"/>
+    <path fill="url(#bowl)" d="M10 83Q8 101 15 111Q22 122 50 122T85 111Q92 101 90 83Z"/>
+    <path fill="#733c04" stroke="none" d="M29 81Q32 94 40 99Q50 101 63 99Q70 93 71 81Z"/>
+    <path fill="none" stroke="#fff4a4" stroke-width="3" d="M15 89Q13 103 23 110M84 89Q88 100 79 109"/>
+    <path fill="none" stroke="#68380c" stroke-linecap="round" d="M18 103Q20 114 35 114H65Q80 114 82 103"/>
+    <path fill="url(#brass)" d="M9 81C21 72 79 72 91 81L91 88C76 79 24 79 9 88Z"/>
+  </g>
+  <path fill="#fffce3" d="M24 61Q31 51 43 51L46 55 34 65Z"/>
+  <path fill="#fff4ad" d="M19 65L24 63 30 68 28 71 19 69Z"/>
+  <path fill="none" stroke="#ffe67e" stroke-width="2.6" d="M69 54Q82 62 83 76"/>
+</svg>

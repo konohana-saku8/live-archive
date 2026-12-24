@@ -341,7 +341,8 @@ mark{background:#5c3b13;color:#ffdcae;border-radius:2px;padding:0 1px}
 .rulebox .form{padding:0 12px 14px}
 .ctxsearch{padding:4px 9px;font-size:12px;background:#120f0d}
 
-.libsearch{margin-left:auto;width:220px;padding:3px 9px;font-size:12px}.liblist{margin-top:12px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+#libSource{margin-left:auto;font-size:12px;padding:3px 8px}
+.libsearch{width:220px;padding:3px 9px;font-size:12px}.liblist{margin-top:12px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .librow{padding:7px 12px;border-bottom:1px solid #251f1b;display:flex;gap:10px;align-items:baseline;cursor:pointer;font-size:12px}
 .librow:hover{background:#221d19}
 .librow:last-child{border-bottom:0}
@@ -361,3 +362,5 @@ mark{background:#5c3b13;color:#ffdcae;border-radius:2px;padding:0 1px}
   .editor{width:auto;border-top:1px solid var(--line)}
   .rz{display:none}
 }
+
+.viewer-kind{flex:none;font-size:11px;color:var(--fire);border:1px solid currentColor;border-radius:4px;padding:1px 4px}

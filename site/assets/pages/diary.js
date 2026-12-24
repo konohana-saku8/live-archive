@@ -154,7 +154,7 @@ function renderDiaryPage(d) {
         '<div class="kicker">STREAM DIARY</div>' +
         '<h1 class="dtitle-lg">' + esc(d.title) + '</h1>' +
         (d.tagline ? '<p class="lead">' + esc(d.tagline) + '</p>' : '') +
-        '<div class="dinfo dmeta-row">' + esc(d.dateLong) + ' <em>' + esc(d.week) + '</em> · ' + diaryInfo(d) + '</div>' +
+        '<div class="dinfo dmeta-row"><span class="diary-stamp">' + esc(d.dateLong) + ' <em>' + esc(d.week) + '</em></span> · ' + diaryInfo(d) + '</div>' +
       '</div>' +
     '</section>' +
     dynBlock +

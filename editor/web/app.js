@@ -791,6 +791,36 @@
   }
 
   // 本场已生成的摘录，点一条载入表单继续编辑
+  function viewerRefs(q) {
+    if (q.refs && q.refs.length) return q.refs;
+    var refs = [];
+    if (q.sc && (q.sc.name || q.sc.text)) refs.push(Object.assign({}, q.sc, { kind: 'sc' }));
+    if (q.dm && (q.dm.name || q.dm.text)) refs.push(Object.assign({}, q.dm, { kind: 'dm' }));
+    // 与 gen_data.py 的 split_sc 同步，旧摘录的观众发言写在第一行。
+    if (!q.whole && !refs.length && q.jp && q.zh && q.zh.trimStart().startsWith('「')) {
+      var lines = q.jp.split('\n');
+      var first = /^「(.+?)」$/.exec(lines.shift().trim());
+      if (first && lines.join('\n').replace(/^——/, '').trim()) {
+        var text = first[1].trim(), sep = text.indexOf('：');
+        var named = sep >= 0 && sep <= 24 && text.slice(sep + 1).trim();
+        refs.push({ kind: 'sc', legacy: true, name: named ? text.slice(0, sep).trim() : '',
+          text: named ? text.slice(sep + 1).trim() : text });
+      }
+    }
+    return refs;
+  }
+
+  function viewerKinds(q) {
+    return Array.from(new Set(viewerRefs(q).map(function (r) {
+      return r.legacy ? 'SC · 旧格式' : (r.kind === 'dm' ? '弹幕' : 'SC');
+    }))).join(' · ');
+  }
+
+  function viewerBadge(q) {
+    var kinds = viewerKinds(q);
+    return kinds ? '<span class="viewer-kind">' + kinds + '</span>' : '';
+  }
+
   function renderQuoteList() {
     var cur = state.edit ? state.edit._i : -1;
     $('qCount').textContent = state.quotes.length ? String(state.quotes.length) : '';
@@ -798,7 +828,7 @@
       var title = q.title || (q.jp || '').split('\n')[0] || '(未命名)';
       return '<div class="qitem' + (q._i === cur ? ' on' : '') + '" data-i="' + q._i + '">' +
         '<span class="qt">' + esc((q.t || '').slice(0, 5)) + '</span>' +
-        '<span class="qi" title="' + esc(title) + '">' + esc(title) + '</span>' +
+        viewerBadge(q) + '<span class="qi" title="' + esc(title) + '">' + esc(title) + '</span>' +
         '<span class="qg">' + esc(q.tag) + '</span></div>';
     }).join('') : '<div class="qempty">本场还没有摘录</div>';
     Array.prototype.forEach.call($('qList').querySelectorAll('.qitem'), function (el) {
@@ -864,7 +894,7 @@
     $('f-title').value = q.title || '';
     $('f-tags').value = (q.tags || [q.tag]).join(', ');
     // 引用：新格式是 refs 数组（可多条混排），老条目只有单条 sc / dm，一并读进来
-    var refs = (q.refs && q.refs.length) ? q.refs : [q.sc, q.dm].filter(Boolean);
+    var refs = viewerRefs(q);
     state.refs = refs.map(function (r) {
       var o = { kind: r.kind === 'dm' ? 'dm' : 'sc', name: r.name || '', text: r.text || '' };
       if (r.price) o.price = r.price;
@@ -932,10 +962,20 @@
   function renderLib() {
     var all = state.allQuotes || [];
     var f = ($('libSearch').value || '').trim().toLowerCase();
-    var list = f ? all.filter(function (q) {
-      var hay = [q.title, q.jp, q.zh, q.note, q.tag, (q.tags || []).join(' '), q.date].join(' ');
+    var source = $('libSource').value;
+    var list = all.filter(function (q) {
+      var refs = viewerRefs(q);
+      var kinds = new Set(refs.map(r=>r.kind));
+      if (source === 'none' && refs.length) return false;
+      if (source === 'unnamed' && !refs.some(r=>!(r.name || '').trim())) return false;
+      if (source === 'legacy' && !refs.some(r=>r.legacy)) return false;
+      if (source === 'mixed' && !(kinds.has('sc') && kinds.has('dm'))) return false;
+      if ((source === 'sc' || source === 'dm') && !kinds.has(source)) return false;
+      if (!f) return true;
+      var audience = refs.map(r=>r.name + ' ' + r.text).join(' ');
+      var hay = [q.title, q.jp, q.zh, q.note, viewerKinds(q), audience, q.tag, (q.tags || []).join(' '), q.date].join(' ');
       return hay.toLowerCase().indexOf(f) >= 0;
-    }) : all;
+    });
     list = list.slice().sort(function (a, b) {
       return (String(b.date || '') + String(b.t || '')).localeCompare(String(a.date || '') + String(a.t || ''));
     });
@@ -945,7 +985,7 @@
       return '<div class="librow" data-i="' + q._i + '">' +
         '<span class="ld">' + esc(q.date || '') + '</span>' +
         '<span class="lt">' + esc((q.t || '').slice(0, 5)) + '</span>' +
-        '<span class="li" title="' + esc(title) + '">' + esc(title) + '</span>' +
+        viewerBadge(q) + '<span class="li" title="' + esc(title) + '">' + esc(title) + '</span>' +
         '<span class="lg">' + esc((q.tags || [q.tag]).filter(Boolean).join(' · ')) + '</span></div>';
     }).join('') || '<div class="qempty">没有匹配的摘录</div>';
     Array.prototype.forEach.call($('libList').querySelectorAll('.librow'), function (el) {
@@ -1275,6 +1315,7 @@
     api('/api/quotes').then(function (d) { state.allQuotes = d.quotes; renderLib(); })
       .catch(function (e) { toast(e.message, true); });
   };
+  $('libSource').onchange = renderLib;
   $('libSearch').oninput = renderLib;
   $('tab-tag').onclick = function () {
     api('/api/quotes').then(function (d) {

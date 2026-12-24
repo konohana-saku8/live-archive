@@ -1,6 +1,6 @@
 import { app, failPage, loadingPage, pageTok, setFoot } from '../core/view.js';
 import { D, loadQuotes, quotesReady } from '../core/data.js';
-import { quoteRef } from '../features/quote-refs.js';
+import { quoteRefs } from '../features/quote-refs.js';
 import { esc, hmsSec } from '../core/format.js';
 
 const state = { tlKind: 'all' };
@@ -33,9 +33,10 @@ function renderTimeline() {
     });
   });
   D.quotes.forEach(function (q) {
+    var refs = quoteRefs(q);
     push(q.date, {
-      kind: q.sc ? 'qa' : 'quote', t: q.t, jp: q.jp, zh: q.zh, tag: q.tag,
-      id: q.id, ref: quoteRef(q), s: q.s
+      kind: refs.length ? 'qa' : 'quote', t: q.t, jp: q.jp, zh: q.zh, tag: q.tag,
+      id: q.id, refs: refs, s: q.s
     });
   });
   var days = Object.keys(byDay).sort().reverse();
@@ -56,12 +57,11 @@ function renderTimeline() {
     } else if (it.kind === 'dyn') {
       body = '<p class="tl-text">' + esc(clip(it.zh || it.jp, 180)) + '</p>';
     } else {
-      var r = it.ref;
-      var head = r
-        ? '<div class="tl-q"><b>' + esc(r.name || '观众') + '</b>' +
-          (r.kind === 'dm' ? '<span class="tl-dm">弹幕</span>' : '') +
-          esc(clip(r.text, 90)) + '</div>'
-        : '';
+      var head = it.refs.map(function (r) {
+        return '<div class="tl-q"><b>' + esc(r.name || '观众') + '</b>' +
+          '<span class="tl-dm">' + (r.kind === 'dm' ? '弹幕' : 'SC') + '</span>' +
+          esc(clip(r.text, 90)) + '</div>';
+      }).join('');
       body = head + '<p class="tl-jp">' + esc(clip(it.jp, 130)) + '</p>' +
         '<p class="tl-text">' + esc(clip(it.zh, 170)) + '</p>';
     }
@@ -83,18 +83,19 @@ function renderTimeline() {
   function paint() {
     var box = document.getElementById('tlDays');
     if (!box) return;
-    var totalShown = 0;
+    var totalShown = 0, daysShown = 0;
     box.innerHTML = days.map(function (k) {
       var rows = byDay[k].filter(function (it) {
         return state.tlKind === 'all' || it.kind === state.tlKind;
       });
       if (!rows.length) return '';
       totalShown += rows.length;
+      daysShown++;
       return '<section class="tl-day"><h3><b>' + esc(k.replace('-', '.')) + '</b>' +
         '<span>' + rows.length + ' 条</span></h3>' + rows.map(tlRow).join('') + '</section>';
     }).join('') || '<div class="empty">这个筛选下还没有内容。</div>';
     var c = document.getElementById('tlCount');
-    if (c) c.textContent = '共 ' + totalShown + ' 条 · ' + days.length + ' 天';
+    if (c) c.textContent = '共 ' + totalShown + ' 条 · ' + daysShown + ' 天';
   }
   app.innerHTML =
     '<section class="hero hero-sm">' +
