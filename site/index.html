@@ -151,12 +151,13 @@
   <button class="bgm-chip" id="bgmFold" type="button" aria-controls="bgmPanel" aria-expanded="false" title="展开播放器">
     <span class="bgm-note" aria-hidden="true">&#9834;</span>
   </button>
-  <!-- 展开态：单行细横条，所有控件压在一行 -->
+  <!-- 展开态：全站共用的播放与切歌控件 -->
   <div class="bgm-panel" id="bgmPanel">
     <button class="bgm-close" id="bgmClose" type="button" title="收起播放器" aria-label="收起播放器"><span aria-hidden="true">⌄</span></button>
     <span class="bgm-disc" aria-hidden="true"></span>
     <button class="bgm-play" id="bgmPlay" type="button" aria-label="播放背景音乐" aria-pressed="false"><span class="bgm-ico" aria-hidden="true"></span></button>
-    <span class="bgm-meta"><strong>また明日</strong><em>MATSU</em></span>
+    <span class="bgm-meta" aria-live="polite"><strong id="bgmName">また明日</strong><em id="bgmArtist">MATSU</em></span>
+    <button class="bgm-switch" id="bgmSwitch" type="button">切歌</button>
     <div class="bgm-seek">
       <input class="bgm-bar" id="bgmBar" type="range" min="0" max="1000" step="1" value="0" aria-label="播放进度">
     </div>

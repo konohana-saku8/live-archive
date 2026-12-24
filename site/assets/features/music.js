@@ -1,18 +1,19 @@
 /* ---------- 背景音乐（含圣诞专栏特别曲） ----------
    本地音频 + 自建控件：默认不播放，音量默认很小（30%），可拖动调节。
    折叠状态、音量与循环记在 localStorage；播放状态不记忆，每次进站都是关闭。
-   平时是左下角 compact 横条；进入圣诞专栏切到圣诞曲，显示专栏内嵌播放卡，
-   左下角横条隐藏；离开专栏暂停并切回《また明日》。两套 UI 共用同一份状态与音频。 */
+   全站共用一个音频元素。切换页面只同步控件，不重置正在播放或暂停的曲目。 */
 function initMusic() {
   var box = document.getElementById('bgm');
   var audio = document.getElementById('bgmAudio');
   if (!box || !audio) return;
   var TRACKS = {
-    base: 'audio/mata-ashita.m4a',
-    xmas: 'audio/starlight-celebration.m4a'
+    base: { src: 'audio/mata-ashita.m4a', name: 'また明日', artist: 'MATSU' },
+    xmas: { src: 'audio/starlight-celebration.m4a', name: '星芒祭', artist: '植松伸夫 & 成田勤' }
   };
-  audio.src = TRACKS.base;   // preload=none，赋值本身不会发请求
-  audio.dataset.track = 'base';
+  var track = document.body.classList.contains('is-christmas') ? 'xmas' : 'base';
+  var chosen = false;
+  audio.src = TRACKS[track].src;
+  audio.dataset.track = track;
   function $(id) { return document.getElementById(id); }
   // 圣诞卡片随专栏渲染重建，每次现查元素，事件用 document 委托绑一次。
   function ui() {
@@ -50,14 +51,25 @@ function initMusic() {
     box.classList.toggle('is-collapsed', st.collapsed);
     box.classList.toggle('is-playing', playing);
     var xcard = $('bgmXmas');
-    if (xcard) xcard.classList.toggle('is-playing', playing);
+    if (xcard) xcard.classList.toggle('is-playing', playing && track === 'xmas');
+    if (u.xbar) u.xbar.disabled = track !== 'xmas';
+    var info = TRACKS[track];
+    $('bgmName').textContent = info.name;
+    $('bgmArtist').textContent = info.artist;
+    $('bgmArtist').title = info.artist;
+    var switchLabel = '切换到《' + TRACKS[otherTrack()].name + '》';
+    $('bgmSwitch').title = switchLabel;
+    $('bgmSwitch').setAttribute('aria-label', switchLabel);
+    u.chip.title = '展开播放器 · ' + info.name;
+    u.chip.setAttribute('aria-label', u.chip.title);
     u.chip.setAttribute('aria-expanded', String(!st.collapsed));
     u.panel.setAttribute('aria-hidden', String(st.collapsed));
     if ('inert' in u.panel) u.panel.inert = st.collapsed;
     [u.play, u.xplay].forEach(function (b) {
       if (!b) return;
-      b.setAttribute('aria-label', playing ? '暂停背景音乐' : '播放背景音乐');
-      b.setAttribute('aria-pressed', String(playing));
+      var active = playing && (b === u.play || track === 'xmas');
+      b.setAttribute('aria-label', (active ? '暂停' : '播放') + (b === u.play ? info.name : TRACKS.xmas.name));
+      b.setAttribute('aria-pressed', String(active));
     });
     [u.loop, u.xloop].forEach(function (b) {
       if (!b) return;
@@ -74,26 +86,28 @@ function initMusic() {
   }
   function tick() {
     var u = ui();
-    var t = fmt(audio.currentTime);
-    if (u.now) u.now.textContent = t;
-    if (u.xnow) u.xnow.textContent = t;
-    var d = audio.duration;
-    if (d && isFinite(d)) {
-      var ds = fmt(d), ratio = audio.currentTime / d, v = Math.round(ratio * 1000);
-      if (u.dur) u.dur.textContent = ds;
-      if (u.xdur) u.xdur.textContent = ds;
-      [u.bar, u.xbar].forEach(function (b) {
-        if (!b) return;
-        b.value = v;
-        fill(b, ratio);
-      });
+    function update(now, dur, bar, active) {
+      if (!bar) return;
+      var time = active ? audio.currentTime : 0;
+      var duration = active && isFinite(audio.duration) ? audio.duration : 0;
+      var ratio = duration ? time / duration : 0;
+      now.textContent = fmt(time);
+      dur.textContent = duration ? fmt(duration) : '--:--';
+      bar.value = Math.round(ratio * 1000);
+      fill(bar, ratio);
     }
+    update(u.now, u.dur, u.bar, true);
+    update(u.xnow, u.xdur, u.xbar, track === 'xmas');
   }
   function start() {
+    chosen = true;
     var p = audio.play();
-    if (p && p.catch) p.catch(function () {
+    if (p && p.catch) p.catch(function (error) {
+      if (error.name === 'AbortError') return;
       var u = ui();
-      (u.xplay ? u.xplay : u.play).title = '浏览器拦下了播放，请再点一次';
+      u.play.title = '播放失败，请再点一次';
+      if (u.xplay && track === 'xmas') u.xplay.title = u.play.title;
+      paint();
     });
   }
   function togglePlay() {
@@ -105,29 +119,28 @@ function initMusic() {
   function seek(r) {
     var d = audio.duration;
     if (!d || !isFinite(d)) return;
+    chosen = true;
     audio.currentTime = r * d;
-    var u = ui();
-    [u.bar, u.xbar].forEach(function (b) { if (b) { b.value = Math.round(r * 1000); fill(b, r); } });
-    var t = fmt(audio.currentTime);
-    if (u.now) u.now.textContent = t;
-    if (u.xnow) u.xnow.textContent = t;
+    tick();
   }
-  function syncTrack() {
-    var want = document.body.classList.contains('is-christmas') ? 'xmas' : 'base';
-    // 离开圣诞专栏：暂停并切回原曲；进入：换成圣诞曲，均不自动播放。
-    audio.pause();
-    if (audio.dataset.track !== want) {
-      audio.src = TRACKS[want];
-      audio.dataset.track = want;
-      audio.currentTime = 0;
-    }
-    var u = ui();
-    if (u.now) u.now.textContent = '0:00';
-    if (u.xnow) u.xnow.textContent = '0:00';
-    if (u.dur) u.dur.textContent = '--:--';
-    if (u.xdur) u.xdur.textContent = '--:--';
-    [u.bar, u.xbar].forEach(function (b) { if (b) b.value = 0; fill(b, 0); });
+  function otherTrack() { return track === 'base' ? 'xmas' : 'base'; }
+  function selectTrack(next, playNow) {
+    track = next;
+    audio.dataset.track = track;
+    audio.src = TRACKS[track].src;
+    audio.load();
+    if (playNow) start();
     paint();
+    tick();
+  }
+  function syncPage() {
+    // 尚未操作播放器时，首次打开特辑预选圣诞曲，仍需手动播放。
+    if (!chosen && track === 'base' && audio.paused && $('bgmXmas')) {
+      selectTrack('xmas', false);
+      return;
+    }
+    paint();
+    tick();
   }
   // 左下角悬浮条
   var chip = $('bgmFold'), close = $('bgmClose'), panel = $('bgmPanel');
@@ -136,6 +149,10 @@ function initMusic() {
   chip.addEventListener('click', function () { st.collapsed = false; save(); paint(); });
   close.addEventListener('click', function () { st.collapsed = true; save(); paint(); });
   play.addEventListener('click', togglePlay);
+  $('bgmSwitch').addEventListener('click', function () {
+    chosen = true;
+    selectTrack(otherTrack(), !audio.paused);
+  });
   loop.addEventListener('click', toggleLoop);
   vol.addEventListener('input', function () { setVol(Number(vol.value)); });
   bar.addEventListener('input', function () { seek(Number(bar.value) / 1000); });
@@ -143,7 +160,10 @@ function initMusic() {
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('button');
     if (!b) return;
-    if (b.id === 'xmasPlay') togglePlay();
+    if (b.id === 'xmasPlay') {
+      if (track === 'xmas') togglePlay();
+      else selectTrack('xmas', true);
+    }
     else if (b.id === 'xmasLoop') toggleLoop();
   });
   document.addEventListener('input', function (e) {
@@ -155,10 +175,8 @@ function initMusic() {
   audio.addEventListener('loadedmetadata', tick);
   audio.addEventListener('play', paint);
   audio.addEventListener('pause', paint);
-  window.addEventListener('hashchange', syncTrack);
-  syncTrack();
-  tick();
-  fill(bar, 0);
+  window.addEventListener('hashchange', syncPage);
+  syncPage();
 }
 
 export { initMusic };

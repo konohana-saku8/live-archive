@@ -550,8 +550,8 @@ body.is-christmas .amb-mobile i{
   .christmas-preview h1{font-size:clamp(24px,7.2vw,42px)}
   .christmas-preview .pull blockquote{font-size:15px}
 }
-/* 圣诞专栏内嵌 BGM 播放卡：只在圣诞页出现，全站左下角悬浮条在该页隐藏 */
-body.is-christmas .bgm{display:none}
+/* 圣诞特辑的播放卡始终对应圣诞曲。 */
+.xmas-bgm-seek input:disabled{opacity:.45;cursor:default}
 .xmas-bgm{
   margin-top:22px;width:100%;max-width:560px;padding:14px 16px 12px;border-radius:14px;
   background:rgba(14,26,20,.86);border:1px solid rgba(235,205,130,.32);
@@ -1242,7 +1242,7 @@ body.notice-open{overflow:hidden}
 /* 展开态：所有控件压进一行，宽度随内容但不挤爆窄屏 */
 .bgm-panel{
   display:flex;align-items:center;gap:10px;
-  width:min(486px,calc(100vw - 32px));height:46px;padding:0 12px;
+  width:min(580px,calc(100vw - 32px));height:46px;padding:0 12px;
   background:rgba(22,18,16,.96);border:1px solid var(--line-strong);border-radius:14px;
 }
 .bgm-close{
@@ -1303,13 +1303,32 @@ body.notice-open{overflow:hidden}
 .bgm-loop.is-on{color:var(--fire-soft);border-color:rgba(255,122,69,.5);background:rgba(255,122,69,.12)}
 .bgm-volume{flex:0 0 60px;width:60px}
 .bgm-vol-num{font:10.5px/1 var(--mono);color:var(--dim-2);width:18px;text-align:right;flex:0 0 18px}
+.bgm-switch{flex:none;cursor:pointer;padding:6px 9px;font:12px var(--sans);border:1px solid var(--line-strong);color:var(--fire-soft);background:#ff7a4514;border-radius:18px}
+.bgm-switch:hover{border-color:var(--fire-soft)}
 .bgm :focus-visible{outline:2px solid var(--fire-soft);outline-offset:3px}
 @media(max-width:640px){
   .bgm{left:12px;bottom:14px}
-  .bgm-panel{gap:8px;padding:0 10px;height:44px}
-  .bgm-meta{display:none}
-  .bgm-volume{flex-basis:48px;width:48px}
+  .bgm-panel{
+    display:grid;width:min(360px,calc(100vw - 24px));height:auto;padding:8px 12px;gap:6px 8px;
+    grid-template-columns:20px 32px minmax(0,1fr) 76px 48px;
+    grid-template-areas:"close play meta switch loop" "seek seek seek time volume";
+  }
+  .bgm-disc{display:none}
+  .bgm-close{grid-area:close}
+  .bgm-play{grid-area:play}
+  .bgm-meta{grid-area:meta;max-width:none}
+  .bgm-switch{grid-area:switch;justify-self:end}
+  .bgm-loop{grid-area:loop;justify-self:center}
+  .bgm-seek{grid-area:seek}
+  .bgm-time{grid-area:time}
+  .bgm input.bgm-volume{grid-area:volume;min-width:0;width:48px}
   .bgm-volume + .bgm-vol-num{display:none}
+}
+@media(max-width:450px){
+  body:has(.bgm:not(.is-collapsed)) .totop{bottom:98px}
+}
+@media(min-width:641px) and (max-width:680px){
+  body:has(.bgm:not(.is-collapsed)) .totop{bottom:82px}
 }
 
 /* ---------- 存档日历 ----------
