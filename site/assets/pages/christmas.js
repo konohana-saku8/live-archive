@@ -1,47 +1,52 @@
-import { D, loadSession } from '../core/data.js';
-import { app, setFoot } from '../core/view.js';
+import { D, loadDiaryBody, loadQuotes, loadSession } from '../core/data.js';
+import { app, pageTok, setFoot } from '../core/view.js';
+import { renderLetters } from './christmas-story.js';
+
+const keys = ['2026-12-20_0018','2026-12-24_0002'];
 
 export function renderChristmas() {
-  const session = D.sessions.find(s => s.key === '2026-12-20_0018');
-  const timestamp = time => session
-    ? `<a href="#/archive/${session.id}?t=${encodeURIComponent(time)}" aria-label="查看 ${time} 的直播原文">${time} ↗</a>`
-    : '';
+  const tok = pageTok;
   app.innerHTML = `<section class="hero hero-sm christmas-preview">
     <div class="hero-copy">
-      <div class="kicker">CHRISTMAS 2026　·　圣诞特辑预告</div>
-      <h1>和火羽一起<span class="accent">过圣诞</span></h1>
-      <p class="lead">12 月 20 日凌晨，火羽聊到了圣诞安排。</p>
-      <ul class="christmas-notes">
-        <li><span>圣诞节当天，火羽会照常开播。</span>${timestamp('00:29:50')}</li>
-        <li><span>直播间的 BGM 也会换成圣诞曲。</span>${timestamp('00:32:51')}</li>
-      </ul>
+      <div class="kicker">CHRISTMAS 2026　·　圣诞特辑</div>
+      <h1>把<span class="accent">明天见</span>攒成永远</h1>
+      <p class="lead">また明日を、ひとつずつ。</p>
+      <p>这个平安夜，火羽说，不用许下永远的誓言。</p>
+      <div class="xmas-bgm" id="bgmXmas" aria-label="圣诞特别背景音乐">
+        <div class="xmas-bgm-head">
+          <span class="xmas-bgm-disc" aria-hidden="true"></span>
+          <div class="xmas-bgm-meta">
+            <strong>BEFORE METEOR: 星芒祭（Starlight Celebration）</strong>
+            <em>植松伸夫 &amp; 成田勤　·　圣诞特别 BGM</em>
+          </div>
+        </div>
+        <div class="xmas-bgm-row">
+          <button class="xmas-bgm-play" id="xmasPlay" type="button" aria-label="播放背景音乐" aria-pressed="false"><span class="bgm-ico" aria-hidden="true"></span></button>
+          <div class="xmas-bgm-seek">
+            <input class="bgm-bar" id="xmasBar" type="range" min="0" max="1000" step="1" value="0" aria-label="播放进度">
+          </div>
+          <span class="bgm-time"><span id="xmasNow">0:00</span> / <span id="xmasDur">--:--</span></span>
+          <button class="bgm-loop is-on" id="xmasLoop" type="button" aria-pressed="true" title="循环播放"><span aria-hidden="true">&#8635;</span></button>
+          <input class="bgm-volume" id="xmasVol" type="range" min="0" max="100" step="1" value="30" aria-label="背景音乐音量">
+          <span class="bgm-vol-num" id="xmasVolNum">30</span>
+        </div>
+      </div>
     </div>
-    <figure class="pull" hidden>
-      <p class="kicker">火羽的圣诞回忆</p>
-      <p class="christmas-story">说起学生时代的圣诞会，火羽记得礼拜堂里熄了灯，大家手里各拿着一支蜡烛。</p>
-      <blockquote></blockquote>
-      <figcaption>
-        <span>火羽ひのめ</span>
-        <a></a>
-      </figcaption>
-    </figure>
-    <div class="dlinks"><a href="#/diary">读直播日记 →</a><a href="#/quotes">浏览摘录 →</a></div>
+  </section>
+  <section class="xmas-body">
+    <p role="status">正在展开两夜的圣诞来信…</p>
   </section>`;
   setFoot();
-  if (!session) return;
-
-  const figure = app.querySelector('.pull');
-  // 预告只取这一场逐字稿，原文和回看时间保持一致。
-  loadSession(session.id).then(rows => {
-    if (!figure.isConnected) return;
-    const line = rows.find(row => row.t === '00:40:34');
-    if (!line?.zh) return;
-    figure.querySelector('blockquote').textContent = line.zh;
-    const link = figure.querySelector('a');
-    link.href = '#/archive/' + session.id + '?t=' + encodeURIComponent(line.t);
-    link.textContent = session.dateLong + '　' + line.t + '　回原稿 →';
-    figure.hidden = false;
-  }).catch(() => {
-    // 逐字稿暂不可用时，保留预告和其他档案入口。
-  });
+  const body = app.querySelector('.xmas-body');
+  const sessions = keys.map(key=>D.sessions.findIndex(s=>s.key===key));
+  const diaries = keys.map(key=>D.diary.find(d=>d.key===key));
+  Promise.all([loadQuotes(), ...sessions.map(id=>loadSession(id)), ...diaries.map(d=>loadDiaryBody(d))])
+    .then(([quotes, r20, r24, d20, d24])=>{
+      if (tok !== pageTok) return;
+      renderLetters(body, quotes, [r20,r24], [d20,d24]);
+    }).catch(error=>{
+      if (tok !== pageTok) return;
+      console.error(error);
+      body.textContent = '圣诞来信未能完整载入，请刷新页面重试。';
+    });
 }

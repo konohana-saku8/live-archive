@@ -1,5 +1,9 @@
-@import "./annual.css";
 @import "nouislider/dist/nouislider.css";
+@media(min-width:821px) and (max-width:1050px){
+  .top{padding-inline:20px}
+  .nav a{padding-inline:8px}
+  .nav-search kbd{display:none}
+}
 :root{
   --bg:#0a0807;
   --bg-soft:#100d0b;
@@ -523,14 +527,80 @@ a.hl .hl-dot{
   a.hl .hl-cap em{font-size:10px}
 }
 
-/* 圣诞预告 */
-.christmas-preview h1{font-size:clamp(30px,10.5vw,84px)}
+/* 圣诞预告：用直播官方绿底 + 红色 COMMENTS 书签拼成的背景，文案收在左侧绿底上 */
+body.is-christmas{--scene:url("../brand/scene-christmas.webp")}
+body.is-christmas .amb-scene{opacity:.94;background-position:center top}
+/* 左侧压暗托字，右侧红书签尽量保持原色 */
+body.is-christmas .amb-veil{
+  background:linear-gradient(90deg,rgba(10,8,7,.66) 0%,rgba(10,8,7,.48) 46%,rgba(10,8,7,.14) 72%,rgba(10,8,7,.06) 100%);
+}
+body.is-christmas .amb-mobile i{
+  background:url("../brand/scene-christmas.webp") center top/cover no-repeat;
+  filter:none;
+}
+.christmas-preview h1{font-size:clamp(30px,5.2vw,64px)}
+.christmas-preview .hero-copy,.christmas-preview .pull{max-width:680px}
+@media(max-width:720px){
+  body.is-christmas .amb-veil{
+    background:linear-gradient(180deg,rgba(10,8,7,.58) 0%,rgba(10,8,7,.44) 55%,rgba(10,8,7,.62) 100%);
+  }
+  /* 窄屏红书签从约 65% 处起，首屏文案收到左侧绿底上，别压到 COMMENTS 面板 */
+  .christmas-preview .hero-copy{max-width:78%}
+  .christmas-preview .pull{max-width:100%;padding:16px 18px;margin-top:4px;border:0;border-radius:12px;background:rgba(14,26,20,.86)}
+  .christmas-preview h1{font-size:clamp(24px,7.2vw,42px)}
+  .christmas-preview .pull blockquote{font-size:15px}
+}
+/* 圣诞专栏内嵌 BGM 播放卡：只在圣诞页出现，全站左下角悬浮条在该页隐藏 */
+body.is-christmas .bgm{display:none}
+.xmas-bgm{
+  margin-top:22px;width:100%;max-width:560px;padding:14px 16px 12px;border-radius:14px;
+  background:rgba(14,26,20,.86);border:1px solid rgba(235,205,130,.32);
+  box-shadow:0 12px 30px rgba(0,0,0,.34);
+}
+.xmas-bgm-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.xmas-bgm-disc{
+  width:38px;height:38px;flex:0 0 38px;border-radius:50%;
+  background:radial-gradient(circle at 50% 50%,#f5e2b0 0 3px,#6d2b22 3.5px 5px,#181410 5.5px 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.15),0 0 0 1px rgba(235,205,130,.32);
+}
+.xmas-bgm.is-playing .xmas-bgm-disc{animation:bgmSpin 4s linear infinite}
+.xmas-bgm-meta{display:flex;flex-direction:column;gap:2px;min-width:0}
+.xmas-bgm-meta strong{font:600 13.5px/1.3 var(--jp);color:#f6eedc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xmas-bgm-meta em{font:normal 11px/1.3 var(--sans);color:rgba(246,238,220,.66);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xmas-bgm-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.xmas-bgm-play{
+  width:34px;height:34px;flex:0 0 34px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  background:rgba(186,58,48,.34);border:1px solid rgba(240,150,120,.62);
+  transition:background .2s,transform .2s;
+}
+.xmas-bgm-play:hover{background:rgba(186,58,48,.55);transform:scale(1.06)}
+.xmas-bgm.is-playing .bgm-ico{
+  width:9px;height:11px;margin-left:0;border:0;
+  border-left:3px solid var(--ink);border-right:3px solid var(--ink);
+}
+.xmas-bgm-seek{flex:1 1 150px;min-width:90px;display:flex;align-items:center}
+.xmas-bgm .bgm-time{color:rgba(246,238,220,.72)}
+.xmas-bgm .bgm-loop{color:rgba(246,238,220,.72);border-color:rgba(235,205,130,.28)}
+.xmas-bgm .bgm-loop.is-on{color:#f5d69b;border-color:rgba(235,205,130,.55);background:rgba(235,205,130,.12)}
+.xmas-bgm .bgm-vol-num{color:rgba(246,238,220,.66)}
+.xmas-bgm :focus-visible{outline:2px solid #f5d69b;outline-offset:3px}
+@media(max-width:720px){
+  .xmas-bgm{max-width:100%;padding:12px}
+  .xmas-bgm-meta strong{white-space:normal;overflow:visible;text-overflow:clip}
+  .xmas-bgm-row{gap:8px}
+  .xmas-bgm-seek{flex:1 1 100%;order:-1}
+}
 .christmas-notes{list-style:none;margin:12px 0 0;padding:0;max-width:540px}
 .christmas-notes li{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 14px;padding:8px 0;border-bottom:1px solid var(--line);color:var(--ink)}
-.christmas-notes a{font:12px var(--mono);color:var(--fire-soft);white-space:nowrap}
-.christmas-notes a:hover{text-decoration:underline}
+.xmas-t{font:12px var(--mono);color:var(--fire-soft);white-space:nowrap}
 .christmas-story{margin:0 0 10px;color:var(--dim)}
 .christmas-preview .kicker{margin:0 0 12px}
+.xmas-pull blockquote{font-size:clamp(16px,1.8vw,20px)}
+.xmas-pull blockquote .xmas-pull-zh{font-family:var(--sans);font-size:.82em;color:rgba(246,238,220,.8)}
+
+.xmas-body{max-width:680px;padding:0 0 30px}
+@media(max-width:720px){.xmas-body{max-width:100%;padding-bottom:16px}}
 
 /* ---------- 大引言：隔一段打一次节奏，别让整页都是等宽卡片 ---------- */
 .pull{
@@ -1210,16 +1280,16 @@ body.notice-open{overflow:hidden}
 .bgm-meta em{font:normal 10px/1.3 var(--sans);color:var(--dim);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bgm-seek{flex:1;min-width:52px;display:flex;align-items:center}
 .bgm-time{font:10.5px/1 var(--mono);color:var(--dim);white-space:nowrap;flex:0 0 auto}
-.bgm input[type=range]{
+.bgm input[type=range],.xmas-bgm input[type=range]{
   -webkit-appearance:none;appearance:none;width:100%;height:4px;margin:0;
   border-radius:999px;cursor:pointer;outline:none;
   background:linear-gradient(90deg,var(--fire) 0 var(--p,0%),rgba(255,255,255,.16) var(--p,0%) 100%);
 }
-.bgm input[type=range]::-webkit-slider-thumb{
+.bgm input[type=range]::-webkit-slider-thumb,.xmas-bgm input[type=range]::-webkit-slider-thumb{
   -webkit-appearance:none;width:10px;height:10px;border:none;border-radius:50%;
   background:var(--ink);box-shadow:0 0 0 3px rgba(255,122,69,.28);
 }
-.bgm input[type=range]::-moz-range-thumb{
+.bgm input[type=range]::-moz-range-thumb,.xmas-bgm input[type=range]::-moz-range-thumb{
   width:10px;height:10px;border:none;border-radius:50%;
   background:var(--ink);box-shadow:0 0 0 3px rgba(255,122,69,.28);
 }
@@ -1642,3 +1712,40 @@ body.notice-open{overflow:hidden}
   .st-circle-pair{grid-template-columns:1fr}
   .st-circle-figure .st-plot{height:215px}
 }
+
+/* 首页圣诞书架入口 */
+.home-xmas{
+  position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;
+  gap:clamp(16px,3vw,38px);margin-top:22px;padding:20px clamp(22px,4vw,56px);
+  color:#fff5dd;border:1px solid #d5b67999;border-radius:16px;
+  background:linear-gradient(105deg,#183c33 5%,#102e29 55%,#12372e);
+  box-shadow:0 10px 32px #080a0a42,inset 0 0 0 5px #0b211e,inset 0 0 0 6px #edcf8c38
+}
+.home-xmas+.hero{padding-top:28px}
+.home-xmas:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.55;
+  background:radial-gradient(circle,#ffecaf 1px,transparent 1.5px) 8px 8px/87px 67px,
+    radial-gradient(circle,#fff8 1px,transparent 1.5px) 0 0/57px 49px;
+  mask-image:linear-gradient(90deg,black,transparent 25% 44%,black 72%)}
+.home-xmas:after{content:"✧　✦　✧";position:absolute;z-index:-1;left:57%;color:#edce8a99;font-size:22px;transform:rotate(-12deg)}
+.home-xmas-copy{display:grid;gap:4px}
+.home-xmas-copy small{font:12px/1.5 var(--mono);color:#f8d397;letter-spacing:.1em}
+.home-xmas-copy strong{font:600 clamp(22px,2.5vw,32px)/1.35 var(--jp);letter-spacing:.06em}
+.home-xmas-books{display:flex;align-items:end;flex:none;width:99px;justify-content:center}
+.home-xmas-books i{display:grid;place-items:center;margin:0 -12px;width:49px;height:65px;font:24px Georgia;color:#ffdd99;border-radius:4px;
+  border:1px solid #f0ce94;background:#234d47;box-shadow:inset 0 0 0 3px #0002,inset 0 0 0 4px #efcb8266,0 3px 6px #0006;transform:rotate(-16deg)}
+.home-xmas-books i:last-child{background:#253e5a;transform:rotate(16deg)}
+.home-xmas-books i:nth-child(2){background:#903739;transform:translateY(-5px);z-index:1}
+.home-xmas-go{display:flex;align-items:center;gap:12px;margin-left:auto;border-radius:30px;background:#ffdfa5;color:#17342a;padding:10px 19px;font-size:14px;font-weight:600;white-space:nowrap}
+.home-xmas-go b{font:20px/1 var(--sans)}
+.home-xmas:hover .home-xmas-go,.home-xmas:focus-visible .home-xmas-go{background:#fff1ce}
+.home-xmas:focus-visible{outline:3px solid #ffd996;outline-offset:3px}
+@media(max-width:900px){.home-xmas:after{display:none}}
+@media(max-width:680px){
+  .home-xmas{display:grid;grid-template-columns:1fr 80px;gap:6px 0;padding:16px 18px;margin-top:14px}
+  .home-xmas+.hero{padding-top:16px}
+  .home-xmas-books{grid-column:2;grid-row:1/3;justify-self:center;transform:scale(.78)}
+  .home-xmas-copy small{font-size:10px;letter-spacing:.02em}
+  .home-xmas-copy strong{font-size:clamp(17px,5.3vw,23px);letter-spacing:.02em}
+  .home-xmas .home-xmas-go{margin:0;background:none;color:#ffdf9e;padding:0;font-size:13px;gap:6px}
+}
+@media(max-width:355px){.home-xmas{grid-template-columns:1fr 55px}.home-xmas-books{transform:scale(.62)}}

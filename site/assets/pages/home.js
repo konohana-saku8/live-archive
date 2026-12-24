@@ -151,6 +151,14 @@ function renderHome() {
   function cv(n) { return '<span class="cv" data-n="' + n + '">' + (state.counted ? num(n) : '0') + '</span>'; }
 
   app.innerHTML =
+    `<a class="home-xmas" href="#/christmas">
+      <span class="home-xmas-books" aria-hidden="true"><i>✦</i><i>❄</i><i>✧</i></span>
+      <span class="home-xmas-copy">
+        <small>圣诞特辑　·　CHRISTMAS 2026</small>
+        <strong>把明天见攒成永远</strong>
+      </span>
+      <span class="home-xmas-go">逛逛圣诞书架 <b aria-hidden="true">→</b></span>
+    </a>` +
     '<section class="hero">' +
       // 主播入口放在首屏最上面：想看现场、想核对记录，第一眼就能出去
       // 直播间块用直播封面，主页块用主播头像，不再额外写一行说明
@@ -186,7 +194,6 @@ function renderHome() {
         '<div class="hero-cta">' +
           '<a class="btn primary" href="#/quotes">读摘录 →</a>' +
           '<a class="btn" href="#/archive">进存档</a>' +
-          '<a class="btn" href="#/annual">年度报告</a>' +
         '</div>' +
       '</div>' +
 

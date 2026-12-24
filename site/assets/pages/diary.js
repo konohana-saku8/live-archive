@@ -170,4 +170,4 @@ function renderDiaryPage(d) {
   setFoot();
 }
 
-export { renderDiary };
+export { renderDiary, diaryText };

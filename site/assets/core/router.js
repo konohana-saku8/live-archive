@@ -1,6 +1,6 @@
 import { renderChristmas } from '../pages/christmas.js';
 import { renderStats } from '../pages/stats.js';
-import { app, beginPage, quiet, pageTok, loadingPage, failPage } from './view.js';
+import { app, beginPage, quiet } from './view.js';
 import { renderQuotes } from '../pages/quotes.js';
 import { renderTimeline } from '../pages/timeline.js';
 import { renderArchivePage } from '../pages/archive.js';
@@ -33,8 +33,10 @@ function setNav(view) {
   document.querySelectorAll('.nav a').forEach(function (a) {
     a.classList.toggle('on', a.getAttribute('data-nav') === view);
   });
-  // 首页标记只作用于文案层样式；壁纸全站统一，由加载时的随机脚本选定
+  // 首页标记只作用于文案层样式；壁纸全站统一由加载时的随机脚本选定，
+  // 圣诞专栏单独切到圣诞背景（由 body.is-christmas 覆盖 --scene）
   document.body.classList.toggle('is-home', view === 'home');
+  document.body.classList.toggle('is-christmas', view === 'christmas');
 }
 
 function route() {
@@ -55,16 +57,6 @@ function route() {
   else if (r.view === 'timeline') { setNav('timeline'); renderTimeline(); }
   else if (r.view === 'stats') { setNav('stats'); renderStats(); }
   else if (r.view === 'christmas') { setNav('christmas'); renderChristmas(); }
-  else if (r.view === 'annual') {
-    setNav('annual');
-    const token = pageTok;
-    loadingPage('ANNUAL REPORT', '年度报告', '正在打开年度报告…');
-    import('../pages/annual.js').then(({ renderAnnual }) => {
-      if (token === pageTok) renderAnnual(r.seg1);
-    }).catch(() => {
-      if (token === pageTok) failPage('年度报告页面加载失败，请刷新重试。');
-    });
-  }
   // 存档只有一个页面：日历选日 → 选场次 → 同页展开逐字稿
   else if (r.view === 'archive') {
     setNav('archive');
@@ -78,7 +70,7 @@ function route() {
   // 动态并进日记，问答并进摘录，主题入口已撤掉。
   else if (r.view === 'dynamics') { location.replace('#/diary'); return; }
   else if (r.view === 'qa') { location.replace('#/quotes'); return; }
-  else if (r.view === 'topics') { location.replace('#/'); return; }
+  else if (r.view === 'topics' || r.view === 'annual') { location.replace('#/'); return; }
   else if (r.view === 'about') { setNav('about'); renderAbout(); }
   else { setNav('home'); renderHome(); }
   window.scrollTo(0, 0);
