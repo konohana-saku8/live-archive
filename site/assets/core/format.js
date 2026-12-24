@@ -11,7 +11,12 @@ function esc(s) {
 
 function num(n) { return n.toLocaleString('en-US'); }
 function tname(i) { return D.topics[i] ? D.topics[i][0] : '杂聊'; }
-function tcolor(i) { return D.topics[i] ? D.topics[i][1] : '#c9bcab'; }
+// 话题色由两套主题各自的 CSS 变量混出：经典主题是原色，云纹亮色主题压深一档。
+function tcolor(i) {
+  return D.topics[i]
+    ? 'color-mix(in srgb, ' + D.topics[i][1] + ' var(--tp-pct,48%), var(--tp-base,#47242c))'
+    : 'var(--tp-none,#795455)';
+}
 function sess(id) { return D.sessions[id]; }
 // 场次时段：绝大多数场是零点前后开播的深夜档，白天场、傍晚场是少数，
 // 只写日期的标签会让人以为又是深夜场，所以按开播小时给少数场补一个角标。
@@ -28,12 +33,10 @@ function slotBadge(start) {
 
 // 摘录标签不设白名单，按内容自由增加；颜色从名称做稳定 hash，
 // 同一个标签在任何页面、任何一次构建里都是同一个颜色。
-var TAG_PALETTE = ['#ffa172', '#e8c489', '#f49a8c', '#f0bd8e', '#dd8f6e',
-                   '#e5a9a0', '#d9b06a', '#f2a98f', '#c9b28e', '#e6a07a'];
 function tagColor(t) {
   var h = 0, s = String(t || '');
   for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-  return TAG_PALETTE[h % TAG_PALETTE.length];
+  return 'var(--tag-' + (h % 10) + ')';
 }
 function tagStyle(t) { return ' style="--tagc:' + tagColor(t) + '"'; }
 // 一条摘录可以挂多个 tag；老数据只有 tag，取一下并集即可。

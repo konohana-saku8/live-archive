@@ -39,14 +39,26 @@ function initAmbient() {
     W = window.innerWidth; H = window.innerHeight;
   }, { passive: true });
 
+  // 亮色主题用平铺云纹当底，背景不参与透视/旋转/位移，保持纯平面
+  function isPink() {
+    return document.documentElement.getAttribute('data-theme') === 'pink';
+  }
+  window.addEventListener('themechange', function () {
+    if (isPink()) scene.style.transform = '';
+  });
+
   var tx = 0, ty = 0, cx = 0, cy = 0, raf = 0, tick = 0;
   function f(n) { return n.toFixed(2); }
 
   function apply() {
     var dx = -cx * 16, dy = -cy * 11, rx = -cy * 2.6, ry = cx * 3.4;
-    scene.style.transform =
-      'perspective(1100px) rotateX(' + f(rx * 0.55) + 'deg) rotateY(' + f(ry * 0.55) + 'deg) ' +
-      'translate3d(' + f(dx) + 'px,' + f(dy) + 'px,0) scale(1.08)';
+    if (isPink()) {
+      scene.style.transform = '';
+    } else {
+      scene.style.transform =
+        'perspective(1100px) rotateX(' + f(rx * 0.55) + 'deg) rotateY(' + f(ry * 0.55) + 'deg) ' +
+        'translate3d(' + f(dx) + 'px,' + f(dy) + 'px,0) scale(1.08)';
+    }
     embers.style.transform = 'translate3d(' + f(dx * 3) + 'px,' + f(dy * 2) + 'px,0)';
     light.style.transform = 'translate3d(' + f(cx * 0.48 * W) + 'px,' + f(cy * 0.42 * H) + 'px,0)';
 

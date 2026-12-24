@@ -3,7 +3,29 @@ import { app, failPage, loadingPage, onPageLeave, pageTok, setFoot } from '../co
 import { esc } from '../core/format.js';
 
 /* ---------- 场次统计 ---------- */
-var ST = { data: null, inflight: null };
+var ST = { data: null, inflight: null, charts: null, formulas: null, cleanup: null };
+
+// 图表颜色随主题变化：切主题时不重走路由，只把当前图表销毁后按新主题重画。
+function mountCharts() {
+  if (ST.cleanup) { var old = ST.cleanup; ST.cleanup = null; old(); }
+  var dispose = ST.charts.renderCharts(app, ST.data, ST.formulas);
+  var done = false;
+  var wrapper = function () {
+    if (done) return;
+    done = true;
+    if (ST.cleanup === wrapper) ST.cleanup = null;
+    dispose();
+  };
+  ST.cleanup = wrapper;
+  onPageLeave(wrapper);
+}
+
+document.addEventListener('themechange', function () {
+  if (!ST.charts || !ST.data || !document.querySelector('.st-page')) return;
+  var y = window.pageYOffset;
+  mountCharts();
+  window.scrollTo(0, y);
+});
 
 function loadStats() {
   if (ST.data) return Promise.resolve(ST.data);
@@ -28,7 +50,10 @@ function renderStats() {
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   ]).then(function (result) {
     if (tok !== pageTok) return;
-    onPageLeave(result[1].renderCharts(app, result[0], result[2]));
+    ST.charts = result[1];
+    ST.formulas = result[2];
+    ST.data = result[0];
+    mountCharts();
     setFoot();
   }).catch(function (err) {
     if (tok === pageTok) failPage('统计图表载入失败：' + esc(err.message || err));

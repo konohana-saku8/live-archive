@@ -11,9 +11,27 @@ let formulaHtml = {};
 Chart.register(LinearScale, CategoryScale, LineController, LineElement, PointElement,
   BarController, BarElement, Legend, Tooltip, zoom, VennDiagramController, ArcSlice);
 
-const colors = ['#ffb084', '#7ed8c4', '#c4abf3', '#8abcdc'];
-const ink = '#e7d9cc';
-const grid = 'rgba(220,200,180,.13)';
+// 画在 canvas 上的颜色没法直接吃 CSS 变量：每次渲染前按当前主题读一次。
+let colors = ['#ffb084', '#7ed8c4', '#c4abf3', '#8abcdc'];
+let ink = '#e7d9cc';
+let grid = 'rgba(220,200,180,.13)';
+let axisColor = '#c4b3a7';
+let crossLine = 'rgba(231,217,204,.5)';
+let crossBg = '#382a23';
+let crossBorder = '#655448';
+
+function readThemeColors() {
+  const cs = getComputedStyle(document.documentElement);
+  const v = (name, fallback) => cs.getPropertyValue(name).trim() || fallback;
+  colors = [v('--chart-1', '#ffb084'), v('--chart-2', '#7ed8c4'),
+            v('--chart-3', '#c4abf3'), v('--chart-4', '#8abcdc')];
+  ink = v('--chart-ink', '#e7d9cc');
+  grid = v('--chart-grid', 'rgba(220,200,180,.13)');
+  axisColor = v('--chart-axis', '#c4b3a7');
+  crossLine = v('--chart-cross', 'rgba(231,217,204,.5)');
+  crossBg = v('--chart-cross-bg', '#382a23');
+  crossBorder = v('--chart-cross-border', '#655448');
+}
 const format = n => n == null ? '—' : n.toLocaleString('zh-CN', { maximumFractionDigits: 1 });
 const pct = n => n == null ? '—' : n.toFixed(1) + '%';
 const ratio = (a, b) => b > 0 ? a / b : null;
@@ -160,7 +178,10 @@ const META = {
 };
 
 // 四类人群的四圆图：15 个互斥区域（上舰=1、SC=2、礼物=4、弹幕=8）。
-const circleMasks = Array.from({length: 15}, (_, i) => i + 1);
+// chartjs-chart-venn 的四圆布局固定：圆按「上舰(右上)、SC(右下)、弹幕(左下)、礼物(左上)」排列，
+// 交集按「单集合 → 两两 → 三集合 → 全部」返回。数据必须按这个顺序传入，
+// 只按 mask 1..15 顺序喂会让数字和集合标签整体错位。
+const circleMasks = [1, 2, 8, 4, 3, 9, 5, 10, 6, 12, 11, 7, 13, 14, 15];
 const regionColors = ['#dc986e', '#b49ad9', '#69bcae', '#d4a3b1', '#a1b28d', '#94acc7', '#dbc8b3',
   '#e0b48f', '#c7a9e6', '#86cbbf', '#e6b0c5', '#b1c39c', '#a4bdd6', '#e6d2c0', '#c9b8d4'];
 
@@ -232,7 +253,7 @@ function makeCrosshair(getIndex, label) {
       c.ctx.beginPath();
       c.ctx.moveTo(x, c.chartArea.top);
       c.ctx.lineTo(x, c.chartArea.bottom);
-      c.ctx.strokeStyle = 'rgba(231,217,204,.5)';
+      c.ctx.strokeStyle = crossLine;
       c.ctx.lineWidth = 1;
       c.ctx.setLineDash([4, 4]);
       c.ctx.stroke();
@@ -244,9 +265,9 @@ function makeCrosshair(getIndex, label) {
           const w = Math.ceil(c.ctx.measureText(text).width) + 14;
           const bx = Math.max(c.chartArea.left, Math.min(x - w / 2, c.chartArea.right - w));
           const by = c.chartArea.top + 2;
-          c.ctx.fillStyle = '#382a23';
+          c.ctx.fillStyle = crossBg;
           c.ctx.fillRect(bx, by, w, 18);
-          c.ctx.strokeStyle = '#655448';
+          c.ctx.strokeStyle = crossBorder;
           c.ctx.strokeRect(bx + .5, by + .5, w - 1, 17);
           c.ctx.fillStyle = ink;
           c.ctx.textBaseline = 'middle';
@@ -324,8 +345,8 @@ function timeline(panel, days, series, unit, compact, onRange, fmt = format, axi
     scales: {
       x: { ticks: { color: ink, maxTicksLimit: 14, maxRotation: 0 }, grid: { display: false } },
       y: { display: !compact, beginAtZero: true, max: unit === '%' ? 100 : undefined,
-        title: { display: true, text: unit, align: 'end', color: '#c4b3a7' },
-        border: { display: false }, ticks: { color: '#c4b3a7', maxTicksLimit: 5, padding: 6,
+        title: { display: true, text: unit, align: 'end', color: axisColor },
+        border: { display: false }, ticks: { color: axisColor, maxTicksLimit: 5, padding: 6,
           callback: fmt === format ? undefined : value => hourLabel(value) }, grid: { color: grid, drawTicks: false } }
     },
     plugins: {
@@ -417,6 +438,7 @@ function timeline(panel, days, series, unit, compact, onRange, fmt = format, axi
 }
 
 export function renderCharts(app, data, formulas = {}) {
+  readThemeColors();
   formulaHtml = formulas;
   app.replaceChildren();
   if (!data.sessions.length) {
@@ -565,10 +587,10 @@ export function renderCharts(app, data, formulas = {}) {
           scales: {
             x: { title: { display: true, text: '单场弹幕条数', color: ink },
               ticks: { color: ink, maxTicksLimit: 16, maxRotation: 0 } },
-            y: { beginAtZero: true, title: { display: true, text: '概率密度', color: '#c4b3a7' },
-              ticks: { color: '#c4b3a7', callback: v => (+v).toFixed(2) }, grid: { color: grid } },
+            y: { beginAtZero: true, title: { display: true, text: '概率密度', color: axisColor },
+              ticks: { color: axisColor, callback: v => (+v).toFixed(2) }, grid: { color: grid } },
             y1: { position: 'right', beginAtZero: true, max: 100, grid: { display: false },
-              ticks: { color: '#c4b3a7', callback: v => v + '%' } }
+              ticks: { color: axisColor, callback: v => v + '%' } }
           },
           plugins: {
             legend: { display: true, align: 'end', padding: { top: 6, bottom: 18 }, labels: {
@@ -681,10 +703,10 @@ export function renderCharts(app, data, formulas = {}) {
             },
             scales: {
               x: { title: { display: true, text: '参与场数', color: ink }, ticks: { color: ink } },
-              y: { beginAtZero: true, title: { display: true, text: '概率密度', color: '#c4b3a7' },
-                ticks: { color: '#c4b3a7', callback: v => (+v).toFixed(2) }, grid: { color: grid } },
+              y: { beginAtZero: true, title: { display: true, text: '概率密度', color: axisColor },
+                ticks: { color: axisColor, callback: v => (+v).toFixed(2) }, grid: { color: grid } },
               y1: { position: 'right', beginAtZero: true, max: 100, grid: { display: false },
-                ticks: { color: '#c4b3a7', callback: v => v + '%' } }
+                ticks: { color: axisColor, callback: v => v + '%' } }
             },
             plugins: {
               legend: { display: true, align: 'end', padding: { top: 6, bottom: 18 }, labels: {

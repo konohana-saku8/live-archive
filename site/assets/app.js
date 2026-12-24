@@ -6,6 +6,7 @@ import { initMusic } from './features/music.js';
 import { initSearch } from './features/search-dialog.js';
 import { initBackToTop, initDrawer } from './features/navigation.js';
 import { initOffline } from './features/offline.js';
+import { initTheme } from './features/theme.js';
 
 initQuoteActions();
 startRouter();
@@ -15,4 +16,5 @@ initMusic();
 initSearch();
 initBackToTop();
 initDrawer();
+initTheme();
 initOffline();

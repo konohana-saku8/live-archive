@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="classic">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{TITLE}}</title>
 <meta name="description" content="{{DESC}}">
+<meta name="theme-color" id="themeColorMeta" content="#100b09">
 <!-- SW 内容指纹：由构建期注入，app.js 注册时拼到 sw.js? v= 上，绕开 GitHub
      Pages 对 sw.js 的 10 分钟强缓存；不注入时留空，SW 仍用固定地址注册。 -->
 <script>window.__SWVER__='{{SWVER}}';</script>
@@ -36,6 +37,16 @@
 <link rel="icon" href="brand/favicon.png" sizes="any">
 <link rel="apple-touch-icon" href="brand/favicon.png">
 <link rel="mask-icon" href="brand/avatar.svg" color="#ff7a45">
+<!-- 双主题：默认经典暗色（classic），可切到直播间云纹亮色（pink）。
+     两套样式都收在同一份 style.css 里，按 html[data-theme] 作用域生效；
+     选择存在 localStorage，这里在样式加载前先定好，避免闪一下。 -->
+<script>
+(function () {
+  var t = 'classic';
+  try { if (localStorage.getItem('la_theme') === 'pink') t = 'pink'; } catch (e) {}
+  document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body class="is-home">
@@ -47,6 +58,7 @@
 <div class="ambient" aria-hidden="true">
   <script>
     (function () {
+      if (document.documentElement.getAttribute('data-theme') === 'pink') return;
       var pool = ['scene-girls', 'home-autumn', 'scene-crab-sunrise'];
       var name = pool[Math.floor(Math.random() * pool.length)];
       // 自定义属性里的相对地址按 style.css 所在目录解析，写 brand/ 会变成
@@ -60,6 +72,7 @@
   <div class="amb-mobile"><i></i></div>
   <script>
     (function () {
+      if (document.documentElement.getAttribute('data-theme') === 'pink') return;
       var el = document.querySelector('.amb-mobile i');
       if (!el) return;
       var pool = ['sunset', 'moonlit', 'window', 'teatime'];
@@ -104,6 +117,10 @@
     <a href="#/christmas" data-nav="christmas">圣诞特辑</a>
     <a href="#/about" data-nav="about">关于</a>
   </nav>
+  <button class="nav-theme" id="themeToggle" type="button" aria-label="切换到云纹亮色主题" title="切换到云纹亮色主题" aria-pressed="false">
+    <svg class="nt-ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2.8a7.2 7.2 0 0 0 0 14.4Z" fill="currentColor"/></svg>
+    <span class="nt-text">主题</span>
+  </button>
   <button class="nav-search" id="searchOpen" type="button" title="全站搜索 (Ctrl+K)" aria-label="打开全站搜索">
     <svg class="ns-ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.6" cy="8.6" r="5.4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12.7 12.7 16.4 16.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
     <span class="ns-text">搜索</span>

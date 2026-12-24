@@ -11,7 +11,6 @@ const nights = [
   ["12-23","01:03:06","みんなもゆっくり休んでください お疲れ様でしたおやすみ","大家也好好休息 辛苦了晚安"],
   ["12-24","01:00:54","また明日っていうのをね 繋いでいけばいい","只要把“明天见”这句话接下去就好了"]
 ];
-import './christmas-story.css';
 import { esc } from '../core/format.js';
 
 import { quoteRefs } from '../features/quote-refs.js';
