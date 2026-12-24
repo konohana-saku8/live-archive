@@ -151,7 +151,8 @@ function coverHTML(letter,index,time) {
     ${postageHTML(title,letter.date,index)}
     <small>POST CARD　/　${String(n).padStart(2,'0')}</small>
     <strong>${esc(title)}</strong>
-    <span class="post-line">${letter.preview ? '「'+esc(letter.preview)+'」' : 'Merry Christmas!'}</span>
+    <span class="post-preview">
+      <span class="post-line">${letter.preview ? '「'+esc(letter.preview)+'」' : 'Merry Christmas!'}</span>
     <span class="post-time">${time}</span>
     <svg class="village" aria-hidden="true" viewBox="0 0 440 80" preserveAspectRatio="none">
       <path fill="currentColor" opacity=".2" d="M0 66Q80 20 204 52T440 19V80H0Z"/>
@@ -162,7 +163,15 @@ function coverHTML(letter,index,time) {
       <path fill="none" stroke="#fffdf4" stroke-width="4" d="M307 42l26-22 26 22m8 9 22-18 22 18"/>
       <path fill="#fffdf4" d="M0 64Q80 48 190 61T320 60T440 65V80H0Z"/>
     </svg>
+    </span>
   </button>`;
+}
+
+function nightHTML([date,time,jp,zh]) {
+  return `<blockquote>
+    <small>${date.replace('-','.')}　·　${time}</small>
+    <p lang="ja">${esc(jp)}</p><p>${esc(zh)}</p>
+  </blockquote>`;
 }
 
 export function renderLetters(root, quotes, records, diaries) {
@@ -170,21 +179,34 @@ export function renderLetters(root, quotes, records, diaries) {
   root.innerHTML = chapters.map((list,i)=>{
     const day = diaries[i];
     const selected = quotes.filter(q=>q.date===day.date && (q.s==null || q.s===day.s));
+    // 每叠最多五张，均分余数，避免最后只剩一张。
+    const stacks = Math.ceil(list.length / 5);
+    const groups = Array.from({length:stacks}, (_, group)=>{
+      const covers = [], panels = [];
+      const start = Math.ceil(group * list.length / stacks);
+      const end = Math.ceil((group+1) * list.length / stacks);
+      for (const entry of list.slice(start,end)) {
+        const letter = makeLetter(entry,records[i],day,selected);
+        const index = letters.push(letter)-1;
+        covers.push(coverHTML(letter,index,entry[1]));
+        panels.push(letterHTML(letter,index));
+      }
+      return `<div class="post-stack">${covers.join('')}</div>${panels.join('')}`;
+    });
     return `<section class="letters-day">
       <h2><small>${day.dateLong}</small>${i?'平安夜 · 大家聚过来了':'圣诞前四天 · 礼拜堂的灯'}</h2>
-      <div class="postcards">${list.map(entry=>{
-        const letter = makeLetter(entry,records[i],day,selected);
-        letters.push(letter);
-        return coverHTML(letter,letters.length-1,entry[1]) + letterHTML(letter,letters.length-1);
-      }).join('')}</div>
+      <div class="postcards">${groups.join('')}</div>
     </section>`;
   }).join('')+`<details class="letters-end">
     <summary>✦　尾声 · 十个夜晚的晚安</summary>
     <div class="star-tree" aria-hidden="true">★<br>✦　✦<br>✦　✦　✦<br>✦　✦　✦　✦</div>
-
-    ${nights.map(([d,t,jp,zh])=>`<div><small>${d.replace('-','.')}　·　${t}</small>
-      <p lang="ja">${esc(jp)}</p><p>${esc(zh)}</p></div>`).join('')}
-    <h3>谢谢你，今年也聚到了这里。</h3>
+    <div class="night-letter">
+      ${nights.map(nightHTML).join('')}
+      <footer>
+        <p>谢谢你们聚在这里。</p>
+        <h3>ひのめ，晚安，明天见。</h3>
+      </footer>
+    </div>
   </details>`;
 
   let current;

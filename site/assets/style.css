@@ -1800,7 +1800,6 @@ html[data-theme="pink"] .letter footer{padding:14px 0;font:italic 16px Georgia,s
 html[data-theme="pink"] .letter button{font:13px var(--sans);color:var(--fire-soft);border:1px solid var(--line-strong);background:transparent;border-radius:24px;padding:10px 15px;cursor:pointer}
 html[data-theme="pink"] .letter button:hover{background:rgba(198,51,56,.08)}
 html[data-theme="pink"] .letters-end{text-align:center;background:linear-gradient(#fffaf3,#fff1e6);border-radius:18px;padding:32px 16px 48px}
-html[data-theme="pink"] .letters-end>div:not(.star-tree){padding:14px 0}
 html[data-theme="pink"] .letters-end .star-tree{color:#c08a3e;font-size:22px;line-height:1.45;text-shadow:0 0 10px rgba(255,203,120,.45)}
 @media(max-width:720px){
   html[data-theme="pink"] .letter header small{font-size:10px;letter-spacing:0}
@@ -3602,7 +3601,6 @@ html[data-theme="classic"] .letter footer{padding:14px 0;font:italic 16px Georgi
 html[data-theme="classic"] .letter button{font:13px var(--sans);color:#ffdfa9;border:1px solid #f9d59270;background:transparent;border-radius:24px;padding:10px 15px;cursor:pointer}
 html[data-theme="classic"] .letter button:hover{background:#ffffff14}
 html[data-theme="classic"] .letters-end{text-align:center;background:linear-gradient(#101b32,#123633);border-radius:18px;padding:32px 16px 48px}
-html[data-theme="classic"] .letters-end>div:not(.star-tree){padding:14px 0}
 html[data-theme="classic"] .letters-end .star-tree{color:#ffe5a5;font-size:22px;line-height:1.45;text-shadow:0 0 12px #ffcb78}
 @media(max-width:720px){
   html[data-theme="classic"] .letter header small{font-size:10px;letter-spacing:0}
@@ -3794,35 +3792,69 @@ html[data-theme] .qlist .qpost .zh{color:var(--ink);overflow-wrap:anywhere}
 }
 
 /* 圣诞邮局 */
-.postcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;gap:24px}
-.postcards .postcard{
-  --print:#28655d;--wash:#c2ded7;position:relative;overflow:hidden;isolation:isolate;
-  background:linear-gradient(165deg,#fffdf4 25%,var(--wash));color:#422f2a;
-  text-align:left;display:flex;flex-direction:column;align-items:start;cursor:pointer;
-  padding:24px 6% 54px;min-height:245px;border:6px solid #fffaf0;border-radius:4px;
-  box-shadow:0 3px 0 #d6c4aa,0 14px 24px #17292238;transition:transform .2s
+.postcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;gap:36px 32px;align-items:start}
+.post-stack{
+  --preview:150px;display:flex;flex-direction:column;isolation:isolate;
+  padding:12px 6px 4px;min-width:0
 }
-.postcard.tone-1{--print:#a34444;--wash:#f4c9bc}
-.postcard.tone-2{--print:#42638b;--wash:#bfd6eb}
-.postcard small,.post-time{font:600 12px/1.5 var(--mono);color:var(--print);letter-spacing:.1em}
-.postcard strong{margin:43px 0 9px;font:700 clamp(21px,2vw,27px)/1.45 "Songti SC","SimSun",serif}
-.post-line{font:17px/1.6 "KaiTi","STKaiti",serif;overflow-wrap:anywhere}
-.post-time{position:absolute;bottom:23px;left:6%}
-.village{position:absolute;width:100%;height:72px;bottom:0;left:0;z-index:-1;color:var(--print)}
+.post-stack .postcard{
+  --print:#28655d;--wash:#c2ded7;--tilt:-.8deg;--slide:-3px;--reveal:0px;
+  display:block;position:relative;isolation:isolate;overflow:hidden;width:100%;
+  background:linear-gradient(162deg,#fffdf4 8%,var(--wash) 125%);color:#422f2a;
+  padding:12px 0 0;text-align:left;border:5px solid #fffaf0;border-radius:5px;
+  box-shadow:0 -2px 6px #51261221,0 3px 0 #d6c4aa,0 10px 17px #17292233;
+  transform:translateX(var(--slide)) rotate(var(--tilt));transform-origin:50% 50%;
+  scroll-margin-block:110px
+}
+.post-stack .postcard:nth-child(even){--tilt:.9deg;--slide:4px}
+.post-stack .postcard:nth-child(3n){--tilt:-.45deg;--slide:1px}
+.post-stack .postcard+.postcard{margin-top:-16px}
+.post-stack .postcard.tone-1{--print:#a34444;--wash:#f4c9bc}
+.post-stack .postcard.tone-2{--print:#42638b;--wash:#bfd6eb}
+.postcard small,.post-time{font:600 11px/1.5 var(--mono);color:var(--print);letter-spacing:.1em}
+.postcard small{display:block;margin:0 110px 5px 5%}
+.postcard strong{
+  display:block;margin:0 110px 0 5%;padding-bottom:23px;
+  font:700 clamp(18px,1.7vw,22px)/1.35 "Songti SC","SimSun",serif
+}
+.postcard .postage{top:7px;right:14px;transform:scale(.77) rotate(5deg);transform-origin:top right}
+.postcard .postmark{top:7px;right:52px;transform:scale(.76) rotate(-13deg);transform-origin:top right}
+.post-preview{display:block;position:relative;height:var(--reveal);overflow:hidden}
+.post-line{display:block;margin:0 5%;font:17px/1.55 "KaiTi","STKaiti",serif;overflow-wrap:anywhere}
+.post-time{position:absolute;bottom:30px;left:5%}
+.village{position:absolute;width:100%;height:76px;bottom:0;left:0;z-index:-1;color:var(--print)}
+/* 在同一叠内交换预览区域，标题一直可见。 */
+.post-stack .postcard:last-child{--reveal:var(--preview)}
+.post-stack:has(:focus-visible) .postcard:last-child:not(:focus-visible){--reveal:0px}
+.post-stack .postcard:focus-visible{--reveal:var(--preview);transform:translateY(-6px);outline:3px solid #edbf78;outline-offset:2px}
+.post-stack .postcard[aria-expanded=true]{border-color:#f5ce87}
+@media(hover:hover) and (pointer:fine){
+  .post-stack:has(.postcard:hover) .postcard:not(:hover){--reveal:0px}
+  .post-stack .postcard:hover{
+    --reveal:var(--preview);transform:translateY(-7px) scale(1.018);
+    box-shadow:0 3px 0 #d6c4aa,0 13px 24px #15262055
+  }
+}
+@media(prefers-reduced-motion:no-preference){
+  .post-stack .postcard{transition:transform .24s ease,box-shadow .24s ease}
+  .post-preview{transition:height .28s cubic-bezier(.2,.7,.25,1)}
+}
 .postage{position:absolute;right:5%;top:14px;text-align:center;background:var(--print);color:#fff1cd;
   padding:3px 5px 5px;border:3px dotted #fffaf0;transform:rotate(5deg);font:9px Georgia;letter-spacing:.12em}
 .postage svg{display:block;width:42px;height:42px;margin:auto}
 .postmark{white-space:nowrap;position:absolute;top:11px;right:calc(5% + 48px);transform:rotate(-13deg);border:3px double;
   color:#994335ba;text-align:center;border-radius:50%;width:67px;height:67px;font:600 11px/20px Georgia}
 .postmark:after{content:"";position:absolute;top:22px;left:90%;width:32px;height:10px;border-block:1px solid}
-.postcard:is(:focus-visible,[aria-expanded=true]){outline:3px solid #edbf78;outline-offset:5px}
-@media(hover:hover) and (prefers-reduced-motion:no-preference){.postcard:hover{transform:translateY(-4px) rotate(-.45deg)}}
-@media(max-width:770px){.postcards{grid-template-columns:1fr;gap:20px}}
+@media(max-width:770px){
+  .postcards{grid-template-columns:1fr;gap:25px}
+  .post-stack{--preview:140px}
+}
 @media(max-width:480px){
-  .postcard{padding:20px 5% 56px;min-height:223px}
-  .postcard small{font-size:10px;letter-spacing:.05em}
-  .postcard strong{margin-top:47px}
-  .post-line{font-size:16px}
+  .postcard small{font-size:10px;letter-spacing:.06em}
+  .postcard strong{margin-right:81px;font-size:17px}
+  .postcard .postage{right:8px;transform:scale(.64) rotate(5deg)}
+  .postcard .postmark{right:38px;transform:scale(.61) rotate(-13deg)}
+  .post-line{font-size:15px}
   .village{height:58px}
 }
 
@@ -3857,6 +3889,29 @@ html[data-theme] .postcards .letter footer{border-top:1px dashed var(--line-stro
   html[data-theme] .postcards .letter header small{display:block;max-width:calc(100% - 95px);min-height:48px;line-height:1.8}
   .postcards .letter .postage{right:12px;top:9px;transform:scale(.75) rotate(5deg);transform-origin:top right}
   .postcards .letter .postmark{right:48px;top:8px;transform:scale(.75) rotate(-13deg);transform-origin:top right}
+}
+
+/* 尾声与落款。 */
+html[data-theme] .letters-end .night-letter{
+  max-width:640px;margin:auto;padding:0 clamp(20px,4vw,40px) 24px;text-align:left
+}
+html[data-theme] .night-letter footer p{
+  font:17px/2 "Songti SC","SimSun",serif;color:inherit;margin:24px 0
+}
+.night-letter blockquote{margin:0;padding:15px 0;text-align:center}
+.night-letter blockquote+blockquote{border-top:1px dashed var(--line)}
+.night-letter blockquote small{display:block;margin-bottom:5px}
+html[data-theme] .night-letter blockquote:last-of-type p:last-child{
+  color:var(--fire-soft);font-size:clamp(17px,3vw,21px);font-weight:600
+}
+.night-letter footer{text-align:center;margin-top:26px;border-top:1px solid var(--line-strong)}
+html[data-theme] .night-letter footer h3{
+  text-align:center;font:clamp(19px,5.6vw,28px)/1.65 "KaiTi","STKaiti",serif;color:var(--fire-soft);
+  margin-top:12px;letter-spacing:.03em
+}
+@media(max-width:540px){
+  html[data-theme] .letters-end summary{font-size:16px;line-height:1.7}
+  html[data-theme] .night-letter footer p{font-size:16px}
 }
 
 /* 播放器共用铃铛，圣诞页将它放入邮票。 */
