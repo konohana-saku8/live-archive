@@ -3,7 +3,7 @@ import { D, loadSession, loadQuotes } from '../core/data.js';
 import { app, onPageLeave, pageTok, failPage } from '../core/view.js';
 import './gate.css';
 
-import { ridge, paintDusk, paintNight, paintFireflies, paintBranches, paintBeyondBase, paintBeyondLive, paintWeather, openLeaves } from './gate-world.js';
+import { ridge, paintDusk, paintNight, paintFireflies, paintBranches, paintBeyondBase, paintBeyondLive, paintWeather, warmLanterns, openLeaves } from './gate-world.js';
 import { buildProps, buildGrass, drawProp, drawGrass } from './gate-props.js';
 import { wishes } from './gate-wishes.js';
 
@@ -140,7 +140,9 @@ function startWalk(scene,door,lines,days,roadModule) {
     </div>`;
   const canvas=scene.querySelector('canvas'), skyCtx=canvas.getContext('2d',{alpha:false});
   let road=null,ctx=skyCtx;
-  try{ road=roadModule?.makeRoad(door,dayCount); }catch(err){console.warn('切换至二维参道',err);}
+  // 12-24 声援里出现过的昵称（按首次出现排序）刻在路旁的石柱上。
+  const engraveNames=[...new Set(wishes.map(w=>w.name))];
+  try{ road=roadModule?.makeRoad(door,dayCount,engraveNames); }catch(err){console.warn('切换至二维参道',err);}
   const front=road?document.createElement('canvas'):null;
   const foreground=front?.getContext('2d');
   if(road){
@@ -539,7 +541,18 @@ function startWalk(scene,door,lines,days,roadModule) {
     const age=b-c.at;
     return smooth((age+.45)/.55)*(1-smooth((age-1.75)/.7));
   }
-  let w=0,h=0,dpr=0,frame,lastFrame=0,elapsed=0;
+  // 水灯贴图提前分批缓存，避免走到湖面那一刻才集中画出五十九张小画布造成一次卡顿。
+  {
+    let k=0;
+    const warm=()=>{
+      if(!scene.isConnected) return;
+      warmLanterns(dates.slice(k,k+8));
+      k+=8;
+      if(k<dates.length) setTimeout(warm,70);
+    };
+    setTimeout(warm,700);
+  }
+  let w=0,h=0,dpr=0,frame,lastFrame=0,elapsed=0,lastShake='';
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   let running=false, silentFallback=false;
   let dust=[];
@@ -718,7 +731,10 @@ function startWalk(scene,door,lines,days,roadModule) {
         sy=(Math.cos(beat*149.7)+.55*Math.sin(beat*271.9))*a*.82;
       }
       const tf=sx||sy?('translate3d('+sx.toFixed(2)+'px,'+sy.toFixed(2)+'px,0)'):'';
-      for(const el of shakeEls)el.style.transform=tf;
+      if(tf!==lastShake){
+        lastShake=tf;
+        for(const el of shakeEls)el.style.transform=tf;
+      }
     }
     const opening=smooth((beat-193)/12), passage=smooth((beat-201)/13);
     const cyclePos=Math.min(1,beat/191)*cycleCount, cycIndex=Math.min(dayCount-1,Math.floor(cyclePos));

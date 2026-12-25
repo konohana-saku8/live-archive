@@ -205,6 +205,8 @@ export function paintWeather(c,{w,h,beat,leaf,rain,snow,night,reduce}){
   }
   if(snow>.02){
     const dens=Math.round(64*Math.min(1.25,snow));
+    // 雪片按透明度分成四档批量描画，整屏一次雪只发四次填充，避免几十个独立光斑拖慢每帧。
+    const buckets=[[],[],[],[]];
     for(let i=0;i<dens;i++){
       const sp=.028+wrand(i+53)*.04;
       const yy=(wrand(i+59)+beat*sp)%1.08;
@@ -212,13 +214,24 @@ export function paintWeather(c,{w,h,beat,leaf,rain,snow,night,reduce}){
       const y=(yy*1.08-.04)*h;
       const r=unit*(.0016+wrand(i+71)*.0032)*(.75+snow*.35);
       const a=sat(snow*(.3+.42*wrand(i+73))*(1-.35*night)+night*.18*snow);
-      if(a<=.01) continue;
-      c.fillStyle='rgba(255,255,255,'+a.toFixed(3)+')';
-      c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
+      if(a<=.02) continue;
+      const bi=Math.min(3,Math.floor(a*4));
+      buckets[bi].push(x,y,r);
       if(wrand(i+79)>.86){
-        c.fillStyle='rgba(255,255,255,'+(a*.5).toFixed(3)+')';
-        c.beginPath();c.arc(x+r*2.1,y-r*.6,r*.55,0,Math.PI*2);c.fill();
+        const bj=Math.min(3,Math.floor(a*.5*4));
+        buckets[bj].push(x+r*2.1,y-r*.6,r*.55);
       }
+    }
+    for(let b=0;b<4;b++){
+      const arr=buckets[b];
+      if(!arr.length) continue;
+      c.fillStyle='rgba(255,255,255,'+((b+.5)/4).toFixed(3)+')';
+      c.beginPath();
+      for(let j=0;j<arr.length;j+=3){
+        c.moveTo(arr[j]+arr[j+2],arr[j+1]);
+        c.arc(arr[j],arr[j+1],arr[j+2],0,Math.PI*2);
+      }
+      c.fill();
     }
   }
   c.restore();
@@ -302,6 +315,11 @@ function paintLanterns(c,w,h,s,dates){
     c.drawImage(lanternSprite(dates[i].replace('-','.')),px-size/2,py-size/2,size,size);
   }
   c.restore();
+}
+// 提前把水灯贴图渲染好（分批调用，避免走到湖面那一刻才集中创建几十张画布）。
+export function warmLanterns(dates){
+  if(!dates?.length) return;
+  for(const d of dates) lanternSprite(String(d).replace('-','.'));
 }
 
 export function paintBeyondLive(c,w,h,s,t,dates) {

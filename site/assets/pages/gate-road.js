@@ -14,7 +14,7 @@ export function glideDistance(t) {
 }
 export const journey=glideDistance(190);
 
-export function makeRoad(door,days) {
+export function makeRoad(door,days,names) {
   const canvas=document.createElement('canvas');
   const context=canvas.getContext('webgl2',{alpha:true,antialias:false});
   if(!context)return null;
@@ -59,11 +59,13 @@ export function makeRoad(door,days) {
       box(j*1.65,-.06,i+.5,1.64,.12,.98,[0xd0bfb0,0xdacabc,0xc9b8ad,0xd2c4bd][(i*7+j*j+i%3)%4]);
     }
   }
+  const pillars=[];
   for(const side of [-1,1]){
     box(side*2.61,.04,length/2,.23,.14,length,0x70535a);
     box(side*2.51,.115,length/2,.035,.016,length,0xffbe67,trim);
     for(let z=5;z<length;z+=6.7){
       const x=side*4.85, h=4.25+.3*Math.sin(z);
+      pillars.push({x,z,h});
       box(x,h/2,z,.48,h,.48,0x9e5144);
       box(x,.3,z,.77,.63,.77,0x534454);
       box(x,h,z,.89,.19,.89,0x453644);
@@ -71,6 +73,71 @@ export function makeRoad(door,days) {
       for(const y of [.64,h-.33,h-.2])box(x,y,z,.55,.065,.55,0xe7a556);
       box(x-side*.241,h/2,z,.016,h-.5,.025,0xf6bd75);
     }
+  }
+  // 12-24 声援里出现过的昵称刻在路旁石柱上：金漆阴刻，一柱两列，从启程处一路排到门前。
+  // 全部名字画进两到三张 2048 见方的图集，柱面只是同一平面上的贴图块，整条路多几次绘制。
+  const engravings=[];
+  if(names?.length){
+    const CELL_W=56, CELL_H=384, COLS=36, PER=COLS*5;
+    const slots=[];
+    for(const p of pillars.filter(p=>p.z<journey+8).sort((a,b)=>b.z-a.z || a.x-b.x)){
+      slots.push({p,dx:.1},{p,dx:-.1});
+    }
+    const cells=Math.min(names.length,slots.length);
+    const sheets=[];
+    for(let a=0;a<Math.ceil(cells/PER);a++){
+      const cv=document.createElement('canvas');
+      cv.width=cv.height=2048;
+      sheets.push({cv,c:cv.getContext('2d')});
+    }
+    for(let i=0;i<cells;i++){
+      const {c}=sheets[Math.floor(i/PER)];
+      const k=i%PER, ox=(k%COLS)*CELL_W, oy=Math.floor(k/COLS)*CELL_H;
+      const chars=Array.from(String(names[i]));
+      const pitch=Math.min(46,(CELL_H-26)/chars.length);
+      const size=Math.min(40,pitch*.9);
+      c.font='600 '+size.toFixed(1)+'px "Songti SC",SimSun,"Noto Serif CJK SC",serif';
+      c.textAlign='center'; c.textBaseline='middle'; c.lineJoin='round';
+      const grad=c.createLinearGradient(0,oy,0,oy+CELL_H);
+      grad.addColorStop(0,'#ffe9bf'); grad.addColorStop(.55,'#f8c882'); grad.addColorStop(1,'#e3a35a');
+      let y=oy+(CELL_H-pitch*chars.length)/2+pitch/2;
+      for(const ch of chars){
+        c.lineWidth=Math.max(2,size*.24);
+        c.strokeStyle='rgba(38,12,8,.92)';
+        c.strokeText(ch,ox+CELL_W/2+.8,y+1.4);
+        c.fillStyle=grad;
+        c.fillText(ch,ox+CELL_W/2,y);
+        y+=pitch;
+      }
+    }
+    sheets.forEach(({cv},a)=>{
+      const from=a*PER, to=Math.min(cells,from+PER);
+      const pos=[],uvs=[],idx=[];
+      let vi=0;
+      for(let i=from;i<to;i++){
+        const {p,dx}=slots[i], k=i-from;
+        const x0=p.x+dx-.1, x1=p.x+dx+.1, z=p.z+.252;
+        const u0=(k%COLS)*CELL_W/2048, u1=u0+CELL_W/2048;
+        const v1=1-Math.floor(k/COLS)*CELL_H/2048, v0=v1-CELL_H/2048;
+        pos.push(x0,1.03,z, x1,1.03,z, x1,3.45,z, x0,3.45,z);
+        uvs.push(u0,v0, u1,v0, u1,v1, u0,v1);
+        idx.push(vi,vi+1,vi+2, vi,vi+2,vi+3);
+        vi+=4;
+      }
+      const geometry=new T.BufferGeometry();
+      geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+      geometry.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));
+      geometry.setIndex(idx);
+      const map=new T.CanvasTexture(cv);
+      map.colorSpace=T.SRGBColorSpace;
+      map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+      map.needsUpdate=true;
+      const material=new T.MeshBasicMaterial({map,transparent:true,alphaTest:.03,depthWrite:false});
+      const mesh=new T.Mesh(geometry,material);
+      mesh.renderOrder=1;
+      scene.add(mesh);
+      engravings.push(material);
+    });
   }
   // 日期灯在相应的夜晚到达路边，按镜头速度排布。
   for(let i=0;i<days;i++){
@@ -234,6 +301,7 @@ export function makeRoad(door,days) {
     sky.intensity=1.52-night*.81+.4*(1-alt);
     scene.fog.color.copy(fogDay).lerp(sunset,dusk*.54).lerp(fogNight,night);
     gold.color.setScalar(.65+.35*night);
+    for(const material of engravings)material.color.setScalar(.66+.34*night);
     scene.fog.density=.022+.014*Math.max(0,1-beat/21);
     if(lastDay!==day){
       bulbs.forEach((_,i)=>lights.setColorAt(i,i<=day?lit:dark));
@@ -250,6 +318,7 @@ export function makeRoad(door,days) {
   }
   function dispose(){
     const assets=new Set([art,key.shadow]);
+    for(const material of engravings)assets.add(material.map);
     for(const {material} of artByType.values()){assets.add(material.map);assets.add(material);}
     scene.traverse(obj=>{
       if(obj.isInstancedMesh)assets.add(obj);

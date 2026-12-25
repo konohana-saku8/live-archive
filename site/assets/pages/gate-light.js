@@ -168,11 +168,16 @@ export function tolls(c,{w,h,x,base,width,height,beat,reduce}){
     }
     const pulse=Math.exp(-Math.pow(age/.55,2))*strength;
     const len=Math.max(height*.5,unit*.1);
+    // 用两重描边做光晕，不用 shadowBlur（大画布上每帧重算模糊非常贵）。
     c.save();
-    c.shadowColor='#ffb658';c.shadowBlur=18+26*pulse;
-    c.strokeStyle='rgba(255,240,206,'+(pulse*1.15).toFixed(3)+')';
+    c.lineCap='round';
+    c.beginPath();c.moveTo(cx,cy-len);c.lineTo(cx,cy+len);
+    c.strokeStyle='rgba(255,196,120,'+(pulse*.34).toFixed(3)+')';
+    c.lineWidth=Math.max(4,width*.045*pulse+unit*.006);
+    c.stroke();
+    c.strokeStyle='rgba(255,242,210,'+(pulse*1.05).toFixed(3)+')';
     c.lineWidth=Math.max(1.4,width*.016*pulse+unit*.0018);
-    c.beginPath();c.moveTo(cx,cy-len);c.lineTo(cx,cy+len);c.stroke();
+    c.stroke();
     c.restore();
     const gr=Math.max(unit*.32,width*1.4);
     const g=c.createRadialGradient(cx,cy,0,cx,cy,gr);
@@ -218,6 +223,8 @@ export function passageBurst(c,{w,h,x,top,base,width,height,beat,reduce}){
       c.lineTo(cx+Math.cos(ang)*outer,cy+Math.sin(ang)*outer*.92);c.stroke();
     }
   }
+  // 光屑按颜色与透明度分档收集，再整批填充，减少逐粒子设置样式与提交路径的开销。
+  const bucket={p:[[],[],[],[]],w:[[],[],[],[]],g:[[],[],[],[]]};
   for(let i=0;i<84;i++){
     const h1=Math.abs(Math.sin(i*12.9898+1.3)*43758.5453)%1;
     const h2=Math.abs(Math.sin(i*78.233+2.9)*43758.5453)%1;
@@ -231,13 +238,35 @@ export function passageBurst(c,{w,h,x,top,base,width,height,beat,reduce}){
     const py=cy+Math.sin(ang)*r*.86-unit*.03*u+Math.cos(age*1.7+i*1.3)*unit*.006;
     const a=(1-u)*(1-u)*(.55+.4*h3)*smooth(u/.08);
     const sz=unit*(.0022+.006*h3)*(1+u*1.5);
-    if(i%5===0){
-      c.fillStyle='rgba(255,226,214,'+(a*.85).toFixed(3)+')';
-      c.beginPath();c.ellipse(px,py,sz*1.5,sz*.65,ang+age*1.4,0,Math.PI*2);c.fill();
-    }else{
-      c.fillStyle=i%3?'rgba(255,240,206,'+a.toFixed(3)+')':'rgba(255,214,150,'+a.toFixed(3)+')';
-      c.beginPath();c.arc(px,py,sz,0,Math.PI*2);c.fill();
-    }
+    const bi=Math.min(3,Math.floor(a*4));
+    if(i%5===0) bucket.p[bi].push(px,py,sz*1.5,sz*.65,ang+age*1.4);
+    else if(i%3) bucket.w[bi].push(px,py,sz);
+    else bucket.g[bi].push(px,py,sz);
   }
+  const flush=(buckets,color,petals)=>{
+    for(let b=0;b<4;b++){
+      const arr=buckets[b];
+      if(!arr.length) continue;
+      const k=petals?.85:1;
+      c.fillStyle='rgba('+color+','+(((b+.5)/4)*k).toFixed(3)+')';
+      c.beginPath();
+      if(petals){
+        for(let j=0;j<arr.length;j+=5){
+          const rx=arr[j+2],ry=arr[j+3],ro=arr[j+4];
+          c.moveTo(arr[j]+Math.cos(ro)*rx,arr[j+1]+Math.sin(ro)*rx);
+          c.ellipse(arr[j],arr[j+1],rx,ry,ro,0,Math.PI*2);
+        }
+      }else{
+        for(let j=0;j<arr.length;j+=3){
+          c.moveTo(arr[j]+arr[j+2],arr[j+1]);
+          c.arc(arr[j],arr[j+1],arr[j+2],0,Math.PI*2);
+        }
+      }
+      c.fill();
+    }
+  };
+  flush(bucket.p,'255,226,214',true);
+  flush(bucket.w,'255,240,206',false);
+  flush(bucket.g,'255,214,150',false);
   c.restore();
 }

@@ -60,24 +60,24 @@ html[data-theme] .word-gate h1{margin:0;font:normal 18px/1.5 "Songti SC",SimSun,
 .gate-title{padding-top:2vh;gap:clamp(10px,2vh,18px)}
 .gate-title p{
   margin:0;font:normal clamp(46px,9.2vh,84px)/1.15 "Songti SC",SimSun,serif;letter-spacing:.34em;padding-left:.34em;
-  text-shadow:0 0 16px rgba(255,250,240,.95),0 0 44px rgba(255,248,232,.85),0 0 90px rgba(255,244,220,.6);
+  text-shadow:0 0 10px rgba(255,250,240,.95),0 0 24px rgba(255,248,232,.7);
 }
 .gate-title small{
   font:clamp(10px,1.5vh,13px)/1 var(--mono);letter-spacing:.3em;color:#5b4739;
-  text-shadow:0 0 12px rgba(255,250,240,.95),0 0 28px rgba(255,248,232,.8);
+  text-shadow:0 0 8px rgba(255,250,240,.95),0 0 18px rgba(255,248,232,.75);
 }
 .gate-chapter{padding-bottom:12vh;gap:clamp(8px,1.6vh,14px)}
 .gate-chapter b{
   font:normal clamp(36px,7vh,64px)/1.2 "Songti SC",SimSun,serif;letter-spacing:.5em;padding-left:.5em;
-  text-shadow:0 0 16px rgba(255,250,240,.95),0 0 44px rgba(255,248,232,.85),0 0 84px rgba(255,244,220,.55);
+  text-shadow:0 0 10px rgba(255,250,240,.95),0 0 24px rgba(255,248,232,.7);
 }
 .gate-chapter small{
   font:clamp(9px,1.35vh,12px)/1 var(--mono);letter-spacing:.42em;padding-left:.42em;color:#5b4739;
-  text-shadow:0 0 12px rgba(255,250,240,.95),0 0 24px rgba(255,248,232,.8);
+  text-shadow:0 0 8px rgba(255,250,240,.95),0 0 16px rgba(255,248,232,.75);
 }
 .after-dusk .gate-title,.after-dusk .gate-chapter{color:#fff8e8}
-.after-dusk .gate-title p,.after-dusk .gate-chapter b{text-shadow:0 0 12px rgba(16,10,26,.9),0 0 34px rgba(16,10,26,.82),0 0 72px rgba(255,196,120,.35)}
-.after-dusk .gate-title small,.after-dusk .gate-chapter small{color:#ffe7c2;text-shadow:0 0 10px rgba(16,10,26,.9),0 0 22px rgba(16,10,26,.75)}
+.after-dusk .gate-title p,.after-dusk .gate-chapter b{text-shadow:0 0 10px rgba(16,10,26,.88),0 0 24px rgba(16,10,26,.72)}
+.after-dusk .gate-title small,.after-dusk .gate-chapter small{color:#ffe7c2;text-shadow:0 0 8px rgba(16,10,26,.88),0 0 16px rgba(16,10,26,.7)}
 @media(max-height:540px){
   .gate-title p{font-size:clamp(34px,8vh,52px)}
   .gate-chapter b{font-size:clamp(26px,6vh,40px)}
