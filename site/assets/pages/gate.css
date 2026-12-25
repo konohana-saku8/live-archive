@@ -271,47 +271,94 @@ html[data-theme] .word-gate .gate-memory{
   .gate-dawn .gate-lines a:not(.gate-fin) span{font-size:clamp(11px,1.55vh,14px);line-height:1.5;letter-spacing:.02em}
 }
 
-/* 片尾谢幕：12.24 声援精选像字幕一样从水面下缓缓升起，滚过水灯与倒影，最后让位给片尾题字。 */
-.gate-roll{
-  position:absolute;left:50%;top:46%;bottom:max(94px,10vh);width:min(600px,40vw);transform:translateX(-50%);
-  z-index:0;pointer-events:none;overflow:hidden;visibility:hidden;opacity:0;
-  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 20%,#000 82%,transparent 100%);
-  mask-image:linear-gradient(180deg,transparent 0,#000 20%,#000 82%,transparent 100%);
+/* 路途中常驻的日期锁：像老式密码锁的数字轮，翻日时数字从上往下滚进窗里。 */
+.gate-date{
+  position:absolute;inset:0;z-index:2;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding-bottom:6vh;opacity:0;visibility:hidden;will-change:opacity;
 }
-/* 衬底只压暗中间一条，左右和上下都化开，水灯与湖面仍透得出来。 */
-.gate-roll-veil{
-  position:absolute;inset:0;
-  background:linear-gradient(180deg,rgba(25,12,33,0) 0%,rgba(25,12,33,.44) 18%,rgba(22,11,30,.62) 60%,rgba(20,10,28,.72) 100%);
-  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 26%,#000 74%,transparent 100%);
-  mask-image:linear-gradient(90deg,transparent 0,#000 26%,#000 74%,transparent 100%);
+.gate-date-year{
+  font:clamp(10px,1.4vh,12px)/1 var(--mono);letter-spacing:.42em;padding-left:.42em;
+  color:#5b4739;text-shadow:0 0 8px rgba(255,250,240,.95),0 0 18px rgba(255,248,232,.78);
+  margin-bottom:clamp(6px,1.1vh,10px);
 }
-.gate-roll-track{
-  position:absolute;left:0;right:0;top:0;display:flex;flex-direction:column;align-items:center;
-  gap:clamp(18px,3.2vh,30px);padding:0 4px;will-change:transform
+.gate-date-wheels{display:flex;align-items:center;gap:clamp(3px,.5vh,5px)}
+.gate-date-wheel{
+  position:relative;display:block;width:.74em;height:1.16em;overflow:hidden;
+  font:600 clamp(42px,7.6vh,72px)/1.16 Georgia,"Times New Roman","Noto Serif",serif;
+  font-variant-numeric:tabular-nums;letter-spacing:0;
+  color:#3b312b;
+  text-shadow:0 0 9px rgba(255,250,240,.95),0 0 18px rgba(255,248,232,.72);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 12%,#000 88%,transparent 100%);
+  mask-image:linear-gradient(180deg,transparent 0,#000 12%,#000 88%,transparent 100%);
 }
-.gate-roll-head{display:flex;flex-direction:column;align-items:center;gap:9px;margin-bottom:clamp(8px,1.8vh,18px);text-align:center}
-.gate-roll-head b{font:normal clamp(21px,3.4vh,30px)/1.2 "Songti SC",SimSun,serif;letter-spacing:.42em;padding-left:.42em;color:#fff6e2;text-shadow:0 1px 3px rgba(20,10,26,.7),0 0 14px rgba(20,10,26,.55)}
-.gate-roll-head small{font:clamp(9px,1.3vh,11px)/1 var(--mono);letter-spacing:.36em;padding-left:.36em;color:#ffd493;text-shadow:0 1px 2px rgba(20,10,26,.75)}
-.gate-roll-item{margin:0;display:flex;flex-direction:column;align-items:center;gap:clamp(4px,.9vh,8px);max-width:100%;text-align:center}
-.gate-roll-item span{
-  font:normal clamp(15px,2.05vh,20px)/1.6 "Songti SC",SimSun,serif;letter-spacing:.05em;color:#fff8ea;
-  text-wrap:balance;text-shadow:0 1px 3px rgba(22,10,26,.82),0 0 12px rgba(22,10,26,.64)
+.gate-date-strip{position:absolute;left:0;right:0;top:0;display:flex;flex-direction:column;will-change:transform}
+.gate-date-strip i{display:block;height:1.16em;line-height:1.16em;text-align:center;font-style:normal}
+.gate-date-dot{
+  font:600 clamp(28px,5vh,46px)/1 Georgia,"Times New Roman",serif;font-style:normal;
+  color:#5b4739;opacity:.72;transform:translateY(-.04em);margin:0 .02em;
+  text-shadow:0 0 8px rgba(255,250,240,.95),0 0 16px rgba(255,248,232,.7);
 }
-.gate-roll-item cite{
-  font:normal clamp(11px,1.4vh,13px)/1.3 var(--sans);font-style:normal;letter-spacing:.08em;color:#ffd79f;
-  text-shadow:0 1px 2px rgba(20,10,26,.8),0 0 8px rgba(20,10,26,.5)
+.gate-date-week{
+  font:clamp(10px,1.35vh,12px)/1 "Songti SC",SimSun,serif;letter-spacing:.4em;padding-left:.4em;
+  color:#5b4739;text-shadow:0 0 8px rgba(255,250,240,.95),0 0 16px rgba(255,248,232,.75);
+  margin-top:clamp(6px,1vh,10px);
 }
-.gate-roll-item cite::before{content:"— ";opacity:.66}
+.after-dusk .gate-date-year,.after-dusk .gate-date-week{color:#ffe7c2;text-shadow:0 0 8px rgba(16,10,26,.88),0 0 16px rgba(16,10,26,.7)}
+.after-dusk .gate-date-wheel{
+  color:#fff8e8;text-shadow:0 0 10px rgba(16,10,26,.82),0 0 20px rgba(16,10,26,.6);
+}
+.after-dusk .gate-date-dot{color:#ffe7c2;text-shadow:0 0 8px rgba(16,10,26,.85),0 0 16px rgba(16,10,26,.7)}
 @media(max-aspect-ratio:29/25){
-  /* 竖屏时左右各立着一张竖排卡片，滚动栏收在两张卡片之间的中缝里，不和它们叠字。 */
-  .gate-roll{top:40%;bottom:max(80px,9vh);width:48vw}
-  .gate-roll-veil{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 16%,#000 84%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 16%,#000 84%,transparent 100%)}
-  .gate-roll-item span{font-size:clamp(13px,1.95vh,17px);line-height:1.55;letter-spacing:.03em}
-  .gate-roll-track{gap:clamp(14px,2.4vh,22px)}
+  .gate-date{padding-bottom:8vh}
+  .gate-date-wheel{font-size:clamp(34px,6.4vh,50px)}
+  .gate-date-dot{font-size:clamp(22px,4.2vh,32px)}
+  .gate-date-year{letter-spacing:.34em;padding-left:.34em}
 }
 @media(max-height:540px){
-  .gate-roll{top:42%;bottom:70px}
-  .gate-roll-item span{font-size:14px}
-  .gate-roll-track{gap:15px}
-  .gate-roll-head b{font-size:20px}
+  .gate-date{padding-bottom:5vh}
+  .gate-date-wheel{font-size:clamp(30px,7vh,44px)}
+  .gate-date-dot{font-size:clamp(20px,4.6vh,28px)}
+}
+
+/* 片尾谢幕：一路陪着的回访常客像弹幕栏一样，居中一条窄长栏自下而上滚过湖面，随后把画面交还给片尾题字。 */
+.gate-roll{
+  position:absolute;left:50%;top:50%;bottom:max(100px,12vh);width:min(720px,70vw);transform:translateX(-50%);
+  z-index:0;pointer-events:none;overflow:hidden;visibility:hidden;opacity:0;
+}
+.gate-roll-veil{
+  position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(25,12,33,0) 0%,rgba(25,12,33,.4) 16%,rgba(22,11,30,.55) 62%,rgba(20,10,28,.64) 100%);
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 9%,#000 91%,transparent 100%);
+  mask-image:linear-gradient(90deg,transparent 0,#000 9%,#000 91%,transparent 100%);
+}
+.gate-roll-head{
+  position:absolute;left:50%;top:0;transform:translateX(-50%);z-index:2;
+  display:flex;flex-direction:column;align-items:center;gap:clamp(4px,.8vh,7px);text-align:center;white-space:nowrap;
+}
+.gate-roll-head b{font:normal clamp(17px,2.7vh,24px)/1.15 "Songti SC",SimSun,serif;letter-spacing:.42em;padding-left:.42em;color:#fff6e2;text-shadow:0 1px 3px rgba(20,10,26,.72),0 0 14px rgba(20,10,26,.58)}
+.gate-roll-head small{font:clamp(8.5px,1.2vh,10.5px)/1 var(--mono);letter-spacing:.3em;padding-left:.3em;color:#ffd493;text-shadow:0 1px 2px rgba(20,10,26,.78),0 0 8px rgba(20,10,26,.5)}
+.gate-roll-cols{
+  position:absolute;left:0;right:0;top:clamp(46px,7.4vh,66px);bottom:0;
+  display:flex;align-items:flex-start;justify-content:center;gap:14px;overflow:hidden;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 11%,#000 86%,transparent 100%);
+  mask-image:linear-gradient(180deg,transparent 0,#000 11%,#000 86%,transparent 100%);
+}
+.gate-roll-col{position:relative;flex:1 1 0;min-width:0;max-width:190px;will-change:transform}
+.gate-roll-name{
+  display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;
+  font:500 clamp(12px,1.56vh,14px)/1.8 var(--sans);letter-spacing:.04em;color:#fff8ea;
+  text-shadow:0 1px 2px rgba(20,10,26,.86),0 0 9px rgba(20,10,26,.66)
+}
+@media(max-aspect-ratio:29/25){
+  .gate-roll{top:61%;bottom:max(118px,15vh);width:min(84vw,360px)}
+  .gate-roll-veil{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%)}
+  .gate-roll-head b{font-size:clamp(16px,2.5vh,21px)}
+  .gate-roll-cols{gap:7px;top:clamp(42px,6.4vh,56px)}
+  .gate-roll-name{font-size:clamp(10px,1.25vh,11.5px);line-height:1.55;letter-spacing:.02em}
+}
+@media(max-height:540px){
+  .gate-roll{top:46%;bottom:72px}
+  .gate-roll-head b{font-size:17px}
+  .gate-roll-name{font-size:11px;line-height:1.55}
 }

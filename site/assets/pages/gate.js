@@ -6,6 +6,7 @@ import './gate.css';
 import { ridge, paintDusk, paintNight, paintFireflies, paintBranches, paintBeyondBase, paintBeyondLive, paintWeather, warmLanterns, openLeaves } from './gate-world.js';
 import { buildProps, buildGrass, drawProp, drawGrass } from './gate-props.js';
 import { wishes } from './gate-wishes.js';
+import { regulars } from './gate-regulars.js';
 
 const cues = [
   ['2026-11-05_0002','00:27:38'],  ['2026-12-19_0017','00:44:27'],
@@ -128,6 +129,7 @@ function startWalk(scene,door,lines,days,roadModule) {
     <div class="gate-dyn" aria-hidden="true"></div>
     <div class="gate-wishes" aria-hidden="true"></div>
     <div class="gate-chapter" aria-hidden="true"><b></b><small></small></div>
+    <div class="gate-date" aria-hidden="true"></div>
     <div class="gate-title" aria-hidden="true"><p>明日へ</p><small>${dateSpan}</small></div>
     <div class="gate-lines"></div>
     <aside class="gate-memories" aria-label="路旁的回忆" hidden></aside>
@@ -495,66 +497,146 @@ function startWalk(scene,door,lines,days,roadModule) {
     scene.querySelector('.gate-lines').append(link);
     return link;
   });
-  // 片尾谢幕：进湖并等水灯亮起后，精选的 12-24 声援像电影字幕一样从水面下缓缓升起，
-  // 从问候一路排到「明天见」，在片尾题字浮现前收住，把画面交还给鸟居与最后那句话。
+  // 片尾谢幕：进湖并等水灯亮起后，一路陪着的回访常客像直播间的弹幕栏一样，
+  // 在画面中央排成一条窄栏从水面下滚上去，在片尾题字浮现前收住，把画面交还给鸟居与最后那句话。
   const finStart=scoreLength-10;
-  const ROLL_START=221.6, ROLL_DONE=finStart-.8;
-  // 人工挑的 19 条（下标对应 wishes），顺序按主题推进：问候 → 太阳与篝火 → 健康 → 喜欢与感谢 → 永远与明天见。
-  const CREDIT_PICK=[0,273,143,148,97,63,355,92,364,303,437,202,389,535,567,310,542,512,220];
+  const ROLL_START=218.8, ROLL_DONE=finStart-.9;
   const rollEl=document.createElement('div');
   rollEl.className='gate-roll';
   rollEl.setAttribute('aria-hidden','true');
-  {
-    const veil=document.createElement('i');
-    veil.className='gate-roll-veil';
-    const track=document.createElement('div');
-    track.className='gate-roll-track';
-    const head=document.createElement('div');
-    head.className='gate-roll-head';
-    const hb=document.createElement('b'), hs=document.createElement('small');
-    hb.textContent='みんなの声'; hs.textContent='12.24　声援';
-    head.append(hb,hs);
-    track.append(head);
-    for(const i of CREDIT_PICK){
-      const w=wishes[i];
-      if(!w) continue;
-      const item=document.createElement('p');
-      item.className='gate-roll-item';
-      const line=document.createElement('span');
-      line.textContent=w.zh||w.text;
-      const cite=document.createElement('cite');
-      cite.textContent=w.name;
-      item.append(line,cite);
-      track.append(item);
+  const rollVeil=document.createElement('i');
+  rollVeil.className='gate-roll-veil';
+  const rollHead=document.createElement('div');
+  rollHead.className='gate-roll-head';
+  const rollTitle=document.createElement('b'), rollSub=document.createElement('small');
+  rollTitle.textContent='ずっといっしょ';
+  rollSub.textContent=regulars.length+' 人';
+  rollHead.append(rollTitle,rollSub);
+  const rollCols=document.createElement('div');
+  rollCols.className='gate-roll-cols';
+  rollEl.append(rollVeil,rollHead,rollCols);
+  scene.append(rollEl);
+  let rollBand=0, rollColsW=0, rollColList=[], rollColH=[], rollColOff=[], lastRollT=[];
+  let rollOn=false, rollCover=0;
+  // 列数随宽度走：窄屏收窄列宽、少排几列，名字不至于被截得太短；名字按行轮流分到各列。
+  function buildRoll(){
+    const cw=rollCols.clientWidth;
+    if(!cw)return;
+    if(cw===rollColsW && rollColList.length)return;
+    rollColsW=cw;
+    // 居中一条窄长栏：不再铺满整屏，列数收少一点，名字依然按行轮流分到各列。
+    const portrait=matchMedia('(max-aspect-ratio:29/25)').matches;
+    const n=Math.max(portrait?3:4, Math.min(portrait?4:5, Math.round(cw/(portrait?85:130))));
+    rollCols.replaceChildren();
+    rollColList=[]; lastRollT=[];
+    const gap=portrait?7:14;
+    const colW=Math.max(46,(cw-gap*(n-1))/n);
+    const basePx=portrait?10.8:13.6;
+    const fit=Math.max(4,Math.floor(colW/(basePx*1.06)));
+    for(let j=0;j<n;j++){
+      const col=document.createElement('div');
+      col.className='gate-roll-col';
+      for(let i=j;i<regulars.length;i+=n){
+        const el=document.createElement('span');
+        el.className='gate-roll-name';
+        const nm=regulars[i];
+        el.textContent=nm;
+        // 长昵称按列宽收一点字号，尽量完整显示；实在过长再用省略号兜底。
+        const len=Array.from(nm).length;
+        if(len>fit) el.style.fontSize=Math.max(.56,fit/len).toFixed(2)+'em';
+        col.append(el);
+      }
+      rollCols.append(col);
+      rollColList.push(col);
     }
-    rollEl.append(veil,track);
-    scene.append(rollEl);
+    rollBand=rollCols.clientHeight;
+    rollColH=rollColList.map(c=>c.offsetHeight);
+    rollColOff=rollColList.map((_,j)=>(((j*3)%5)/5)*rollBand*.2);
   }
-  const rollTrack=rollEl.querySelector('.gate-roll-track');
-  let rollBand=0, rollTrackH=0, rollOn=false, lastRollY='';
   function measureRoll(){
     if(!scene.isConnected)return;
-    rollBand=rollEl.clientHeight;
-    rollTrackH=rollTrack.offsetHeight;
+    buildRoll();
   }
   function updateRoll(beat){
     const alpha=smooth((beat-ROLL_START)/1.5)*(1-smooth((beat-(finStart-2.2))/1.4));
+    rollCover=alpha;
     if(alpha<=.004){
       if(rollOn){rollOn=false;rollEl.style.visibility='hidden';rollEl.style.opacity='0';}
       return;
     }
-    if(!rollBand || !rollTrackH)measureRoll();
+    if(!rollBand || !rollColList.length)measureRoll();
+    if(!rollBand)return;
     if(!rollOn){rollOn=true;rollEl.style.visibility='visible';}
     const p=clamp((beat-ROLL_START)/Math.max(.1,ROLL_DONE-ROLL_START));
-    const y=rollBand-(rollBand+rollTrackH)*p;
-    const tf='translate3d(0,'+y.toFixed(1)+'px,0)';
-    if(tf!==lastRollY){lastRollY=tf;rollTrack.style.transform=tf;}
+    for(let j=0;j<rollColList.length;j++){
+      const off=rollColOff[j]||0, H=rollColH[j]||0;
+      const y=(rollBand+off)-(rollBand+off+H)*p;
+      const tf='translate3d(0,'+y.toFixed(1)+'px,0)';
+      if(tf!==lastRollT[j]){lastRollT[j]=tf;rollColList[j].style.transform=tf;}
+    }
     rollEl.style.opacity=alpha.toFixed(3);
   }
   const dates=days.map(d=>d.date);
   const titleEl=scene.querySelector('.gate-title');
   const chapterEl=scene.querySelector('.gate-chapter');
   const chapterB=chapterEl.querySelector('b'), chapterS=chapterEl.querySelector('small');
+  // 路途中常驻的日期轮：像密码锁一样，翻到下一天时各位数字从上往下滚进窗里。
+  const dateEl=scene.querySelector('.gate-date');
+  const dateYear=document.createElement('span'); dateYear.className='gate-date-year';
+  dateYear.textContent=(days[0]?.dateLong||'2026').slice(0,4);
+  const dateWheels=document.createElement('span'); dateWheels.className='gate-date-wheels';
+  const dateWeek=document.createElement('span'); dateWeek.className='gate-date-week';
+  const dateStrips=[], dateWheelEls=[];
+  for(let k=0;k<4;k++){
+    if(k===2){const dot=document.createElement('i');dot.className='gate-date-dot';dot.textContent='.';dateWheels.append(dot);}
+    const wheel=document.createElement('span'); wheel.className='gate-date-wheel';
+    const strip=document.createElement('span'); strip.className='gate-date-strip';
+    // 数字在竖条里从上到下递减排列，条子往下走时新数字就从窗顶滚进来。
+    for(let r=0;r<20;r++){const row=document.createElement('i');row.textContent=String((10-(r%10))%10);strip.append(row);}
+    wheel.append(strip); dateWheels.append(wheel);
+    dateWheelEls.push(wheel); dateStrips.push(strip);
+  }
+  dateEl.append(dateYear,dateWheels,dateWeek);
+  // 每一位数字轮每换一天向前转到下个数字：遇 9 进 0 时滚满一圈，永远是往下转。
+  const dateDigits=days.map(d=>[+d.date[0],+d.date[1],+d.date[3],+d.date[4]]);
+  const dateTurns=[[],[],[],[]];
+  for(let k=0;k<4;k++){
+    let p=dateDigits[0]?dateDigits[0][k]:0;
+    dateTurns[k].push(p);
+    for(let i=1;i<dayCount;i++){
+      p+=(dateDigits[i][k]-dateDigits[i-1][k]+10)%10;
+      dateTurns[k].push(p);
+    }
+  }
+  let dateRowH=0, dateShownDay=-1, lastDateT=['','','',''];
+  function updateDate(beat,dayIndex){
+    if(!dateRowH){
+      const row=dateStrips[0].firstElementChild;
+      dateRowH=row?.getBoundingClientRect().height||dateWheelEls[0].clientHeight;
+      if(!dateRowH)return;
+    }
+    if(dateShownDay!==dayIndex){
+      dateShownDay=dayIndex;
+      dateWeek.textContent=days[dayIndex]?.week||'';
+    }
+    for(let k=0;k<4;k++){
+      let p=dateTurns[k][dayIndex]??0;
+      if(dayIndex>0){
+        const prev=dateTurns[k][dayIndex-1], delta=p-prev;
+        if(delta>0){
+          const at=dayIndex/cycleCount*191;
+          const dur=.4+Math.min(.6,delta*.075);
+          const u=(beat-at)/dur;
+          if(u<1) p=prev+delta*smooth(u);
+        }
+      }
+      const tf=((p%10)-10).toFixed(3);
+      if(tf!==lastDateT[k]){
+        lastDateT[k]=tf;
+        dateStrips[k].style.transform='translate3d(0,'+(parseFloat(tf)*dateRowH).toFixed(2)+'px,0)';
+      }
+    }
+  }
   // 月份换幕：在存档场次跨月的地方浮现月份题字，把匀速轮转切成几段。
   const monthLabel={'10':['十月','OCTOBER 2026'],'11':['十一月','NOVEMBER 2026'],'12':['十二月','DECEMBER 2026']};
   const chapters=[];
@@ -671,6 +753,7 @@ function startWalk(scene,door,lines,days,roadModule) {
     const portrait=w/h<1.16;
     const horizon=h*(portrait ? .575 : .648);
     f=Math.min(w*1.12,h*1.05); eye=1.84;
+    dateRowH=0; rollColsW=0; rollBand=0;
     stop=portrait ? Math.max(8.7,12.3*f/h,7.1*f/w) : Math.max(10.55,11.6*f/w);
     travel=roadModule?.journey??576;
     {
@@ -887,6 +970,18 @@ function startWalk(scene,door,lines,days,roadModule) {
         chapterEl.style.opacity=cover.toFixed(3);
       }else if(chapterEl.style.visibility!=='hidden'){
         chapterEl.style.opacity='0';chapterEl.style.visibility='hidden';
+      }
+    }
+    // 路途中常驻的日期锁：卷首与每月换幕时让位给题字；靠近石门、愿望弹幕开始浮起时（172 拍）淡出。
+    {
+      const tc=titleCover(beat);
+      const da=smooth((beat-5.4)/1.2)*(1-smooth(tc/.36))*(1-smooth((beat-170.5)/3));
+      if(da>.01){
+        if(dateEl.style.visibility!=='visible')dateEl.style.visibility='visible';
+        dateEl.style.opacity=da.toFixed(3);
+        updateDate(beat,cycIndex);
+      }else if(dateEl.style.visibility!=='hidden'){
+        dateEl.style.opacity='0';dateEl.style.visibility='hidden';
       }
     }
     const meters=roadModule?roadModule.glideDistance(Math.min(beat,190)):travel*t;
@@ -1193,7 +1288,7 @@ function startWalk(scene,door,lines,days,roadModule) {
       const fade=portrait ? .85 : 1.5;
       const beforeDoor=pair<doorPair ? 1-smooth((beat-188)/1.4) : 1;
       const exit=(1-smooth((age-life+fade)/fade))*stageOut*beforeDoor;
-      const alpha=enter*exit;
+      const alpha=enter*exit*(1-.9*rollCover);
       const visible=alpha>.008;
       if(card.hidden===visible)card.hidden=!visible;
       if(!visible) return;
