@@ -155,7 +155,7 @@ function renderHome() {
       <span class="home-xmas-mail" aria-hidden="true"><i>✦</i><i>❄</i><i>✧</i></span>
       <span class="home-xmas-copy">
         <small>圣诞特辑　·　CHRISTMAS 2026</small>
-        <strong>把明天见攒成永远</strong>
+        <strong>把明天见一句句攒下去</strong>
       </span>
       <span class="home-xmas-go">读圣诞明信片 <b aria-hidden="true">→</b></span>
     </a>` +
