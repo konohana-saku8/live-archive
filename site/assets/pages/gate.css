@@ -51,6 +51,38 @@ html[data-theme] .word-gate h1{margin:0;font:normal 18px/1.5 "Songti SC",SimSun,
   .gate-wish.has-zh .gate-wish-text[lang="ja"]{display:none}
   .gate-wish-zh{margin-top:0;font-size:1em;line-height:1.3}
 }
+/* 开场卷首与月份换幕：大字在画面中央短暂停留，随节拍淡入淡出。 */
+.gate-title,.gate-chapter{
+  position:absolute;inset:0;z-index:2;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;margin:0;color:#3b312b;opacity:0;visibility:hidden;will-change:opacity;
+}
+.gate-title{padding-top:2vh;gap:clamp(10px,2vh,18px)}
+.gate-title p{
+  margin:0;font:normal clamp(46px,9.2vh,84px)/1.15 "Songti SC",SimSun,serif;letter-spacing:.34em;padding-left:.34em;
+  text-shadow:0 0 16px rgba(255,250,240,.95),0 0 44px rgba(255,248,232,.85),0 0 90px rgba(255,244,220,.6);
+}
+.gate-title small{
+  font:clamp(10px,1.5vh,13px)/1 var(--mono);letter-spacing:.3em;color:#5b4739;
+  text-shadow:0 0 12px rgba(255,250,240,.95),0 0 28px rgba(255,248,232,.8);
+}
+.gate-chapter{padding-bottom:12vh;gap:clamp(8px,1.6vh,14px)}
+.gate-chapter b{
+  font:normal clamp(36px,7vh,64px)/1.2 "Songti SC",SimSun,serif;letter-spacing:.5em;padding-left:.5em;
+  text-shadow:0 0 16px rgba(255,250,240,.95),0 0 44px rgba(255,248,232,.85),0 0 84px rgba(255,244,220,.55);
+}
+.gate-chapter small{
+  font:clamp(9px,1.35vh,12px)/1 var(--mono);letter-spacing:.42em;padding-left:.42em;color:#5b4739;
+  text-shadow:0 0 12px rgba(255,250,240,.95),0 0 24px rgba(255,248,232,.8);
+}
+.after-dusk .gate-title,.after-dusk .gate-chapter{color:#fff8e8}
+.after-dusk .gate-title p,.after-dusk .gate-chapter b{text-shadow:0 0 12px rgba(16,10,26,.9),0 0 34px rgba(16,10,26,.82),0 0 72px rgba(255,196,120,.35)}
+.after-dusk .gate-title small,.after-dusk .gate-chapter small{color:#ffe7c2;text-shadow:0 0 10px rgba(16,10,26,.9),0 0 22px rgba(16,10,26,.75)}
+@media(max-height:540px){
+  .gate-title p{font-size:clamp(34px,8vh,52px)}
+  .gate-chapter b{font-size:clamp(26px,6vh,40px)}
+  .gate-chapter{padding-bottom:9vh}
+}
 /* 夜晚门上方：当天的日期与 B 站动态（日中双语），白天隐藏、随昼夜淡入淡出。 */
 .gate-dyn{
   position:absolute;left:50%;top:clamp(56px,10vh,88px);transform:translateX(-50%);
@@ -91,6 +123,10 @@ html[data-theme] .gate-controls button{color:#583925;font:13px var(--sans);paddi
 /* 控制条第二行：曲名与作者。坐在胶囊底色里，昼夜与湖面场景都保持可读。 */
 .gate-track{flex:0 0 100%;margin:0;text-align:center;font:11px/1.35 var(--sans);letter-spacing:.05em;color:#6b4a36;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-aspect-ratio:29/25){
+  .gate-title p{font-size:clamp(36px,7.4vh,58px);letter-spacing:.24em;padding-left:.24em}
+  .gate-title small{letter-spacing:.14em;font-size:10px}
+  .gate-chapter b{font-size:clamp(32px,6vh,48px);letter-spacing:.34em;padding-left:.34em}
+  .gate-chapter small{letter-spacing:.3em;font-size:9px}
   .gate-lines a{gap:5px;height:69%}
   .gate-lines small{font-size:9px}
   .gate-lines strong{font-size:clamp(14px,2.1vh,20px);line-height:1.35;letter-spacing:.04em}

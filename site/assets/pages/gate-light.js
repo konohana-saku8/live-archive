@@ -142,3 +142,102 @@ export function embers(c,{w,h,x,base,width,height,beat,reduce,interval}){
     if(bloom>.005){c.fillStyle='rgba(255,242,203,'+bloom+')';c.fillRect(0,0,w,h);}
   }
 }
+
+// 推门前的四次钟声：每次钟响，从门心荡开三圈声波细环，门缝像呼吸一样透亮一下。
+export const TOLLS=[160.6,163.5,166.1,168.6];
+export function tolls(c,{w,h,x,base,width,height,beat,reduce}){
+  if(reduce) return;
+  if(beat<TOLLS[0] || beat>TOLLS[TOLLS.length-1]+3) return;
+  const cx=x,cy=base-height*.522,unit=Math.min(w,h);
+  c.save();
+  c.globalCompositeOperation='lighter';
+  const ringBase=Math.max(width*.5,unit*.075);
+  for(let k=0;k<TOLLS.length;k++){
+    const age=beat-TOLLS[k];
+    if(age<0 || age>2.9) continue;
+    const strength=.5+.16*k;
+    for(let r=0;r<3;r++){
+      const a=age-r*.26;
+      if(a<=0) continue;
+      const u=a/2.5;
+      if(u>=1) continue;
+      const rad=ringBase*(1+u*3.8);
+      c.strokeStyle='rgba(255,228,178,'+(strength*.82*Math.pow(1-u,2.2)*smooth(a/.22)).toFixed(3)+')';
+      c.lineWidth=Math.max(1.2,unit*.003*(1-u*.55));
+      c.beginPath();c.ellipse(cx,cy,rad,rad*.86,0,0,Math.PI*2);c.stroke();
+    }
+    const pulse=Math.exp(-Math.pow(age/.55,2))*strength;
+    const len=Math.max(height*.5,unit*.1);
+    c.save();
+    c.shadowColor='#ffb658';c.shadowBlur=18+26*pulse;
+    c.strokeStyle='rgba(255,240,206,'+(pulse*1.15).toFixed(3)+')';
+    c.lineWidth=Math.max(1.4,width*.016*pulse+unit*.0018);
+    c.beginPath();c.moveTo(cx,cy-len);c.lineTo(cx,cy+len);c.stroke();
+    c.restore();
+    const gr=Math.max(unit*.32,width*1.4);
+    const g=c.createRadialGradient(cx,cy,0,cx,cy,gr);
+    g.addColorStop(0,'rgba(255,238,198,'+(pulse*.72).toFixed(3)+')');
+    g.addColorStop(.4,'rgba(255,190,110,'+(pulse*.32).toFixed(3)+')');
+    g.addColorStop(1,'rgba(255,160,70,0)');
+    c.fillStyle=g;c.fillRect(cx-gr,cy-gr,gr*2,gr*2);
+  }
+  c.restore();
+}
+
+// 推门的一瞬：白光自门缝炸开，放射光束与光屑、花瓣被风卷向镜头，随后收住。
+export const BURST_START=193.55;
+export function passageBurst(c,{w,h,x,top,base,width,height,beat,reduce}){
+  if(reduce) return;
+  const age=beat-BURST_START;
+  if(age<0 || age>7.5) return;
+  const cx=x,cy=base-height*.522,unit=Math.min(w,h);
+  const core=smooth(age/.32)*(1-smooth((age-1.1)/2.6));
+  const rays=smooth(age/.42)*(1-smooth((age-1.9)/3.1));
+  c.save();
+  c.globalCompositeOperation='lighter';
+  if(core>.005){
+    const R=unit*(.24+.78*smooth(age/2.2));
+    const g=c.createRadialGradient(cx,cy,0,cx,cy,R);
+    g.addColorStop(0,'rgba(255,252,240,'+(core*.96).toFixed(3)+')');
+    g.addColorStop(.3,'rgba(255,232,180,'+(core*.6).toFixed(3)+')');
+    g.addColorStop(.68,'rgba(255,190,110,'+(core*.22).toFixed(3)+')');
+    g.addColorStop(1,'rgba(255,170,80,0)');
+    c.fillStyle=g;c.fillRect(cx-R,cy-R,R*2,R*2);
+  }
+  if(rays>.01){
+    const reach=Math.max(w,h)*1.1;
+    for(let i=0;i<28;i++){
+      const h1=Math.abs(Math.sin(i*12.9898+4.1)*43758.5453)%1;
+      const h2=Math.abs(Math.sin(i*78.233+7.7)*43758.5453)%1;
+      const ang=i*2.3999632+h2*.5;
+      const inner=width*(.1+.42*h1)*smooth(age/.5);
+      const outer=inner+reach*(.35+.65*h2)*smooth(age/1.4);
+      c.strokeStyle='rgba(255,238,198,'+(rays*(.12+.24*h2)).toFixed(3)+')';
+      c.lineWidth=unit*(.0012+.0038*h1*h1);
+      c.beginPath();c.moveTo(cx+Math.cos(ang)*inner,cy+Math.sin(ang)*inner*.92);
+      c.lineTo(cx+Math.cos(ang)*outer,cy+Math.sin(ang)*outer*.92);c.stroke();
+    }
+  }
+  for(let i=0;i<84;i++){
+    const h1=Math.abs(Math.sin(i*12.9898+1.3)*43758.5453)%1;
+    const h2=Math.abs(Math.sin(i*78.233+2.9)*43758.5453)%1;
+    const h3=Math.abs(Math.sin(i*39.425+5.2)*43758.5453)%1;
+    const u=(age-h1*1.1)/3.4;
+    if(u<=0||u>=1) continue;
+    const ang=i*2.3999632+h3*.7;
+    const r0=width*(.12+.3*h2);
+    const r=r0+unit*(.16+.72*h2)*Math.pow(u,1.35);
+    const px=cx+Math.cos(ang)*r+Math.sin(age*2.1+i)*unit*.008;
+    const py=cy+Math.sin(ang)*r*.86-unit*.03*u+Math.cos(age*1.7+i*1.3)*unit*.006;
+    const a=(1-u)*(1-u)*(.55+.4*h3)*smooth(u/.08);
+    const sz=unit*(.0022+.006*h3)*(1+u*1.5);
+    if(i%5===0){
+      c.fillStyle='rgba(255,226,214,'+(a*.85).toFixed(3)+')';
+      c.beginPath();c.ellipse(px,py,sz*1.5,sz*.65,ang+age*1.4,0,Math.PI*2);c.fill();
+    }else{
+      c.fillStyle=i%3?'rgba(255,240,206,'+a.toFixed(3)+')':'rgba(255,214,150,'+a.toFixed(3)+')';
+      c.beginPath();c.arc(px,py,sz,0,Math.PI*2);c.fill();
+    }
+  }
+  c.restore();
+}

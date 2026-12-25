@@ -1,9 +1,9 @@
-import { orbit, embers } from './gate-light.js';
+import { orbit, embers, tolls, passageBurst } from './gate-light.js';
 import { D, loadSession, loadQuotes } from '../core/data.js';
 import { app, onPageLeave, pageTok, failPage } from '../core/view.js';
 import './gate.css';
 
-import { ridge, paintDusk, paintNight, paintFireflies, paintBranches, paintBeyondBase, paintBeyondLive, openLeaves } from './gate-world.js';
+import { ridge, paintDusk, paintNight, paintFireflies, paintBranches, paintBeyondBase, paintBeyondLive, paintWeather, openLeaves } from './gate-world.js';
 import { buildProps, buildGrass, drawProp, drawGrass } from './gate-props.js';
 import { wishes } from './gate-wishes.js';
 
@@ -120,11 +120,15 @@ function startWalk(scene,door,lines,days,roadModule) {
   const dayCount=days.length||1;
   // 门外按存档场次循环日夜：共有 dayCount 次日落与日出，最后停在第 dayCount 次夜里，等推门后迎向门内破晓。
   const cycleCount=Math.max(.7,dayCount-1+.7);
+  // 卷首小字：存档覆盖的起止日期与场次数。
+  const dateSpan=(days[0]?.dateLong||'2026.10.23')+' — '+(days[dayCount-1]?.dateLong||'2026.12.25').slice(5)+'　·　'+dayCount+' 场';
   scene.innerHTML = `
     <canvas aria-hidden="true"></canvas>
     <header><a href="#/">‹　返回</a><h1>明日へ</h1><span>HINOME</span></header>
     <div class="gate-dyn" aria-hidden="true"></div>
     <div class="gate-wishes" aria-hidden="true"></div>
+    <div class="gate-chapter" aria-hidden="true"><b></b><small></small></div>
+    <div class="gate-title" aria-hidden="true"><p>明日へ</p><small>${dateSpan}</small></div>
     <div class="gate-lines"></div>
     <aside class="gate-memories" aria-label="路旁的回忆" hidden></aside>
     <div class="gate-controls">
@@ -146,6 +150,9 @@ function startWalk(scene,door,lines,days,roadModule) {
     scene.classList.add('gate-3d');
   }
   const bar=scene.querySelector('input'), play=scene.querySelector('button'), clock=scene.querySelector('output');
+  const shakeEls=[canvas];
+  if(road)shakeEls.push(road.canvas);
+  if(front)shakeEls.push(front);
   const captions=scene.querySelector('.gate-memories');
   const bySlot=new Map();
   let activeSlot=-1;
@@ -413,8 +420,53 @@ function startWalk(scene,door,lines,days,roadModule) {
   music.preload='metadata';
   music.volume=0.35;
   const sound=scene.querySelector('.gate-sound'), dynEl=scene.querySelector('.gate-dyn');
+  // 门前四次钟声：WebAudio 合成的轻钟，时间点与画面上四圈声波对齐；暂停、跳转或结束时收声。
+  let ac=null,bellBus=null,bellNodes=[];
+  const BELLS=[[160.6,220],[163.5,196],[166.1,220],[168.6,174.6]];
+  const bellLevel=()=>music.muted?0:.11;
+  function ensureBellBus(){
+    const C=window.AudioContext||window.webkitAudioContext;
+    if(!bellBus && C){
+      ac=new C();
+      bellBus=ac.createGain();
+      bellBus.gain.value=0;
+      bellBus.connect(ac.destination);
+    }
+    if(ac?.state==='suspended') ac.resume().catch(()=>{});
+    return bellBus;
+  }
+  function stopBells(){
+    for(const n of bellNodes){try{n.stop();}catch{}try{n.disconnect();}catch{}}
+    bellNodes=[];
+  }
+  function ringBell(at,freq,gain){
+    const o=ac.createOscillator(),g=ac.createGain(),o2=ac.createOscillator(),g2=ac.createGain();
+    o.type='sine';o.frequency.value=freq;
+    o2.type='sine';o2.frequency.value=freq*2.74;
+    const dur=2.8;
+    g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(gain,at+.014);
+    g.gain.exponentialRampToValueAtTime(.0006,at+dur);
+    g2.gain.setValueAtTime(0,at);g2.gain.linearRampToValueAtTime(gain*.2,at+.01);
+    g2.gain.exponentialRampToValueAtTime(.0004,at+dur*.42);
+    o.connect(g).connect(bellBus);o2.connect(g2).connect(bellBus);
+    o.start(at);o2.start(at);o.stop(at+dur+.05);o2.stop(at+dur*.5+.05);
+    bellNodes.push(o,o2);
+  }
+  function scheduleBells(from){
+    stopBells();
+    if(silentFallback || !running) return;
+    const bus=ensureBellBus();
+    if(!bus) return;
+    bus.gain.value=bellLevel();
+    const t0=ac.currentTime+.03;
+    for(const [t,f] of BELLS){
+      if(t<from-.03) continue;
+      ringBell(t0+Math.max(0,t-from),f,.8);
+    }
+  }
   sound.onclick=()=>{
     music.muted=!music.muted;
+    if(bellBus) bellBus.gain.value=bellLevel();
     sound.textContent=music.muted?'静音':'有声';
     sound.setAttribute('aria-pressed',String(music.muted));
     sound.setAttribute('aria-label',music.muted?'开启声音':'静音');
@@ -441,6 +493,52 @@ function startWalk(scene,door,lines,days,roadModule) {
     scene.querySelector('.gate-lines').append(link);
     return link;
   });
+  const dates=days.map(d=>d.date);
+  const titleEl=scene.querySelector('.gate-title');
+  const chapterEl=scene.querySelector('.gate-chapter');
+  const chapterB=chapterEl.querySelector('b'), chapterS=chapterEl.querySelector('small');
+  // 月份换幕：在存档场次跨月的地方浮现月份题字，把匀速轮转切成几段。
+  const monthLabel={'10':['十月','OCTOBER 2026'],'11':['十一月','NOVEMBER 2026'],'12':['十二月','DECEMBER 2026']};
+  const chapters=[];
+  for(let i=1;i<dayCount;i++){
+    const prev=days[i-1].date.slice(0,2), cur=days[i].date.slice(0,2);
+    if(prev===cur) continue;
+    const at=i/cycleCount*191;
+    const lab=monthLabel[cur];
+    if(lab && at>7.4 && at<178) chapters.push({at,month:lab[0],en:lab[1]});
+  }
+  // 每一场的季候：十月落叶、十一月细雨、十二月雪，平安夜与圣诞夜雪最密。
+  const season=days.map(d=>{
+    const m=+d.date.slice(0,2), dd=+d.date.slice(3,5);
+    const leaf=m===10?1:m===11?Math.max(0,1-(dd-1)/17):0;
+    const rain=m===11?clamp((dd-2)/9)*(1-clamp((dd-22)/8))*.8:(m===12&&dd<=2?.16:0);
+    let snow=0;
+    if(m===11&&dd>=27) snow=.12;
+    if(m===12) snow=clamp((dd-1)/11);
+    if(m===12&&dd>=24) snow=1.2;
+    return {leaf,rain,snow};
+  });
+  function seasonAt(pos){
+    const i=Math.max(0,Math.min(dayCount-1,Math.floor(pos)));
+    const j=Math.min(dayCount-1,i+1), r=clamp(pos-i);
+    const a=season[i], b=season[j];
+    return {leaf:a.leaf+(b.leaf-a.leaf)*r, rain:a.rain+(b.rain-a.rain)*r, snow:a.snow+(b.snow-a.snow)*r};
+  }
+  // 卷首与月份题字共用同一段淡入淡出；题字出现时先收起门上的动态，保持画面干净。
+  function activeChapter(b){
+    for(const c of chapters){
+      const age=b-c.at;
+      if(age>-.45 && age<2.5) return c;
+    }
+    return null;
+  }
+  function titleCover(b){
+    if(b<6.4) return smooth(b/.9)*(1-smooth((b-4.3)/2));
+    const c=activeChapter(b);
+    if(!c) return 0;
+    const age=b-c.at;
+    return smooth((age+.45)/.55)*(1-smooth((age-1.75)/.7));
+  }
   let w=0,h=0,dpr=0,frame,lastFrame=0,elapsed=0;
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   let running=false, silentFallback=false;
@@ -594,7 +692,7 @@ function startWalk(scene,door,lines,days,roadModule) {
         paintBeyondBase(skyCtx,w,h,qt,branchLayer);
         lakeBackground=qt;
       }
-      paintBeyondLive(foreground,w,h,beat,ct);
+      paintBeyondLive(foreground,w,h,beat,ct,dates);
       return;
     }
     if(qt!==beyondT){
@@ -605,12 +703,23 @@ function startWalk(scene,door,lines,days,roadModule) {
       paintBeyondBase(g,w,h,qt,branchLayer);
     }
     ctx.drawImage(beyondLayer,0,0,w,h);
-    paintBeyondLive(ctx,w,h,beat,ct);
+    paintBeyondLive(ctx,w,h,beat,ct,dates);
   }
   function draw() {
     if(!w || !h)return;
     const beat=scoreLength*clamp(elapsed/duration);
     const t=clamp(beat/193), portrait=w/h<1.16;
+    // 推门瞬间的轻震：只晃画布图层，题字与界面保持不动。
+    {
+      let sx=0,sy=0;
+      if(!reduce.matches && beat>193.35 && beat<197.6){
+        const a=Math.pow(1-clamp((beat-193.35)/4.25),2.1)*span(w*.006,3,9);
+        sx=(Math.sin(beat*171.3)+.55*Math.sin(beat*307.1))*a;
+        sy=(Math.cos(beat*149.7)+.55*Math.sin(beat*271.9))*a*.82;
+      }
+      const tf=sx||sy?('translate3d('+sx.toFixed(2)+'px,'+sy.toFixed(2)+'px,0)'):'';
+      for(const el of shakeEls)el.style.transform=tf;
+    }
     const opening=smooth((beat-193)/12), passage=smooth((beat-201)/13);
     const cyclePos=Math.min(1,beat/191)*cycleCount, cycIndex=Math.min(dayCount-1,Math.floor(cyclePos));
     // 最后一对物件停在台阶前，镜头减速之前先经过它们。
@@ -632,7 +741,7 @@ function startWalk(scene,door,lines,days,roadModule) {
     if(night>0){
       renderDay(cycIndex);
       const dawnOut=beat>=193?1-smooth((beat-193)/3.2):1;
-      const dayAlpha=(reduce.matches?1:smooth((night-.35)/.32))*dawnOut;
+      const dayAlpha=(reduce.matches?1:smooth((night-.35)/.32))*dawnOut*(1-.94*titleCover(beat));
       dynEl.style.opacity=dayAlpha.toFixed(3);
       dynEl.style.visibility=dayAlpha>.01?'visible':'hidden';
     } else if(dynEl.style.visibility!=='hidden'){
@@ -642,6 +751,25 @@ function startWalk(scene,door,lines,days,roadModule) {
     // 文字随昼夜同步换色（CSS 过渡柔化），进门后由破晓主题接管。
     scene.classList.toggle('after-dusk',night>.51 && beat<212);
     scene.classList.toggle('gate-dawn',beat>=212);
+    // 卷首题字与月份换幕：按音轨时间淡入淡出。
+    {
+      const cover=titleCover(beat);
+      const ta=beat<6.4?cover:0;
+      if(ta>.01){
+        if(titleEl.style.visibility!=='visible')titleEl.style.visibility='visible';
+        titleEl.style.opacity=ta.toFixed(3);
+      }else if(titleEl.style.visibility!=='hidden'){
+        titleEl.style.opacity='0';titleEl.style.visibility='hidden';
+      }
+      const ch=beat>=6.4?activeChapter(beat):null;
+      if(ch && cover>.01){
+        if(chapterB.textContent!==ch.month){chapterB.textContent=ch.month;chapterS.textContent=ch.en;}
+        if(chapterEl.style.visibility!=='visible')chapterEl.style.visibility='visible';
+        chapterEl.style.opacity=cover.toFixed(3);
+      }else if(chapterEl.style.visibility!=='hidden'){
+        chapterEl.style.opacity='0';chapterEl.style.visibility='hidden';
+      }
+    }
     const meters=roadModule?roadModule.glideDistance(Math.min(beat,190)):travel*t;
     // 缓慢横移与升降独立于前进速度，在门前收回中轴。
     const float=reduce.matches?0:smooth(beat/9)*(1-smooth((beat-172)/15));
@@ -889,6 +1017,16 @@ function startWalk(scene,door,lines,days,roadModule) {
       ctx.globalAlpha=1;
     }
     if(beat<214)embers(ctx,{w,h,x,base,width,height,beat,reduce:reduce.matches,interval});
+    if(beat>158 && beat<173)tolls(ctx,{w,h,x,base,width,height,beat,reduce:reduce.matches});
+    // 沿路季候：雨雪落叶叠在场景之上，随日期由秋入冬；推门前收住，把画面让给星屑。
+    if(beat<190){
+      const wm=seasonAt(cyclePos);
+      const wf=smooth(beat/1.6)*(1-smooth((beat-177)/10));
+      if(wf>.01 && (wm.leaf>.01 || wm.rain>.01 || wm.snow>.01)){
+        paintWeather(ctx,{w,h,beat,leaf:wm.leaf*wf,rain:wm.rain*wf,snow:wm.snow*wf,night,reduce:reduce.matches});
+      }
+    }
+    if(beat>193.3 && beat<202)passageBurst(ctx,{w,h,x,top,base,width,height,beat,reduce:reduce.matches});
     ctx.globalAlpha=ambient;
     if(ambient)for(const p of dust){
       const z=p.z-5;
@@ -991,6 +1129,7 @@ function startWalk(scene,door,lines,days,roadModule) {
   }
   function dropAudio(){
     silentFallback=true;
+    stopBells();
     music.pause();
     sound.textContent='无音轨';sound.disabled=true;
   }
@@ -1010,7 +1149,11 @@ function startWalk(scene,door,lines,days,roadModule) {
         });
       }
       frame=requestAnimationFrame(tick);
-    } else music.pause();
+      scheduleBells(elapsed);
+    } else {
+      stopBells();
+      music.pause();
+    }
     play.textContent=running?'暂停':elapsed>=duration?'重播':elapsed?'继续':'启程';
     play.setAttribute('aria-label',play.textContent);
   }
@@ -1034,6 +1177,7 @@ function startWalk(scene,door,lines,days,roadModule) {
   }
   function release(){
     setRunning(false);
+    try{stopBells();if(ac)ac.close();}catch{}
     music.ondurationchange=music.onended=null;music.removeAttribute('src');music.load();
     window.removeEventListener('keydown',key);
     window.removeEventListener('resize',resize);
