@@ -1287,7 +1287,7 @@ function startWalk(scene,door,lines,days,roadModule) {
       const fade=portrait ? .85 : 1.5;
       const beforeDoor=pair<doorPair ? 1-smooth((beat-188)/1.4) : 1;
       const exit=(1-smooth((age-life+fade)/fade))*stageOut*beforeDoor;
-      const alpha=enter*exit*(1-.9*rollCover);
+      const alpha=enter*exit;
       const visible=alpha>.008;
       if(card.hidden===visible)card.hidden=!visible;
       if(!visible) return;
