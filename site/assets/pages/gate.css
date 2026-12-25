@@ -323,12 +323,12 @@ html[data-theme] .word-gate .gate-memory{
 
 /* 片尾谢幕：一路陪着的回访常客像弹幕栏一样，居中一条窄长栏自下而上滚过湖面，随后把画面交还给片尾题字。 */
 .gate-roll{
-  position:absolute;left:50%;top:50%;bottom:max(100px,12vh);width:min(720px,70vw);transform:translateX(-50%);
+  position:absolute;left:50%;top:max(88px,13vh);bottom:max(100px,12vh);width:min(720px,70vw);transform:translateX(-50%);
   z-index:0;pointer-events:none;overflow:hidden;visibility:hidden;opacity:0;
 }
 .gate-roll-veil{
   position:absolute;inset:0;
-  background:linear-gradient(180deg,rgba(25,12,33,0) 0%,rgba(25,12,33,.4) 16%,rgba(22,11,30,.55) 62%,rgba(20,10,28,.64) 100%);
+  background:linear-gradient(180deg,rgba(25,12,33,.34) 0%,rgba(25,12,33,.5) 16%,rgba(22,11,30,.56) 62%,rgba(20,10,28,.64) 100%);
   -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 9%,#000 91%,transparent 100%);
   mask-image:linear-gradient(90deg,transparent 0,#000 9%,#000 91%,transparent 100%);
 }
@@ -336,13 +336,12 @@ html[data-theme] .word-gate .gate-memory{
   position:absolute;left:50%;top:0;transform:translateX(-50%);z-index:2;
   display:flex;flex-direction:column;align-items:center;gap:clamp(4px,.8vh,7px);text-align:center;white-space:nowrap;
 }
-.gate-roll-head b{font:normal clamp(17px,2.7vh,24px)/1.15 "Songti SC",SimSun,serif;letter-spacing:.42em;padding-left:.42em;color:#fff6e2;text-shadow:0 1px 3px rgba(20,10,26,.72),0 0 14px rgba(20,10,26,.58)}
-.gate-roll-head small{font:clamp(8.5px,1.2vh,10.5px)/1 var(--mono);letter-spacing:.3em;padding-left:.3em;color:#ffd493;text-shadow:0 1px 2px rgba(20,10,26,.78),0 0 8px rgba(20,10,26,.5)}
+.gate-roll-head b{font:normal clamp(17px,2.7vh,24px)/1.15 "Songti SC",SimSun,serif;letter-spacing:.42em;padding-left:.42em;color:#fff6e2;text-shadow:0 1px 3px rgba(20,10,26,.84),0 0 16px rgba(20,10,26,.74)}
 .gate-roll-cols{
   position:absolute;left:0;right:0;top:clamp(46px,7.4vh,66px);bottom:0;
   display:flex;align-items:flex-start;justify-content:center;gap:14px;overflow:hidden;
-  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 11%,#000 86%,transparent 100%);
-  mask-image:linear-gradient(180deg,transparent 0,#000 11%,#000 86%,transparent 100%);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 8%,#000 86%,transparent 100%);
+  mask-image:linear-gradient(180deg,transparent 0,#000 8%,#000 86%,transparent 100%);
 }
 .gate-roll-col{position:relative;flex:1 1 0;min-width:0;max-width:190px;will-change:transform}
 .gate-roll-name{
@@ -351,14 +350,14 @@ html[data-theme] .word-gate .gate-memory{
   text-shadow:0 1px 2px rgba(20,10,26,.86),0 0 9px rgba(20,10,26,.66)
 }
 @media(max-aspect-ratio:29/25){
-  .gate-roll{top:61%;bottom:max(118px,15vh);width:min(84vw,360px)}
+  .gate-roll{top:36%;bottom:max(118px,15vh);width:min(84vw,360px)}
   .gate-roll-veil{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%)}
   .gate-roll-head b{font-size:clamp(16px,2.5vh,21px)}
   .gate-roll-cols{gap:7px;top:clamp(42px,6.4vh,56px)}
   .gate-roll-name{font-size:clamp(10px,1.25vh,11.5px);line-height:1.55;letter-spacing:.02em}
 }
 @media(max-height:540px){
-  .gate-roll{top:46%;bottom:72px}
+  .gate-roll{top:max(56px,10vh);bottom:72px}
   .gate-roll-head b{font-size:17px}
   .gate-roll-name{font-size:11px;line-height:1.55}
 }

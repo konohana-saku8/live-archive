@@ -508,10 +508,9 @@ function startWalk(scene,door,lines,days,roadModule) {
   rollVeil.className='gate-roll-veil';
   const rollHead=document.createElement('div');
   rollHead.className='gate-roll-head';
-  const rollTitle=document.createElement('b'), rollSub=document.createElement('small');
+  const rollTitle=document.createElement('b');
   rollTitle.textContent='ずっといっしょ';
-  rollSub.textContent=regulars.length+' 人';
-  rollHead.append(rollTitle,rollSub);
+  rollHead.append(rollTitle);
   const rollCols=document.createElement('div');
   rollCols.className='gate-roll-cols';
   rollEl.append(rollVeil,rollHead,rollCols);
