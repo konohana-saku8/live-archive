@@ -277,9 +277,11 @@ export function makeRoad(door,days,names) {
   let pressure=0,quality=1;
   function pace(dt,time){
     if(time>=214 || dt<=0 || dt>=.24)return;
-    pressure=Math.max(0,pressure+(dt>.038?1:-.5));
-    if(pressure>=8 && quality>.64){
-      quality=Math.max(.64,quality-.16);
+    // 门前声援最密的一段还叠着星屑与弹幕，更早一点收紧三维分辨率；真机流畅时不会触发。
+    const heavy=time>168 && time<200;
+    pressure=Math.max(0,pressure+(dt>(heavy?.03:.038)?1:-.5));
+    if(pressure>=(heavy?5:8) && quality>.56){
+      quality=Math.max(.56,quality-.16);
       pressure=0;
     }
   }
@@ -317,7 +319,7 @@ export function makeRoad(door,days,names) {
     }
     // 门完全打开后太阳方位及投影物不再变化，镜头前移不必重新生成阴影；
     // 走路前进只有几米每秒，阴影降到约十帧一次也看不出滞后，太阳落到地平线下时直接跳过。
-    const shadowFrame=Math.floor(Math.min(beat,205)*(software?6:10));
+    const shadowFrame=Math.floor(Math.min(beat,205)*(software?6:(beat>168&&beat<200?5:10)));
     if(shadowFrame!==lastShadow){
       lastShadow=shadowFrame;
       if(alt>.04)renderer.shadowMap.needsUpdate=true;

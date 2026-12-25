@@ -237,13 +237,12 @@ export function paintWeather(c,{w,h,beat,leaf,rain,snow,night,reduce}){
   c.restore();
 }
 
-// 湖面上的五十九盏水灯：每一场一场，灯身写着开播日期，从近处漂向远处鸟居。
-const lanternCache=new Map();
-function lanternSprite(label){
-  let cv=lanternCache.get(label);
-  if(cv) return cv;
+// 湖面上的水灯：从近处漂向远处鸟居，灯身只留暖光，不再写日期。
+let lanternCv=null;
+function lanternSprite(){
+  if(lanternCv) return lanternCv;
   const S=128;
-  cv=document.createElement('canvas');
+  const cv=document.createElement('canvas');
   cv.width=cv.height=S;
   const g=cv.getContext('2d');
   const halo=g.createRadialGradient(S/2,S*.52,4,S/2,S*.52,S*.5);
@@ -275,17 +274,20 @@ function lanternSprite(label){
   for(const u of [.3,.5,.7]){
     g.beginPath();g.moveTo(bx+bw*u,by+S*.006);g.lineTo(bx+bw*u,by+bh-S*.006);g.stroke();
   }
-  g.fillStyle='rgba(72,36,18,.9)';
-  g.font='600 13px Georgia,"Times New Roman",serif';
-  g.textAlign='center';g.textBaseline='middle';
-  g.fillText(label,S/2,by+bh*.5+S*.004);
-  lanternCache.set(label,cv);
+  const core=g.createRadialGradient(S/2,by+bh*.5,1,S/2,by+bh*.5,S*.13);
+  core.addColorStop(0,'rgba(255,252,232,.85)');
+  core.addColorStop(.55,'rgba(255,232,168,.32)');
+  core.addColorStop(1,'rgba(255,220,150,0)');
+  g.fillStyle=core;
+  g.fillRect(bx,by,bw,bh);
+  lanternCv=cv;
   return cv;
 }
-function paintLanterns(c,w,h,s,dates){
-  if(!dates?.length || s<214.4 || s>247.6) return;
+function paintLanterns(c,w,h,s){
+  if(s<214.4 || s>247.6) return;
   const x=w*.5,y=h*.56,unit=Math.min(w,h);
-  const n=dates.length;
+  // 只留十来盏点缀，不再每场一盏铺满湖面。
+  const n=16;
   const fade=ease((s-214.8)/1.6)*(1-ease((s-243.2)/3.4));
   if(fade<=.01) return;
   const list=[];
@@ -312,17 +314,12 @@ function paintLanterns(c,w,h,s,dates){
     if(a<=.01) continue;
     const size=unit*.122*k;
     c.globalAlpha=a;
-    c.drawImage(lanternSprite(dates[i].replace('-','.')),px-size/2,py-size/2,size,size);
+    c.drawImage(lanternSprite(),px-size/2,py-size/2,size,size);
   }
   c.restore();
 }
-// 提前把水灯贴图渲染好（分批调用，避免走到湖面那一刻才集中创建几十张画布）。
-export function warmLanterns(dates){
-  if(!dates?.length) return;
-  for(const d of dates) lanternSprite(String(d).replace('-','.'));
-}
 
-export function paintBeyondLive(c,w,h,s,t,dates) {
+export function paintBeyondLive(c,w,h,s,t) {
   const x=w*.5,y=h*.56,unit=Math.min(w,h);
   if(t<1){c.save();c.globalAlpha=1-t;stars(c,w,y,s);c.restore();}
   c.fillStyle='#fff4de48';c.beginPath();
@@ -356,7 +353,7 @@ export function paintBeyondLive(c,w,h,s,t,dates) {
     }
     c.restore();
   }
-  if(dates?.length) paintLanterns(c,w,h,s,dates);
+  paintLanterns(c,w,h,s);
   for(let pass=0;pass<2;pass++){
     c.fillStyle=pass?'#c83950ac':'#fff1dcdb';c.beginPath();
     for(let i=0;i<46;i++){

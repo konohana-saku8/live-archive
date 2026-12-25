@@ -13,7 +13,7 @@ html[data-theme] .word-gate h1{margin:0;font:normal 18px/1.5 "Songti SC",SimSun,
   pointer-events:auto;
   position:absolute;writing-mode:vertical-rl;height:68%;width:max-content;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;
-  text-shadow:0 0 6px #fff,0 0 16px #fff;will-change:transform,opacity
+  text-shadow:0 0 6px #fff,0 0 16px #fff;will-change:transform,opacity;contain:layout style
 }
 .gate-lines a[hidden]{display:none}
 /* 推门前的声援：12-24 的 SC 与弹幕化作绕门流动的星屑，再一颗颗被吸进门心。 */
@@ -338,12 +338,14 @@ html[data-theme] .word-gate .gate-memory{
 }
 .gate-roll-head b{font:normal clamp(17px,2.7vh,24px)/1.15 "Songti SC",SimSun,serif;letter-spacing:.42em;padding-left:.42em;color:#fff6e2;text-shadow:0 1px 3px rgba(20,10,26,.84),0 0 16px rgba(20,10,26,.74)}
 .gate-roll-cols{
-  position:absolute;left:0;right:0;top:clamp(46px,7.4vh,66px);bottom:0;
+  position:absolute;left:0;right:0;top:clamp(24px,3.8vh,34px);bottom:0;
   display:flex;align-items:flex-start;justify-content:center;gap:14px;overflow:hidden;
-  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 8%,#000 86%,transparent 100%);
-  mask-image:linear-gradient(180deg,transparent 0,#000 8%,#000 86%,transparent 100%);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 4%,#000 86%,transparent 100%);
+  mask-image:linear-gradient(180deg,transparent 0,#000 4%,#000 86%,transparent 100%);
 }
-.gate-roll-col{position:relative;flex:1 1 0;min-width:0;max-width:190px;will-change:transform}
+/* 名单只在窗口里保留可见的几十行，滚动时循环复用这些行；整列不再是一张上千行的长画布。 */
+.gate-roll-col{position:relative;flex:1 1 0;min-width:0;max-width:190px}
+.gate-roll-list{position:relative;will-change:transform}
 .gate-roll-name{
   display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;
   font:500 clamp(12px,1.56vh,14px)/1.8 var(--sans);letter-spacing:.04em;color:#fff8ea;
@@ -353,7 +355,7 @@ html[data-theme] .word-gate .gate-memory{
   .gate-roll{top:36%;bottom:max(118px,15vh);width:min(84vw,360px)}
   .gate-roll-veil{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%)}
   .gate-roll-head b{font-size:clamp(16px,2.5vh,21px)}
-  .gate-roll-cols{gap:7px;top:clamp(42px,6.4vh,56px)}
+  .gate-roll-cols{gap:7px;top:clamp(24px,3.4vh,32px)}
   .gate-roll-name{font-size:clamp(10px,1.25vh,11.5px);line-height:1.55;letter-spacing:.02em}
 }
 @media(max-height:540px){

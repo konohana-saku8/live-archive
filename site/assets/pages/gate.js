@@ -3,7 +3,7 @@ import { D, loadSession, loadQuotes } from '../core/data.js';
 import { app, onPageLeave, pageTok, failPage } from '../core/view.js';
 import './gate.css';
 
-import { ridge, paintDusk, paintNight, paintFireflies, paintBranches, paintBeyondBase, paintBeyondLive, paintWeather, warmLanterns, openLeaves } from './gate-world.js';
+import { ridge, paintDusk, paintNight, paintFireflies, paintBranches, paintBeyondBase, paintBeyondLive, paintWeather, openLeaves } from './gate-world.js';
 import { buildProps, buildGrass, drawProp, drawGrass } from './gate-props.js';
 import { wishes } from './gate-wishes.js';
 import { regulars } from './gate-regulars.js';
@@ -276,17 +276,45 @@ function startWalk(scene,door,lines,days,roadModule) {
     };
   });
   // 不承载文字的星尘：只在画布上绕门亮灭明灭，把旋涡填成一条星河。
-  const DUST=Array.from({length:260},(_,k)=>{
+  const DUST=Array.from({length:200},(_,k)=>{
     const a=hash(k+901),b=hash(k+917),c=hash(k+929),e=hash(k+941);
     return {rho:0.42+a*0.9,th:k*2.3999632+b*6.283,om:0.16+c*0.36,ph:b*6.283,tw:1.1+e*2.4,size:0.5+a*0.85,sprite:[0,1,1,3,4,0][k%6]};
   });
   let wishLayerOn=false;
-  function wishPos(n,a,beat,cx,cy,Rx,Ry){
+  // 门前那一圈很淡的夜色只取决于门的大小：整张缓存的柔光图，逐帧按明暗调透明度贴上，不再每帧重建径向渐变。
+  let scrimSprite=null,scrimKey='';
+  function getScrimSprite(Rx,Ry){
+    const key=Math.round(Rx)+':'+Math.round(Ry);
+    if(key===scrimKey && scrimSprite)return scrimSprite;
+    scrimKey=key;
+    const W=144,H=Math.max(16,Math.round(W*Ry/Rx));
+    const c=document.createElement('canvas');
+    c.width=W;c.height=H;
+    const g=c.getContext('2d');
+    g.save();
+    g.translate(W/2,H/2);g.scale(1,H/W);
+    const rr=W/2;
+    const sg=g.createRadialGradient(0,0,rr*.2,0,0,rr);
+    sg.addColorStop(0,'rgba(10,10,30,0)');
+    sg.addColorStop(.34,'rgba(10,10,30,.1)');
+    sg.addColorStop(.66,'rgba(10,10,30,.36)');
+    sg.addColorStop(.85,'rgba(10,10,30,.26)');
+    sg.addColorStop(1,'rgba(10,10,30,0)');
+    g.fillStyle=sg;
+    g.beginPath();g.arc(0,0,rr,0,Math.PI*2);g.fill();
+    g.restore();
+    scrimSprite=c;
+    return c;
+  }
+  const wp={x:0,y:0,r:0};
+  function wishPos(n,a,beat,cx,cy,Rx,Ry,out){
     const p=a/n.life;
     const th=n.theta0+n.omega*a+0.85*Math.pow(p,2.3);
     const r=n.rho0*(1-Math.pow(p,2.15));
-    return [cx+Rx*r*Math.cos(th)+Math.sin(beat*.83+n.phase)*2.4*r,
-            cy+Ry*r*Math.sin(th)+Math.sin(beat*1.12+n.phase*1.3)*3*r,r];
+    out.x=cx+Rx*r*Math.cos(th)+Math.sin(beat*.83+n.phase)*2.4*r;
+    out.y=cy+Ry*r*Math.sin(th)+Math.sin(beat*1.12+n.phase*1.3)*3*r;
+    out.r=r;
+    return out;
   }
   function updateWishes(beat,{x,base,height,w,h}){
     if(beat<WISH_START-.6 || beat>WISH_END){
@@ -311,7 +339,8 @@ function startWalk(scene,door,lines,days,roadModule) {
     const doorW=5.8*f/stop*.6,doorH=5.8*f/stop;
     const Rx=portrait?Math.max(84,Math.min(w*.5-104,doorW*.5+34)):Math.min(w*.5-140,doorW*.5+span(w*.11,130,220));
     const Ry=portrait?Math.min(h*.3,doorH*.5+span(h*.06,40,70)):Math.min(h*.4,doorH*.5+span(h*.085,54,104));
-    const ws=Math.min(dpr,1.6);
+    // 星点都是柔光，画布按 CSS 像素铺就够了，高分屏上由浏览器放大也看不出差别，却省下大半填充与上传像素。
+    const ws=Math.min(dpr,1);
     const cw=Math.round(w*ws),ch=Math.round(h*ws);
     if(wishCanvas.width!==cw || wishCanvas.height!==ch){
       wishCanvas.width=cw;wishCanvas.height=ch;
@@ -321,19 +350,10 @@ function startWalk(scene,door,lines,days,roadModule) {
     // 白天也看得见星屑：先在门周围铺一圈很淡的夜色，像把一小片夜空拢到门前，再画流动的星。
     const scrimA=smooth((beat-WISH_START+.4)/1.4)*(1-smooth((beat-(WISH_LAST+2.4))/2.8));
     if(scrimA>.01){
-      wctx.save();
-      wctx.translate(cx,cy);
-      wctx.scale(1,Ry/Rx);
-      const rr=Rx*1.46;
-      const sg=wctx.createRadialGradient(0,0,rr*.2,0,0,rr);
-      sg.addColorStop(0,'rgba(10,10,30,0)');
-      sg.addColorStop(.34,'rgba(10,10,30,'+(.1*scrimA).toFixed(3)+')');
-      sg.addColorStop(.66,'rgba(10,10,30,'+(.36*scrimA).toFixed(3)+')');
-      sg.addColorStop(.85,'rgba(10,10,30,'+(.26*scrimA).toFixed(3)+')');
-      sg.addColorStop(1,'rgba(10,10,30,0)');
-      wctx.fillStyle=sg;
-      wctx.beginPath();wctx.arc(0,0,rr,0,Math.PI*2);wctx.fill();
-      wctx.restore();
+      const rr=Rx*1.46, ry=Ry/Rx;
+      wctx.globalAlpha=scrimA;
+      wctx.drawImage(getScrimSprite(Rx,Ry),cx-rr,cy-rr*ry,rr*2,rr*2*ry);
+      wctx.globalAlpha=1;
     }
     wctx.globalCompositeOperation='lighter';
     for(let i=0;i<wishNodes.length;i++){
@@ -352,20 +372,20 @@ function startWalk(scene,door,lines,days,roadModule) {
         py=cy+Ry*n.rho0*Math.sin(n.theta0);
         rho=n.rho0;
       }else{
-        const q=wishPos(n,age,beat,cx,cy,Rx,Ry);
-        px=q[0];py=q[1];rho=q[2];
+        wishPos(n,age,beat,cx,cy,Rx,Ry,wp);
+        px=wp.x;py=wp.y;rho=wp.r;
       }
       const rad=n.size*(1-.35*p*p)*(still?1:.82+.3*twk);
       if(alpha>.01){
         if(!still){
-          // 拖尾：沿同一轨迹回看几个更早的时刻，越远越淡越小，连成一段流动的光弧。
-          for(let k=1;k<=3;k++){
-            const a2=age-k*.09;
+          // 拖尾：沿同一轨迹回看两个更早的时刻，越远越淡越小，连成一段流动的光弧。
+          for(let k=1;k<=2;k++){
+            const a2=age-k*.11;
             if(a2<=0)break;
-            const q2=wishPos(n,a2,beat,cx,cy,Rx,Ry);
-            const tr=rad*(1.62-.16*k)*2;
-            wctx.globalAlpha=alpha*twk*(1-k/4.8)*.62;
-            wctx.drawImage(SPRITES[n.sprite],q2[0]-tr,q2[1]-tr,tr*2,tr*2);
+            wishPos(n,a2,beat,cx,cy,Rx,Ry,wp);
+            const tr=rad*(1.56-.18*k)*2;
+            wctx.globalAlpha=alpha*twk*(1-k/3.7)*.66;
+            wctx.drawImage(SPRITES[n.sprite],wp.x-tr,wp.y-tr,tr*2,tr*2);
           }
         }
         const sr=rad*5.2;
@@ -500,6 +520,24 @@ function startWalk(scene,door,lines,days,roadModule) {
   // 片尾谢幕：进湖并等水灯亮起后，一路陪着的回访常客像直播间的弹幕栏一样，
   // 在画面中央排成一条窄栏从水面下滚上去，在片尾题字浮现前收住，把画面交还给鸟居与最后那句话。
   const finStart=scoreLength-10;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  const preInterval=189/doorPair, postInterval=(finStart-198)/tailPairs;
+  // 卡片里不变的项（起始时刻、基础寿命、光锋能量、左右与内外位置）只算一次，逐帧只推进度与透明度。
+  const cardSpecs=cards.map((card,i)=>{
+    if(!card || i===finIndex)return null;
+    const pair=Math.floor(i/2), right=i%2, inner=pair%2;
+    // 留出独立的开门段落，前后仍按原顺序逐组过渡。
+    const atDoor=pair===doorPair;
+    const start=pair<doorPair ? pair*preInterval : atDoor ? 189 : 198+(pair-doorPair-1)*postInterval;
+    // 入场按音轨时间求值，暂停、倒拖、跳转时光锋与字列不会错位。
+    const energy=(.4+.25*smooth((start-16)/7)+.35*smooth((start-125)/48))*(1-.67*smooth((start-194)/19));
+    return {
+      card,i,pair,right,inner,atDoor,start,energy,
+      baseLife:atDoor ? 9 : (pair<doorPair ? preInterval : postInterval),
+      sweep:i>=2 && !reduce.matches,
+      leftPct:'',topPct:'',strike:false
+    };
+  });
   const ROLL_START=218.8, ROLL_DONE=finStart-.9;
   const rollEl=document.createElement('div');
   rollEl.className='gate-roll';
@@ -515,42 +553,89 @@ function startWalk(scene,door,lines,days,roadModule) {
   rollCols.className='gate-roll-cols';
   rollEl.append(rollVeil,rollHead,rollCols);
   scene.append(rollEl);
-  let rollBand=0, rollColsW=0, rollColList=[], rollColH=[], rollColOff=[], lastRollT=[];
+  let rollBand=0, rollColsW=0, rollColsData=[];
   let rollOn=false, rollCover=0;
+  // 只把落在滚窗附近的几十行常客留在 DOM 里，滚动时循环复用这些行：
+  // 每列不再是上千行的长图层，移动与重绘都只涉及一小块，片尾不再因整列文字拖慢帧率。
+  function fillRollSlot(el,data,idx){
+    if(idx>=data.total){
+      if(el._i!==-1){el._i=-1;el.textContent='';el.style.visibility='hidden';}
+      return;
+    }
+    if(el._i===idx)return;
+    el._i=idx;
+    el.textContent=data.names[idx];
+    el.style.fontSize=(data.baseFont*data.scales[idx]).toFixed(2)+'px';
+    el.style.visibility='';
+  }
+  function syncRoll(data,k0){
+    const kids=data.list.children;
+    if(k0<data.k0 || k0-data.k0>data.count){
+      for(let r=0;r<data.count;r++)fillRollSlot(kids[r],data,k0+r);
+    }else if(k0>data.k0){
+      // 往前滚时把离开顶部的行整行挪到底部换上新名字，其余行在文档流里自然上移。
+      for(let s=data.k0;s<k0;s++){
+        const el=data.list.firstElementChild;
+        data.list.append(el);
+        fillRollSlot(el,data,s+data.count);
+      }
+    }
+    data.k0=k0;
+  }
   // 列数随宽度走：窄屏收窄列宽、少排几列，名字不至于被截得太短；名字按行轮流分到各列。
   function buildRoll(){
     const cw=rollCols.clientWidth;
     if(!cw)return;
-    if(cw===rollColsW && rollColList.length)return;
+    if(cw===rollColsW && rollColsData.length)return;
     rollColsW=cw;
     // 居中一条窄长栏：不再铺满整屏，列数收少一点，名字依然按行轮流分到各列。
     const portrait=matchMedia('(max-aspect-ratio:29/25)').matches;
     const n=Math.max(portrait?3:4, Math.min(portrait?4:5, Math.round(cw/(portrait?85:130))));
     rollCols.replaceChildren();
-    rollColList=[]; lastRollT=[];
+    rollColsData=[];
     const gap=portrait?7:14;
     const colW=Math.max(46,(cw-gap*(n-1))/n);
     const basePx=portrait?10.8:13.6;
     const fit=Math.max(4,Math.floor(colW/(basePx*1.06)));
+    // 样字量出当前断点下的实际字号与行高，后面所有行都按这个固定行高排列。
+    const probe=document.createElement('span');
+    probe.className='gate-roll-name';probe.textContent='国';
+    probe.style.cssText='position:absolute;visibility:hidden;pointer-events:none';
+    rollCols.append(probe);
+    const cs=getComputedStyle(probe);
+    const baseFont=parseFloat(cs.fontSize)||basePx;
+    const rowH=parseFloat(cs.lineHeight)||baseFont*1.8;
+    probe.remove();
+    rollBand=rollCols.clientHeight;
+    const count=Math.max(1,Math.ceil(rollBand/rowH)+4);
     for(let j=0;j<n;j++){
+      const names=[],scales=[];
+      for(let i=j;i<regulars.length;i+=n){
+        const nm=regulars[i];
+        const len=Array.from(nm).length;
+        names.push(nm);
+        scales.push(len>fit?Math.max(.56,fit/len):1);
+      }
       const col=document.createElement('div');
       col.className='gate-roll-col';
-      for(let i=j;i<regulars.length;i+=n){
+      const list=document.createElement('div');
+      list.className='gate-roll-list';
+      const rows=Math.min(count,names.length);
+      for(let r=0;r<rows;r++){
         const el=document.createElement('span');
         el.className='gate-roll-name';
-        const nm=regulars[i];
-        el.textContent=nm;
-        // 长昵称按列宽收一点字号，尽量完整显示；实在过长再用省略号兜底。
-        const len=Array.from(nm).length;
-        if(len>fit) el.style.fontSize=Math.max(.56,fit/len).toFixed(2)+'em';
-        col.append(el);
+        el.style.height=rowH+'px';el.style.lineHeight=rowH+'px';
+        list.append(el);
       }
+      col.append(list);
       rollCols.append(col);
-      rollColList.push(col);
+      rollColsData.push({
+        col,list,names,scales,total:names.length,count:rows,rowH,
+        off:(((j*3)%5)/5)*rollBand*.2,baseFont,k0:0,lastT:''
+      });
+      const data=rollColsData[rollColsData.length-1];
+      for(let r=0;r<rows;r++)fillRollSlot(list.children[r],data,r);
     }
-    rollBand=rollCols.clientHeight;
-    rollColH=rollColList.map(c=>c.offsetHeight);
-    rollColOff=rollColList.map((_,j)=>(((j*3)%5)/5)*rollBand*.2);
   }
   function measureRoll(){
     if(!scene.isConnected)return;
@@ -563,15 +648,19 @@ function startWalk(scene,door,lines,days,roadModule) {
       if(rollOn){rollOn=false;rollEl.style.visibility='hidden';rollEl.style.opacity='0';}
       return;
     }
-    if(!rollBand || !rollColList.length)measureRoll();
-    if(!rollBand)return;
+    if(!rollBand || !rollColsData.length)measureRoll();
+    if(!rollBand || !rollColsData.length)return;
     if(!rollOn){rollOn=true;rollEl.style.visibility='visible';}
     const p=clamp((beat-ROLL_START)/Math.max(.1,ROLL_DONE-ROLL_START));
-    for(let j=0;j<rollColList.length;j++){
-      const off=rollColOff[j]||0, H=rollColH[j]||0;
+    for(const data of rollColsData){
+      const off=data.off, H=data.total*data.rowH;
       const y=(rollBand+off)-(rollBand+off+H)*p;
-      const tf='translate3d(0,'+y.toFixed(1)+'px,0)';
-      if(tf!==lastRollT[j]){lastRollT[j]=tf;rollColList[j].style.transform=tf;}
+      let k0=Math.floor(-y/data.rowH)-1;
+      const maxK=Math.max(0,data.total-data.count);
+      k0=k0<0?0:k0>maxK?maxK:k0;
+      if(k0!==data.k0)syncRoll(data,k0);
+      const tf='translate3d(0,'+(y+k0*data.rowH).toFixed(1)+'px,0)';
+      if(tf!==data.lastT){data.lastT=tf;data.list.style.transform=tf;}
     }
     rollEl.style.opacity=alpha.toFixed(3);
   }
@@ -678,19 +767,8 @@ function startWalk(scene,door,lines,days,roadModule) {
     const age=b-c.at;
     return smooth((age+.45)/.55)*(1-smooth((age-1.75)/.7));
   }
-  // 水灯贴图提前分批缓存，避免走到湖面那一刻才集中画出五十九张小画布造成一次卡顿。
-  {
-    let k=0;
-    const warm=()=>{
-      if(!scene.isConnected) return;
-      warmLanterns(dates.slice(k,k+8));
-      k+=8;
-      if(k<dates.length) setTimeout(warm,70);
-    };
-    setTimeout(warm,700);
-  }
   let w=0,h=0,dpr=0,frame,lastFrame=0,elapsed=0,lastShake='';
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  let duskCls=false,dawnCls=false;
   let running=false, silentFallback=false;
   let dust=[];
   // 只和画布尺寸有关的整屏内容预画成图层：天空、黄昏、夜空、门影、花枝。
@@ -949,9 +1027,12 @@ function startWalk(scene,door,lines,days,roadModule) {
       dynEl.style.opacity='0';
       dynEl.style.visibility='hidden';
     }
-    // 文字随昼夜同步换色（CSS 过渡柔化），进门后由破晓主题接管。
-    scene.classList.toggle('after-dusk',night>.51 && beat<212);
-    scene.classList.toggle('gate-dawn',beat>=212);
+    // 文字随昼夜同步换色（CSS 过渡柔化），进门后由破晓主题接管；状态没变就不碰根节点属性。
+    {
+      const wantDusk=night>.51 && beat<212, wantDawn=beat>=212;
+      if(wantDusk!==duskCls){duskCls=wantDusk;scene.classList.toggle('after-dusk',wantDusk);}
+      if(wantDawn!==dawnCls){dawnCls=wantDawn;scene.classList.toggle('gate-dawn',wantDawn);}
+    }
     // 卷首题字与月份换幕：按音轨时间淡入淡出。
     {
       const cover=titleCover(beat);
@@ -1259,60 +1340,64 @@ function startWalk(scene,door,lines,days,roadModule) {
     // 每组左右错开出现，竖屏轮换，宽屏可同时读到前后两组；
     // 最后一句不参与成对轮换，等所有卡片退场后以居中片尾字幕单独淡入并停留到结束。
 
-    const finStart=scoreLength-10;
     const stageOut=1-smooth((beat-(finStart-2.2))/1.4);
-    cards.forEach((card,i)=>{
-      if(!card)return;
-      if(i===finIndex){
+    if(beat>finStart-2.8){
+      const card=cards[finIndex];
+      if(card){
         const alpha=smooth((beat-(finStart-.6))/2.2);
         const visible=alpha>.008;
         if(card.hidden===visible)card.hidden=!visible;
-        if(!visible){card.style.opacity=0;return;}
-        card.style.left='50%';
-        card.style.top=h<540?'61%':h<670?'68%':'75%';
-        card.style.opacity=alpha;
-        card.style.transform='translate(-50%,-50%) scale('+(.96+.04*alpha)+')';
-        return;
+        if(!visible){if(card.style.opacity!=='0')card.style.opacity='0';}
+        else{
+          const left='50%', top=h<540?'61%':h<670?'68%':'75%';
+          if(card._left!==left){card._left=left;card.style.left=left;}
+          if(card._top!==top){card._top=top;card.style.top=top;}
+          card.style.opacity=alpha;
+          card.style.transform='translate(-50%,-50%) scale('+(.96+.04*alpha)+')';
+        }
       }
-      const pair=Math.floor(i/2), right=i%2, inner=pair%2;
-      // 留出独立的开门段落，前后仍按原顺序逐组过渡。
-      const atDoor=pair===doorPair;
-      const start=pair<doorPair ? pair*189/doorPair : atDoor ? 189 : 198+(pair-doorPair-1)*(finStart-198)/tailPairs;
-      const age=beat-start-right*1.2;
-      const life=atDoor ? 9 : interval*(portrait ? 1 : 1.72);
-      // 入场按音轨时间求值，暂停、倒拖、跳转时光锋与字列不会错位。
-      const energy=(.4+.25*smooth((start-16)/7)+.35*smooth((start-125)/48))*(1-.67*smooth((start-194)/19));
-      const sweep=i>=2 && !reduce.matches;
-      const enter=i<2 ? 1 : smooth(age/(sweep ? .16 : .9));
-      const fade=portrait ? .85 : 1.5;
-      const beforeDoor=pair<doorPair ? 1-smooth((beat-188)/1.4) : 1;
-      const exit=(1-smooth((age-life+fade)/fade))*stageOut*beforeDoor;
+    }else if(cards[finIndex] && !cards[finIndex].hidden){
+      cards[finIndex].hidden=true;cards[finIndex].style.opacity='0';
+    }
+    const fadeY=portrait?.85:1.5;
+    for(const sp of cardSpecs){
+      if(!sp)continue;
+      const {card}=sp;
+      const age=beat-sp.start-sp.right*1.2;
+      const life=sp.atDoor ? 9 : sp.baseLife*(portrait ? 1 : 1.72);
+      const sweep=sp.sweep;
+      const enter=sp.i<2 ? 1 : smooth(age/(sweep ? .16 : .9));
+      const exit=(1-smooth((age-life+fadeY)/fadeY))*stageOut*(sp.pair<doorPair ? 1-smooth((beat-188)/1.4) : 1);
       const alpha=enter*exit;
       const visible=alpha>.008;
       if(card.hidden===visible)card.hidden=!visible;
-      if(!visible) return;
+      if(!visible)continue;
       const u=reduce.matches ? .5 : clamp(age/life);
-      const edge=portrait?12:(inner||atDoor?23:9);
-      const driftX=(right?-1:1)*(1-u)*2;
-      card.style.left=(right?100-edge:edge)+'%';
-      card.style.top=(portrait?48:inner?52:45)+'%';
+      const edge=portrait?12:(sp.inner||sp.atDoor?23:9);
+      const leftPct=(sp.right?100-edge:edge)+'%';
+      const topPct=(portrait?48:sp.inner?52:45)+'%';
+      if(sp.leftPct!==leftPct){sp.leftPct=leftPct;card.style.left=leftPct;}
+      if(sp.topPct!==topPct){sp.topPct=topPct;card.style.top=topPct;}
+      const driftX=(sp.right?-1:1)*(1-u)*2;
       card.style.opacity=alpha;
-      const progress=sweep ? clamp(age/(.82-.28*energy)) : 1;
+      const progress=sweep ? clamp(age/(.82-.28*sp.energy)) : 1;
       let kick=0;
       if(progress<1){
         const reveal=1-(1-clamp(progress/.9))**2;
         kick=(1-progress)**3-.11*Math.sin(progress*Math.PI)**3;
-        card.classList.add('gate-strike');
-        card.style.setProperty('--cut',(reveal*120-10)+'%');
-        card.style.setProperty('--flare',String((.52+.48*energy)*(1-smooth((progress-.56)/.4))));
-      }else if(card.classList.contains('gate-strike')){
-        card.classList.remove('gate-strike');
+        if(!sp.strike){sp.strike=true;card.classList.add('gate-strike');}
+        const cut=(Math.round((reveal*120-10)*10)/10)+'%';
+        const flare=String(Math.round((.52+.48*sp.energy)*(1-smooth((progress-.56)/.4))*100)/100);
+        if(sp.cut!==cut){sp.cut=cut;card.style.setProperty('--cut',cut);}
+        if(sp.flare!==flare){sp.flare=flare;card.style.setProperty('--flare',flare);}
+      }else if(sp.strike){
+        sp.strike=false;card.classList.remove('gate-strike');
         card.style.removeProperty('--cut');card.style.removeProperty('--flare');
       }
-      const push=kick*energy;
+      const push=kick*sp.energy;
       const zoom=.95+u*.06+.29*push;
-      card.style.transform='translate(-50%,-50%) translate('+(driftX+(right?1:-1)*push*4)+'vw,'+(-push*12)+'vh) scale('+zoom+')';
-    });
+      card.style.transform='translate(-50%,-50%) translate('+(driftX+(sp.right?1:-1)*push*4)+'vw,'+(-push*12)+'vh) scale('+zoom+')';
+    }
     bar.value=elapsed;
     const timeText=fmt(elapsed)+' / '+fmt(duration);
     if(clock.textContent!==timeText){
