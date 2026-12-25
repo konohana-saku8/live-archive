@@ -495,6 +495,62 @@ function startWalk(scene,door,lines,days,roadModule) {
     scene.querySelector('.gate-lines').append(link);
     return link;
   });
+  // 片尾谢幕：进湖并等水灯亮起后，精选的 12-24 声援像电影字幕一样从水面下缓缓升起，
+  // 从问候一路排到「明天见」，在片尾题字浮现前收住，把画面交还给鸟居与最后那句话。
+  const finStart=scoreLength-10;
+  const ROLL_START=221.6, ROLL_DONE=finStart-.8;
+  // 人工挑的 19 条（下标对应 wishes），顺序按主题推进：问候 → 太阳与篝火 → 健康 → 喜欢与感谢 → 永远与明天见。
+  const CREDIT_PICK=[0,273,143,148,97,63,355,92,364,303,437,202,389,535,567,310,542,512,220];
+  const rollEl=document.createElement('div');
+  rollEl.className='gate-roll';
+  rollEl.setAttribute('aria-hidden','true');
+  {
+    const veil=document.createElement('i');
+    veil.className='gate-roll-veil';
+    const track=document.createElement('div');
+    track.className='gate-roll-track';
+    const head=document.createElement('div');
+    head.className='gate-roll-head';
+    const hb=document.createElement('b'), hs=document.createElement('small');
+    hb.textContent='みんなの声'; hs.textContent='12.24　声援';
+    head.append(hb,hs);
+    track.append(head);
+    for(const i of CREDIT_PICK){
+      const w=wishes[i];
+      if(!w) continue;
+      const item=document.createElement('p');
+      item.className='gate-roll-item';
+      const line=document.createElement('span');
+      line.textContent=w.zh||w.text;
+      const cite=document.createElement('cite');
+      cite.textContent=w.name;
+      item.append(line,cite);
+      track.append(item);
+    }
+    rollEl.append(veil,track);
+    scene.append(rollEl);
+  }
+  const rollTrack=rollEl.querySelector('.gate-roll-track');
+  let rollBand=0, rollTrackH=0, rollOn=false, lastRollY='';
+  function measureRoll(){
+    if(!scene.isConnected)return;
+    rollBand=rollEl.clientHeight;
+    rollTrackH=rollTrack.offsetHeight;
+  }
+  function updateRoll(beat){
+    const alpha=smooth((beat-ROLL_START)/1.5)*(1-smooth((beat-(finStart-2.2))/1.4));
+    if(alpha<=.004){
+      if(rollOn){rollOn=false;rollEl.style.visibility='hidden';rollEl.style.opacity='0';}
+      return;
+    }
+    if(!rollBand || !rollTrackH)measureRoll();
+    if(!rollOn){rollOn=true;rollEl.style.visibility='visible';}
+    const p=clamp((beat-ROLL_START)/Math.max(.1,ROLL_DONE-ROLL_START));
+    const y=rollBand-(rollBand+rollTrackH)*p;
+    const tf='translate3d(0,'+y.toFixed(1)+'px,0)';
+    if(tf!==lastRollY){lastRollY=tf;rollTrack.style.transform=tf;}
+    rollEl.style.opacity=alpha.toFixed(3);
+  }
   const dates=days.map(d=>d.date);
   const titleEl=scene.querySelector('.gate-title');
   const chapterEl=scene.querySelector('.gate-chapter');
@@ -690,6 +746,7 @@ function startWalk(scene,door,lines,days,roadModule) {
       foreground.setTransform(dpr,0,0,dpr,0,0);
     }
     buildLayers();
+    measureRoll();
     draw();
   }
   function line(c,x,y,X,Y,color,thickness=1) {
@@ -846,6 +903,7 @@ function startWalk(scene,door,lines,days,roadModule) {
     const base=horizon+(eye-(road ? .96 : 0))*scale(0), height=5.8*scale(0), width=height*.6;
     const top=base-height;
     updateWishes(beat,{x,base,height,width,w,h});
+    updateRoll(beat);
     // 走近后门变高，门上方留给日期与动态的空间变窄：这时收成小字并只留中文，尽量不压到门。
     const tight=top<230;
     if(dynEl.classList.contains('is-tight')!==tight)dynEl.classList.toggle('is-tight',tight);

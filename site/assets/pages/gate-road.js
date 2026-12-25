@@ -75,8 +75,8 @@ export function makeRoad(door,days,names) {
     }
   }
   // 12-24 声援里出现过的昵称刻在路旁石柱上：金漆阴刻，一柱两列，从启程处一路排到门前。
-  // 全部名字画进两张 2048 见方的图集；每根柱子的正面和朝路心的一面共用同一块贴图，
-  // 走近、擦身而过时都能读到名字。柱面只是同一平面上的贴图块，整条路只多两次绘制。
+  // 只刻朝路心的一面：一面石壁正对镜头经过，一面刻字就够在整段路上读清。
+  // 全部名字画进两张 2048 见方的图集；柱面只是同一平面上的贴图块，整条路只多两次绘制。
   const engravings=[];
   if(names?.length){
     const CELL_W=34, CELL_H=384, COLS=60, PER=COLS*5;
@@ -126,10 +126,7 @@ export function makeRoad(door,days,names) {
         const {p,side,dx}=slots[i], k=i-from, y0=1.03, y1=3.45, half=.095;
         const u0=(k%COLS)*CELL_W/2048, u1=u0+CELL_W/2048;
         const v1=1-Math.floor(k/COLS)*CELL_H/2048, v0=v1-CELL_H/2048;
-        // 正面（朝向镜头来路）
-        const zf=p.z+.252, x0=p.x+dx-half, x1=p.x+dx+half;
-        quad([x0,y0,zf],[x1,y0,zf],[x1,y1,zf],[x0,y1,zf],u0,v0,u1,v1);
-        // 朝路心的一面：从左往右读的方向随柱子左右翻转
+        // 只刻朝路心的一面：从左往右读的方向随柱子左右翻转
         const xi=p.x-side*.252, zc=p.z+side*dx;
         const zl=zc-side*half, zr=zc+side*half;
         quad([xi,y0,zl],[xi,y0,zr],[xi,y1,zr],[xi,y1,zl],u0,v0,u1,v1);
