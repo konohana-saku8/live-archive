@@ -292,7 +292,7 @@ function startWalk(scene,door,lines,days,roadModule) {
       wishLayerOn=false;
       wishLayer.style.visibility='hidden';
       for(const n of wishNodes){
-        if(n.label||n.on){n.on=false;n.label=0;n.el.style.visibility='hidden';}
+        if(n.label||n.on){n.on=false;n.label=0;n.el.style.visibility='hidden';n.el.classList.remove('is-on');}
       }
       wctx.setTransform(1,0,0,1,0,0);
       wctx.clearRect(0,0,wishCanvas.width,wishCanvas.height);
@@ -339,7 +339,7 @@ function startWalk(scene,door,lines,days,roadModule) {
       const age=beat-n.start;
       const p=age/n.life;
       if(p<=0 || p>=1){
-        if(n.on||n.label){n.on=false;n.label=0;n.el.style.visibility='hidden';}
+        if(n.on||n.label){n.on=false;n.label=0;n.el.style.visibility='hidden';n.el.classList.remove('is-on');}
         continue;
       }
       const alpha=smooth(age/.55)*(1-smooth((p-.8)/.2));
@@ -357,12 +357,12 @@ function startWalk(scene,door,lines,days,roadModule) {
       if(alpha>.01){
         if(!still){
           // 拖尾：沿同一轨迹回看几个更早的时刻，越远越淡越小，连成一段流动的光弧。
-          for(let k=1;k<=5;k++){
-            const a2=age-k*.075;
+          for(let k=1;k<=3;k++){
+            const a2=age-k*.09;
             if(a2<=0)break;
             const q2=wishPos(n,a2,beat,cx,cy,Rx,Ry);
             const tr=rad*(1.62-.16*k)*2;
-            wctx.globalAlpha=alpha*twk*(1-k/6.4)*.55;
+            wctx.globalAlpha=alpha*twk*(1-k/4.8)*.62;
             wctx.drawImage(SPRITES[n.sprite],q2[0]-tr,q2[1]-tr,tr*2,tr*2);
           }
         }
@@ -386,13 +386,13 @@ function startWalk(scene,door,lines,days,roadModule) {
         }
       }
       if(la>.02){
-        if(!n.label){n.label=1;n.el.style.visibility='visible';}
+        if(!n.label){n.label=1;n.el.style.visibility='visible';n.el.classList.add('is-on');}
         n.el.style.opacity=la.toFixed(3);
         // 行字朝门外一侧放：上半圈的字在星上面，下半圈的字在星下面，尽量不挡门上的花纹。
         const oy=py<cy?('calc(-100% - '+(n.sc?7:5)+'px)'):(''+(n.sc?9:7)+'px');
         n.el.style.transform='translate3d('+px.toFixed(1)+'px,'+py.toFixed(1)+'px,0) translate(-50%,'+oy+')';
       }else if(n.label){
-        n.label=0;n.el.style.visibility='hidden';
+        n.label=0;n.el.style.visibility='hidden';n.el.classList.remove('is-on');
       }
       n.on=true;
     }
@@ -718,6 +718,50 @@ function startWalk(scene,door,lines,days,roadModule) {
     ctx.drawImage(beyondLayer,0,0,w,h);
     paintBeyondLive(ctx,w,h,beat,ct,dates);
   }
+  // 门刚打开到跨过门槛之前，门内只该是一片暖光：湖面、鸟居与日出都看不真切，走进去才显出来。
+  // 光幕画在三维门扇下面，门扇和门框会自然遮出光从门缝里涌出来的形状；靠近时光晕跟着门一起放大。
+  function thresholdGlow(c,w,h,x,base,width,height,glow){
+    // 门还完整在画面里时光晕跟着门走；门推近到铺满画面后固定在屏幕中央，保持「越走越亮」。
+    const far=height<h*1.05;
+    const cx=far?x:w*.5, cy=far?base-height*.5:h*.52;
+    const R=far?Math.max(width,height)*1.25:Math.max(w,h)*1.6;
+    const g=c.createRadialGradient(cx,cy,0,cx,cy,R);
+    g.addColorStop(0,'rgba(255,254,250,'+(.992*glow).toFixed(3)+')');
+    g.addColorStop(.22,'rgba(255,250,236,'+(.99*glow).toFixed(3)+')');
+    g.addColorStop(.38,'rgba(255,241,212,'+(.975*glow).toFixed(3)+')');
+    g.addColorStop(.5,'rgba(255,229,190,'+(.95*glow).toFixed(3)+')');
+    g.addColorStop(.62,'rgba(255,219,168,'+(.82*glow).toFixed(3)+')');
+    g.addColorStop(.78,'rgba(255,211,154,'+(.4*glow).toFixed(3)+')');
+    g.addColorStop(.9,'rgba(255,206,146,'+(.12*glow).toFixed(3)+')');
+    g.addColorStop(1,'rgba(255,204,140,0)');
+    c.fillStyle=g;c.fillRect(0,0,w,h);
+    const core=c.createRadialGradient(cx,cy,0,cx,cy,R*.5);
+    core.addColorStop(0,'rgba(255,255,252,'+(.92*glow).toFixed(3)+')');
+    core.addColorStop(.5,'rgba(255,253,244,'+(.5*glow).toFixed(3)+')');
+    core.addColorStop(1,'rgba(255,250,236,0)');
+    c.fillStyle=core;c.fillRect(0,0,w,h);
+  }
+  // 溢出到门扇和石阶上的柔光与缓慢转动的光丝，让门里像有光涌出来。
+  function thresholdBloom(c,w,h,x,base,width,height,beat,glow){
+    const cx=x, cy=base-height*.52, R=Math.min(Math.max(width,height)*.74,Math.max(w,h)*.95);
+    c.save();c.globalCompositeOperation='lighter';
+    const g=c.createRadialGradient(cx,cy,0,cx,cy,R);
+    g.addColorStop(0,'rgba(255,238,204,'+(.24*glow).toFixed(3)+')');
+    g.addColorStop(.42,'rgba(255,230,186,'+(.15*glow).toFixed(3)+')');
+    g.addColorStop(.78,'rgba(255,223,176,'+(.045*glow).toFixed(3)+')');
+    g.addColorStop(1,'rgba(255,220,170,0)');
+    c.fillStyle=g;c.fillRect(0,0,w,h);
+    for(let i=0;i<12;i++){
+      const a=(i/12)*Math.PI*2+beat*.05+Math.sin(i*2.1)*.4;
+      const spread=.024+.015*Math.sin(i*1.7+beat*.33);
+      c.fillStyle='rgba(255,242,214,'+(.075*glow).toFixed(3)+')';
+      c.beginPath();c.moveTo(cx,cy);
+      c.lineTo(cx+Math.cos(a-spread)*R*1.9,cy+Math.sin(a-spread)*R*1.9);
+      c.lineTo(cx+Math.cos(a+spread)*R*1.9,cy+Math.sin(a+spread)*R*1.9);
+      c.closePath();c.fill();
+    }
+    c.restore();
+  }
   function draw() {
     if(!w || !h)return;
     const beat=scoreLength*clamp(elapsed/duration);
@@ -737,6 +781,8 @@ function startWalk(scene,door,lines,days,roadModule) {
       }
     }
     const opening=smooth((beat-193)/12), passage=smooth((beat-201)/13);
+    // 门内光幕：开门后到跨过门槛前遮住门内湖景，走近时随门一起放大，最后几拍才散开。
+    const glow=opening>0?1-smooth((beat-210.3)/3.3):0;
     const cyclePos=Math.min(1,beat/191)*cycleCount, cycIndex=Math.min(dayCount-1,Math.floor(cyclePos));
     // 最后一对物件停在台阶前，镜头减速之前先经过它们。
     const lead=(portrait?1.55:.8)*smooth((beat-178)/2);
@@ -839,7 +885,9 @@ function startWalk(scene,door,lines,days,roadModule) {
     if(road){
       if(opening>0){
         ctx.save();ctx.beginPath();ctx.rect(x-width/2,top,width,height);ctx.clip();
-        drawBeyond(beat);ctx.restore();
+        drawBeyond(beat);
+        if(glow>.01)thresholdGlow(ctx,w,h,x,base,width,height,glow);
+        ctx.restore();
       }
       const env={f,distance,x,horizon,eye,w,h,beat,night,dusk};
       road.draw({...env,drift,dpr,opening,az,alt,day:cycIndex});
@@ -1011,6 +1059,7 @@ function startWalk(scene,door,lines,days,roadModule) {
         ctx.save();
         ctx.beginPath();ctx.rect(x-dw/2,y,dw,dh);ctx.clip();
         drawBeyond(beat);
+        if(glow>.01)thresholdGlow(ctx,w,h,x,base,width,height,glow);
         ctx.restore();
         // 门框的高光勾出通道边缘，穿过时随镜头退出视野。
         const frame=Math.max(2,dw*.018);
@@ -1025,6 +1074,7 @@ function startWalk(scene,door,lines,days,roadModule) {
       }
     }
     } else drawBeyond(beat,true);
+    if(glow>.01)thresholdBloom(ctx,w,h,x,base,width,height,beat,glow);
     const interval=beat<198 ? 189/doorPair : (scoreLength-10-198)/tailPairs;
     const ambient=1-smooth((beat-151)/19);
     if(ambient && night>0){

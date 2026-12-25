@@ -75,13 +75,15 @@ export function makeRoad(door,days,names) {
     }
   }
   // 12-24 声援里出现过的昵称刻在路旁石柱上：金漆阴刻，一柱两列，从启程处一路排到门前。
-  // 全部名字画进两到三张 2048 见方的图集，柱面只是同一平面上的贴图块，整条路多几次绘制。
+  // 全部名字画进两张 2048 见方的图集；每根柱子的正面和朝路心的一面共用同一块贴图，
+  // 走近、擦身而过时都能读到名字。柱面只是同一平面上的贴图块，整条路只多两次绘制。
   const engravings=[];
   if(names?.length){
-    const CELL_W=56, CELL_H=384, COLS=36, PER=COLS*5;
+    const CELL_W=34, CELL_H=384, COLS=60, PER=COLS*5;
     const slots=[];
     for(const p of pillars.filter(p=>p.z<journey+8).sort((a,b)=>b.z-a.z || a.x-b.x)){
-      slots.push({p,dx:.1},{p,dx:-.1});
+      const side=p.x>0?1:-1;
+      slots.push({p,side,dx:.108},{p,side,dx:-.108});
     }
     const cells=Math.min(names.length,slots.length);
     const sheets=[];
@@ -94,17 +96,17 @@ export function makeRoad(door,days,names) {
       const {c}=sheets[Math.floor(i/PER)];
       const k=i%PER, ox=(k%COLS)*CELL_W, oy=Math.floor(k/COLS)*CELL_H;
       const chars=Array.from(String(names[i]));
-      const pitch=Math.min(46,(CELL_H-26)/chars.length);
-      const size=Math.min(40,pitch*.9);
+      const pitch=Math.min(44,(CELL_H-24)/chars.length);
+      const size=Math.min(30,pitch*.9);
       c.font='600 '+size.toFixed(1)+'px "Songti SC",SimSun,"Noto Serif CJK SC",serif';
       c.textAlign='center'; c.textBaseline='middle'; c.lineJoin='round';
       const grad=c.createLinearGradient(0,oy,0,oy+CELL_H);
-      grad.addColorStop(0,'#ffe9bf'); grad.addColorStop(.55,'#f8c882'); grad.addColorStop(1,'#e3a35a');
+      grad.addColorStop(0,'#ffecc6'); grad.addColorStop(.55,'#f9cd8a'); grad.addColorStop(1,'#e6a95f');
       let y=oy+(CELL_H-pitch*chars.length)/2+pitch/2;
       for(const ch of chars){
-        c.lineWidth=Math.max(2,size*.24);
-        c.strokeStyle='rgba(38,12,8,.92)';
-        c.strokeText(ch,ox+CELL_W/2+.8,y+1.4);
+        c.lineWidth=Math.max(1.2,size*.12);
+        c.strokeStyle='rgba(44,15,10,.6)';
+        c.strokeText(ch,ox+CELL_W/2,y);
         c.fillStyle=grad;
         c.fillText(ch,ox+CELL_W/2,y);
         y+=pitch;
@@ -114,15 +116,23 @@ export function makeRoad(door,days,names) {
       const from=a*PER, to=Math.min(cells,from+PER);
       const pos=[],uvs=[],idx=[];
       let vi=0;
-      for(let i=from;i<to;i++){
-        const {p,dx}=slots[i], k=i-from;
-        const x0=p.x+dx-.1, x1=p.x+dx+.1, z=p.z+.252;
-        const u0=(k%COLS)*CELL_W/2048, u1=u0+CELL_W/2048;
-        const v1=1-Math.floor(k/COLS)*CELL_H/2048, v0=v1-CELL_H/2048;
-        pos.push(x0,1.03,z, x1,1.03,z, x1,3.45,z, x0,3.45,z);
+      const quad=(p0,p1,p2,p3,u0,v0,u1,v1)=>{
+        pos.push(...p0,...p1,...p2,...p3);
         uvs.push(u0,v0, u1,v0, u1,v1, u0,v1);
         idx.push(vi,vi+1,vi+2, vi,vi+2,vi+3);
         vi+=4;
+      };
+      for(let i=from;i<to;i++){
+        const {p,side,dx}=slots[i], k=i-from, y0=1.03, y1=3.45, half=.095;
+        const u0=(k%COLS)*CELL_W/2048, u1=u0+CELL_W/2048;
+        const v1=1-Math.floor(k/COLS)*CELL_H/2048, v0=v1-CELL_H/2048;
+        // 正面（朝向镜头来路）
+        const zf=p.z+.252, x0=p.x+dx-half, x1=p.x+dx+half;
+        quad([x0,y0,zf],[x1,y0,zf],[x1,y1,zf],[x0,y1,zf],u0,v0,u1,v1);
+        // 朝路心的一面：从左往右读的方向随柱子左右翻转
+        const xi=p.x-side*.252, zc=p.z+side*dx;
+        const zl=zc-side*half, zr=zc+side*half;
+        quad([xi,y0,zl],[xi,y0,zr],[xi,y1,zr],[xi,y1,zl],u0,v0,u1,v1);
       }
       const geometry=new T.BufferGeometry();
       geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));
@@ -132,7 +142,7 @@ export function makeRoad(door,days,names) {
       map.colorSpace=T.SRGBColorSpace;
       map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
       map.needsUpdate=true;
-      const material=new T.MeshBasicMaterial({map,transparent:true,alphaTest:.03,depthWrite:false});
+      const material=new T.MeshBasicMaterial({map,transparent:true,alphaTest:.03,depthWrite:false,side:T.DoubleSide});
       const mesh=new T.Mesh(geometry,material);
       mesh.renderOrder=1;
       scene.add(mesh);
@@ -271,8 +281,8 @@ export function makeRoad(door,days,names) {
   function pace(dt,time){
     if(time>=214 || dt<=0 || dt>=.24)return;
     pressure=Math.max(0,pressure+(dt>.038?1:-.5));
-    if(pressure>=16 && quality>.68){
-      quality=Math.max(.68,quality-.16);
+    if(pressure>=8 && quality>.64){
+      quality=Math.max(.64,quality-.16);
       pressure=0;
     }
   }
@@ -301,18 +311,19 @@ export function makeRoad(door,days,names) {
     sky.intensity=1.52-night*.81+.4*(1-alt);
     scene.fog.color.copy(fogDay).lerp(sunset,dusk*.54).lerp(fogNight,night);
     gold.color.setScalar(.65+.35*night);
-    for(const material of engravings)material.color.setScalar(.66+.34*night);
+    for(const material of engravings)material.color.setScalar(.76+.24*night);
     scene.fog.density=.022+.014*Math.max(0,1-beat/21);
     if(lastDay!==day){
       bulbs.forEach((_,i)=>lights.setColorAt(i,i<=day?lit:dark));
       lights.instanceColor.needsUpdate=true;
       lastDay=day;
     }
-    // 门完全打开后太阳方位及投影物不再变化，镜头前移不必重新生成阴影。
-    const shadowFrame=Math.floor(Math.min(beat,205)*(software?12:30));
+    // 门完全打开后太阳方位及投影物不再变化，镜头前移不必重新生成阴影；
+    // 走路前进只有几米每秒，阴影降到约十帧一次也看不出滞后，太阳落到地平线下时直接跳过。
+    const shadowFrame=Math.floor(Math.min(beat,205)*(software?6:10));
     if(shadowFrame!==lastShadow){
-      renderer.shadowMap.needsUpdate=true;
       lastShadow=shadowFrame;
+      if(alt>.04)renderer.shadowMap.needsUpdate=true;
     }
     renderer.render(scene,camera);
   }
