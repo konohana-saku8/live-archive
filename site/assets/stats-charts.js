@@ -136,7 +136,7 @@ const META = {
     steps: [
       ['单场采集时长 T(i)', String.raw`T(i)=\mathrm{end}(i)-\mathrm{start}(i)`, '单位分钟；断流重连按各段实际记录时长累加']
     ],
-    note: '未收录的时段不计。'
+    note: '未收录的时段不计。虚线为当前所选区间的平均时长。'
   },
   '开播与动态时刻': {
     source: '开播时刻取存档场次的 start 字段，动态时刻取 dynamics.json 的 date / time；这两项不来自采集数据库。',
@@ -144,7 +144,7 @@ const META = {
       ['开播时刻 S(i)', String.raw`S(i)=\mathrm{start}(i)`, '第 i 场的开播时刻'],
       ['动态时刻 P(i)', String.raw`P(i)=\max\{\,\mathrm{time}(j) \mid \text{第 } j \text{ 条动态发布于第 } i \text{ 场开播当日且早于开播}\,\}`, '']
     ],
-    note: '只统计 0 点开播的场次（白天突击场不画，避免纵轴被拉高让零点附近的波动看不清）。纵轴为当天 0 点起的小时，以 HH:MM 显示；一场的动态取开播前最近的一条预告，没有则不画。'
+    note: '只统计 0 点开播的场次（白天突击场不画，避免纵轴被拉高让零点附近的波动看不清）。纵轴为当天 0 点起的小时，以 HH:MM 显示；一场的动态取开播前最近的一条预告，没有则不画。虚线为当前所选区间的平均时刻（缺测不计入）。'
   },
   '直播流水': {
     source: 'live-capture 的 sc_message.price，以及 room_event（gift / guard）的 price、gift_num、coin_type。',
@@ -280,6 +280,60 @@ function makeCrosshair(getIndex, label) {
   };
 }
 
+// 均值参考线：按当前所选区间算每条可见曲线的算术平均（空值不计），画横贯图区的虚线。
+// 同图多条均值线靠得近时把标签错开，避免互相遮挡。
+function averageLines(getRange, series, unit, fmt) {
+  return {
+    id: 'stAverageLines',
+    afterDatasetsDraw(c) {
+      if (!c.chartArea) return;
+      const { start, end } = getRange();
+      const placed = [];
+      const avgWord = tr('平均', '平均', 'Avg');
+      c.ctx.save();
+      c.data.datasets.forEach((ds, i) => {
+        if (!c.isDatasetVisible(i)) return;
+        const vals = ds.data.slice(start, end + 1).filter(v => v != null && isFinite(v));
+        if (!vals.length) return;
+        const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+        const y = c.scales.y.getPixelForValue(avg);
+        if (!isFinite(y) || y < c.chartArea.top || y > c.chartArea.bottom) return;
+        c.ctx.strokeStyle = ds.borderColor;
+        c.ctx.globalAlpha = .75;
+        c.ctx.lineWidth = 1.25;
+        c.ctx.setLineDash([5, 4]);
+        c.ctx.beginPath();
+        c.ctx.moveTo(c.chartArea.left, y);
+        c.ctx.lineTo(c.chartArea.right, y);
+        c.ctx.stroke();
+        c.ctx.setLineDash([]);
+        c.ctx.globalAlpha = 1;
+        const text = (series.length > 1 ? ds.label + ' ' : '') + avgWord + ' ' + fmt(avg) + (unit ? ' ' + unit : '');
+        c.ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
+        const w = Math.ceil(c.ctx.measureText(text).width) + 12;
+        const h = 18;
+        const bx = c.chartArea.right - w - 4;
+        const overlaps = by => placed.some(r => bx < r.x + r.w && bx + w > r.x && by < r.y + r.h && by + h > r.y);
+        let by = y - h - 3;
+        if (by < c.chartArea.top + 2) by = Math.min(c.chartArea.bottom - h - 2, y + 3);
+        if (overlaps(by)) {
+          by = Math.min(c.chartArea.bottom - h - 2, y + 3);
+          if (overlaps(by)) by = Math.max(c.chartArea.top + 2, y - h - 3);
+        }
+        placed.push({ x: bx, y: by, w, h });
+        c.ctx.fillStyle = crossBg;
+        c.ctx.fillRect(bx, by, w, h);
+        c.ctx.strokeStyle = crossBorder;
+        c.ctx.strokeRect(bx + .5, by + .5, w - 1, h - 1);
+        c.ctx.fillStyle = ds.borderColor;
+        c.ctx.textBaseline = 'middle';
+        c.ctx.fillText(text, bx + 6, by + h / 2 + .5);
+      });
+      c.ctx.restore();
+    }
+  };
+}
+
 // 按天显示刻度；数据量小，暂不做年/月/周聚合。
 function scaleLabel(key) {
   return key.slice(5);
@@ -385,7 +439,8 @@ function timeline(panel, days, series, unit, compact, onRange, fmt = format, axi
   }));
   const chart = compact ? null : new Chart(canvas(panel, title), {
     type: 'line', options, data: { labels, datasets },
-    plugins: [makeCrosshair(() => hoverIndex, i => days[i]?.key)]
+    plugins: [makeCrosshair(() => hoverIndex, i => days[i]?.key),
+      ...(axis.avg ? [averageLines(() => ({ start, end }), series, unit, fmt)] : [])]
   });
   installLegendHighlight(chart);
   const controls = element('div', panel, null, 'st-window');
@@ -433,6 +488,7 @@ function timeline(panel, days, series, unit, compact, onRange, fmt = format, axi
       slice.length + ` ${ui('天 · 采集端收录')} ` + slice.reduce((a, d) => a + d.count, 0) + ` ${ui('场直播')}`;
     paintTicks(slice);
     if (onRange) onRange(slice, covered);
+    if (chart) chart.update('none');
   }
   reset.onclick = () => setRange(0, days.length - 1);
   return { update, destroy() { slider.destroy(); preview.destroy(); chart?.destroy(); } };
@@ -535,12 +591,13 @@ export function renderCharts(app, data, formulas = {}) {
     ]);
     trend('直播时长', ui('分钟'), [
       [ui('本场时长'), d => d.covered ? Math.round(d.minutes) : null]
-    ]);
+    ], format, sessionRows, { ...sessionAxis, avg: true });
     // 开播时刻只统计 0 点场：白天突击场（如 11-22 16:33）会把纵轴拉到十几小时，
     // 让 0 点场几分钟的波动全挤在底部。其余图仍含全部场次。
     const midnightRows = sessionRows.filter(d => d.startHour != null && d.startHour < 1);
     const midnightAxis = {
       ...sessionAxis,
+      avg: true,
       range: slice => slice.length + tr(' 场 0 点直播 · ',' 深夜0時台の配信 · ',' midnight streams · ') +
         slice[0].key.slice(0, 5) + ` ${ui('至')} ` + slice.at(-1).key.slice(0, 5)
     };
