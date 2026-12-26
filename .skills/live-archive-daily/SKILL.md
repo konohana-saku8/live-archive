@@ -24,7 +24,7 @@ description: 火羽（hibane-hinome）直播结束后的收尾流程——定位
 | 1 | 导出新场次。发现误删立即停查，可能仍在播时先告知用户。 | [采集](references/collection.md) |
 | 2 | 分段读完目标场次全文，标记误识、误译和回应位置。 | [全文与日记](references/diary.md) |
 | 3 | 核对手机库，依次导出动态、纯手机统计快照、融合历史。离线保留旧统计并报告，继续其余工作。 | [采集](references/collection.md) |
-| 4 | 日记最新在前。2026-12-27 凌晨场起，中文正文附逐字稿时间戳，按需添加有来源的科普词条。 | [全文与日记](references/diary.md) |
+| 4 | 日记最新在前。2026-12-27 凌晨场起，中文正文附引用锚点（页面显示为可点击的上标引用标记，不显示时间戳），按需添加有来源的科普词条。 | [全文与日记](references/diary.md) |
 | 5 | 摘录按时间正序入库，核对选段完整性和观众引用。 | [摘录](references/excerpts.md) |
 | 6 | 构建并核对产物数量、场次匹配和改动范围。 | [校验](references/validation.md) |
 | 7 | 需要预览时复用 8799 服务。 | [校验](references/validation.md) |

@@ -107,11 +107,19 @@ function diaryEntry(d) {
   '</a>';
 }
 
-// 在纯文本上定位词条和时间，再分别转义，避免观众名匹配到 HTML 属性。
+// 在纯文本上定位词条和引用锚点，再分别转义，避免观众名匹配到 HTML 属性。
+// 源文件里的 [HH:MM:SS] 只做定位：页面渲染成上标引用标记（同一时间同号），不显示时间。
 function diaryBody(d) {
   if (d.key < '2026-12-26') return d.body.map(p => '<p>' + diaryText(p,d) + '</p>').join('');
   const notes = d.glossary || [];
   const used = new Set();
+  const refNo = {};
+  let refCount = 0;
+  d.body.forEach(p => {
+    for (const m of p.matchAll(/\[(\d{2}:\d{2}:\d{2})\]/g)) {
+      if (!refNo[m[1]]) refNo[m[1]] = ++refCount;
+    }
+  });
   return d.body.map(p => {
     const parts = [];
     for (const m of p.matchAll(/\[(\d{2}:\d{2}:\d{2})\]/g)) {
@@ -129,7 +137,7 @@ function diaryBody(d) {
       html += diaryText(p.slice(pos,start),d);
       if (time) {
         const label = tr('查看逐字稿','文字起こしを見る','Open transcript');
-        html += `<a class="diary-time" aria-label="${label} ${time}" href="#/archive/${d.s}?t=${encodeURIComponent(time)}">[${time}]</a>`;
+        html += `<a class="diary-ref" title="${label} ${time}" aria-label="${label} ${time}" href="#/archive/${d.s}?t=${encodeURIComponent(time)}">${refNo[time]}</a>`;
       } else {
         used.add(i);
         const {term,text,source,url} = notes[i];
