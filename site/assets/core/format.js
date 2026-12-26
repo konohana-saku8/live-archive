@@ -1,3 +1,4 @@
+import { ui } from './i18n.js';
 import { D } from './data.js';
 
 // HH:MM[:SS] → 当天秒数；跨零点场次由调用方用 startH 决定要不要 +86400
@@ -22,13 +23,13 @@ function sess(id) { return D.sessions[id]; }
 // 只写日期的标签会让人以为又是深夜场，所以按开播小时给少数场补一个角标。
 function slotOf(start) {
   var h = parseInt(String(start || '0').slice(0, 2), 10) || 0;
-  if (h >= 5 && h < 12) return '白天场';
-  if (h >= 12 && h < 22) return '傍晚场';
-  return '深夜档';
+  if (h >= 5 && h < 12) return ui('白天场');
+  if (h >= 12 && h < 22) return ui('傍晚场');
+  return ui('深夜档');
 }
 function slotBadge(start) {
   var t = slotOf(start);
-  return t === '深夜档' ? '' : '<i class="slot">' + t + '</i>';
+  return t === ui('深夜档') ? '' : '<i class="slot">' + t + '</i>';
 }
 
 // 摘录标签不设白名单，按内容自由增加；颜色从名称做稳定 hash，

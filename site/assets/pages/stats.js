@@ -1,3 +1,4 @@
+import { ui } from '../core/i18n.js';
 import { D } from '../core/data.js';
 import { app, failPage, loadingPage, onPageLeave, pageTok, setFoot } from '../core/view.js';
 import { esc } from '../core/format.js';
@@ -42,7 +43,7 @@ function loadStats() {
 
 function renderStats() {
   var tok = pageTok;
-  loadingPage('STREAM DATA', '数据趋势', '正在载入场次统计…');
+  loadingPage('STREAM DATA', ui('数据趋势'), ui('正在载入场次统计…'));
   Promise.all([
     loadStats(),
     import('../stats-charts.js'),
@@ -56,7 +57,7 @@ function renderStats() {
     mountCharts();
     setFoot();
   }).catch(function (err) {
-    if (tok === pageTok) failPage('统计图表载入失败：' + esc(err.message || err));
+    if (tok === pageTok) failPage(ui('统计图表载入失败：') + esc(err.message || err));
   });
 }
 

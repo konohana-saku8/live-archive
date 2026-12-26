@@ -1,3 +1,4 @@
+import { ui, tr, monthName, weekday } from '../core/i18n.js';
 import { byDay, dayKey, dayKeys, monthKeys, monthLabel, pad2 } from '../core/calendar.js';
 import { D } from '../core/data.js';
 import { esc, num, slotBadge, tcolor } from '../core/format.js';
@@ -41,7 +42,7 @@ function renderArchivePage(opts) {
   function yearOptions() {
     return years.map(function (y) {
       return '<option value="' + y + '"' + (month.slice(0, 4) === y ? ' selected' : '') +
-             '>' + y + ' 年</option>';
+             '>' + y + tr(' 年',' 年','') + '</option>';
     }).join('');
   }
   function monthOptions() {
@@ -50,20 +51,20 @@ function renderArchivePage(opts) {
       var k = month.slice(0, 4) + '-' + pad2(m);
       var n = countOf(k);
       out += '<option value="' + pad2(m) + '"' + (+month.slice(5) === m ? ' selected' : '') +
-             (n ? '' : ' disabled') + '>' + m + ' 月' + (n ? ' · ' + n + ' 场' : ' · 暂无') + '</option>';
+             (n ? '' : ' disabled') + '>' + monthName(m) + (n ? ' · ' + n + ` ${ui('场')}` : ` ${ui('· 暂无')}`) + '</option>';
     }
     return out;
   }
   function dayOptions() {
     var p = month.split('-'), y = +p[0], m = +p[1];
     var days = new Date(y, m, 0).getDate();
-    var out = '<option value=""' + (day ? '' : ' selected') + '>选择日期</option>';
+    var out = '<option value=""' + (day ? '' : ' selected') + `>${ui('选择日期')}</option>`;
     for (var i = 1; i <= days; i++) {
       var k = month + '-' + pad2(i);
       var n = byDay[k] ? byDay[k].length : 0;
       out += '<option value="' + k + '"' + (day === k ? ' selected' : '') +
-             (n ? '' : ' disabled') + '>' + i + ' 日' + (n ? ' · ' + n + ' 场' : '') +
-             (k === today ? ' · 今天' : '') + '</option>';
+             (n ? '' : ' disabled') + '>' + i + tr(' 日',' 日','') + (n ? ' · ' + n + ` ${ui('场')}` : '') +
+             (k === today ? ` ${ui('· 今天')}` : '') + '</option>';
     }
     return out;
   }
@@ -81,8 +82,8 @@ function renderArchivePage(opts) {
       var cls = 'cal-cell' + (inMonth ? '' : ' cal-out') + (k ? ' has' : '') +
                 (key && key === day ? ' sel' : '') + (key === today ? ' is-today' : '');
       out += '<div class="' + cls + '"' + (key ? ' data-day="' + key + '"' : '') +
-             (k ? ' role="button" tabindex="0" aria-label="' + (+key.slice(5, 7)) + ' 月 ' +
-               (+key.slice(8, 10)) + ' 日，' + k + ' 场"' : '') + '>' +
+             (k ? ' role="button" tabindex="0" aria-label="' + monthName(+key.slice(5, 7)) + ' ' +
+               (+key.slice(8, 10)) + tr(' 日，',' 日、',', ') + k + ` ${ui('场')}"` : '') + '>' +
         '<span class="cal-n">' + (inMonth ? n : '') + '</span>' +
         (k ? '<span class="cal-mark"><i></i></span>' : '') +
       '</div>';
@@ -95,25 +96,25 @@ function renderArchivePage(opts) {
     var prevM = monthKeys[mi - 1] || '', nextM = monthKeys[mi + 1] || '';
     return '<div class="cal-picker">' +
         '<div class="cal-selects">' +
-          '<label class="cal-field"><span>年</span><select id="calYear" aria-label="选择年份">' + yearOptions() + '</select></label>' +
-          '<label class="cal-field"><span>月</span><select id="calMonth" aria-label="选择月份">' + monthOptions() + '</select></label>' +
-          '<label class="cal-field wide"><span>日</span><select id="calDay" aria-label="选择日期">' + dayOptions() + '</select></label>' +
+          `<label class="cal-field"><span>${ui('年')}</span><select id="calYear" aria-label="${ui('选择年份')}">` + yearOptions() + '</select></label>' +
+          `<label class="cal-field"><span>${ui('月')}</span><select id="calMonth" aria-label="${ui('选择月份')}">` + monthOptions() + '</select></label>' +
+          `<label class="cal-field wide"><span>${ui('日')}</span><select id="calDay" aria-label="${ui('选择日期')}">` + dayOptions() + '</select></label>' +
         '</div>' +
         '<div class="cal-nav">' +
           '<button class="cal-arrow" type="button" data-goto="' + prevM + '"' +
-            (prevM ? '' : ' disabled') + ' aria-label="上一场所在月">‹</button>' +
-          '<h3>' + monthLabel(month) + '<em>' + monthCount() + ' 场</em></h3>' +
+            (prevM ? '' : ' disabled') + ` aria-label="${ui('上一场所在月')}">‹</button>` +
+          '<h3>' + monthLabel(month) + '<em>' + monthCount() + ` ${ui('场')}</em></h3>` +
           '<button class="cal-arrow" type="button" data-goto="' + nextM + '"' +
-            (nextM ? '' : ' disabled') + ' aria-label="下一场所在月">›</button>' +
+            (nextM ? '' : ' disabled') + ` aria-label="${ui('下一场所在月')}">›</button>` +
         '</div>' +
         '<div class="cal-grid"><div class="cal-dow">' +
-          ['一', '二', '三', '四', '五', '六', '日'].map(function (w, idx) {
+          Array.from('一二三四五六日',weekday).map(function (w, idx) {
             return '<span' + (idx >= 5 ? ' class="we"' : '') + '>' + w + '</span>';
           }).join('') +
         '</div><div class="cal-cells">' + gridHTML() + '</div></div>' +
         '<div class="cal-foot">' +
-          '<span class="cal-legend"><i></i>有存档</span>' +
-          '<button class="cal-jump" type="button" data-goto="latest">回到最新</button>' +
+          `<span class="cal-legend"><i></i>${ui('有存档')}</span>` +
+          `<button class="cal-jump" type="button" data-goto="latest">${ui('回到最新')}</button>` +
         '</div>' +
       '</div>';
   }
@@ -125,15 +126,15 @@ function renderArchivePage(opts) {
       return '<i style="background:' + (t < 0 ? '#2a2521' : tcolor(t)) + '"></i>';
     }).join('');
     return '<button class="cs-card' + (s.id === sid ? ' on' : '') + '" type="button" data-sid="' + s.id + '">' +
-      '<span class="cs-day">' + esc(s.date.replace('-', '.')) + '<em>' + esc(s.week) + '</em>' + slotBadge(s.start) + '</span>' +
+      '<span class="cs-day">' + esc(s.date.replace('-', '.')) + '<em>' + esc(weekday(s.week)) + '</em>' + slotBadge(s.start) + '</span>' +
       '<span class="cs-main">' +
         '<span class="cs-time">' + esc(s.start) + ' – ' + esc(s.end) +
-          '<span>' + s.dur + ' 分钟 · ' + s.count + ' 条' + (qn ? ' · ' + qn + ' 段摘录' : '') + '</span></span>' +
+          '<span>' + s.dur + ` ${ui('分钟 ·')} ` + s.count + ` ${ui('条')}` + (qn ? ' · ' + qn + ` ${ui('段摘录')}` : '') + '</span></span>' +
         (d ? '<span class="cs-title">' + esc(d.title) + '</span>' +
              '<span class="cs-sub">' + esc(d.tagline || '') + '</span>' : '') +
         '<span class="cs-mini">' + mini + '</span>' +
       '</span>' +
-      '<span class="cs-go">逐字稿 →</span>' +
+      `<span class="cs-go">${ui('逐字稿 →')}</span>` +
     '</button>';
   }
 
@@ -141,15 +142,15 @@ function renderArchivePage(opts) {
   function paintDay() {
     var box = document.getElementById('dayPanel');
     if (!day) {
-      box.innerHTML = '<div class="cal-empty"><p>选好年份、月份与日期，<br>这里会列出当天的直播场次。</p></div>';
+      box.innerHTML = `<div class="cal-empty"><p>${ui('选好年份、月份与日期，')}<br>${ui('这里会列出当天的直播场次。')}</p></div>`;
       return;
     }
     var list = byDay[day] || [];
     box.innerHTML =
       '<section class="cal-day-panel">' +
-        '<div class="cal-day-head"><h3>' + (+day.slice(5, 7)) + ' 月 ' + (+day.slice(8, 10)) +
-          ' 日 <small>' + esc(list[0] ? list[0].week : '') + '</small></h3>' +
-          '<span>' + list.length + ' 场</span></div>' +
+        '<div class="cal-day-head"><h3>' + monthName(+day.slice(5,7)) + ' ' + (+day.slice(8,10)) +
+          tr(' 日',' 日','') + ' <small>' + esc(weekday(list[0]?.week || '')) + '</small></h3>' +
+          '<span>' + list.length + ` ${ui('场')}</span></div>` +
         '<div class="cs-list">' + list.map(sessionCard).join('') + '</div>' +
       '</section>';
   }
@@ -181,12 +182,15 @@ function renderArchivePage(opts) {
     '<section class="cal">' +
       '<div class="cal-head">' +
         '<div class="kicker">ARCHIVE CALENDAR</div>' +
-        '<h2 class="cal-title">存档日历</h2>' +
-        '<p class="cal-lead">自 ' + esc(D.meta.firstDate) + ' 起的直播逐字稿，按开播日归档。</p>' +
+        `<h2 class="cal-title">${ui('存档日历')}</h2>` +
+        tr(
+          '<p class="cal-lead">自 ' + esc(D.meta.firstDate) + ' 起的直播逐字稿，按开播日归档。</p>',
+          `<p class="cal-lead">${esc(D.meta.firstDate)} からの文字起こしを配信開始日別に収録。</p>`,
+          `<p class="cal-lead">Transcripts since ${esc(D.meta.firstDate)}, grouped by stream start date.</p>`) +
         '<div class="cal-facts">' +
-          '<span><b>' + D.sessions.length + '</b> 场</span>' +
-          '<span><b>' + dayKeys.length + '</b> 天</span>' +
-          '<span><b>' + num(D.meta.total) + '</b> 条记录</span>' +
+          '<span><b>' + D.sessions.length + `</b> ${ui('场')}</span>` +
+          '<span><b>' + dayKeys.length + `</b> ${ui('天')}</span>` +
+          '<span><b>' + num(D.meta.total) + `</b> ${ui('条记录')}</span>` +
         '</div>' +
       '</div>' +
       '<div class="cal-top">' +

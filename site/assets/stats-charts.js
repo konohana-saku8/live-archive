@@ -1,3 +1,4 @@
+import { ui, tr } from './core/i18n.js';
 import { Chart, LinearScale, CategoryScale, LineController, LineElement, PointElement,
   BarController, BarElement, Legend, Tooltip } from 'chart.js';
 import noUiSlider from 'nouislider';
@@ -77,7 +78,7 @@ function kernelDensity(pairs, h, xs) {
     return sum / (total * h);
   });
 }
-const groups = ['上舰', 'SC', '礼物', '弹幕'];
+const groups = [ui('上舰'), 'SC', ui('礼物'), ui('弹幕')];
 const groupName = mask => groups.filter((_, i) => mask & (1 << i)).join(' ∩ ');
 
 // 每张图口径说明：数据来源、符号化算法（KaTeX 排版）、边界条件。
@@ -301,7 +302,7 @@ function tickIndexes(count, width) {
 
 function circleDiagram(parent) {
   const figure = element('figure', parent, null, 'st-circle-figure');
-  element('figcaption', figure, '四类互动人群的交集');
+  element('figcaption', figure, ui('四类互动人群的交集'));
   const chart = new Chart(canvas(figure, '上舰、SC、礼物、弹幕四类人群的交集'), {
     type: 'venn', data: { labels: circleMasks.map(groupName), datasets: [{
       data: circleMasks.map(mask => ({ sets: groups.filter((_, i) => mask & (1 << i)), value: 0 })),
@@ -319,7 +320,7 @@ function circleDiagram(parent) {
       const ds = chart.data.datasets[0];
       circleMasks.forEach((mask, i) => { ds.data[i].value = counts[mask] || 0; });
       const total = counts.reduce((sum, n) => sum + n, 0);
-      note.textContent = '圆外（本区间无任何互动）不计入；圆内共 ' + format(total) + ' 人';
+      note.textContent = tr('圆外（本区间无任何互动）不计入；圆内共 ','期間中に交流した視聴者 ','Active viewers in this period · ') + format(total) + ` ${ui('人')}`;
       chart.update('none');
     }
   };
@@ -357,7 +358,7 @@ function timeline(panel, days, series, unit, compact, onRange, fmt = format, axi
           items.forEach((item, i) => {
             const meta = series[i];
             const v = c.data.datasets[i].data[hoverIndex];
-            const extra = (unit === '元' && meta && meta[2] && day)
+            const extra = (unit === ui('元') && meta && meta[2] && day)
               ? ' ¥' + format(v) + '（' + format(day[meta[2]]) + '人）'
               : ' ' + fmt(v) + (unit ? ' ' + unit : '');
             item.text += extra;
@@ -389,10 +390,10 @@ function timeline(panel, days, series, unit, compact, onRange, fmt = format, axi
   installLegendHighlight(chart);
   const controls = element('div', panel, null, 'st-window');
   const readout = element('output', controls, '', 'st-selected-dates');
-  const reset = element('button', controls, '重置范围');
+  const reset = element('button', controls, ui('重置范围'));
   const track = element('div', panel, null, 'st-timeline');
   const ticks = element('div', panel, null, 'st-ticks');
-  const preview = new Chart(canvas(track, title + ' · 完整时间轴', true), {
+  const preview = new Chart(canvas(track, title + ` ${ui('· 完整时间轴')}`, true), {
     type: 'line', data: { labels, datasets: datasets.map(d => ({ ...d, pointRadius: 0, borderWidth: 1.5 })) },
     options: { responsive: true, maintainAspectRatio: false, animation: false, events: [],
       onResize: (_, size) => paintTicks(days.slice(start, end + 1), size.width),
@@ -403,7 +404,7 @@ function timeline(panel, days, series, unit, compact, onRange, fmt = format, axi
   const slider = noUiSlider.create(rail, {
     start: [0, days.length], range: { min: 0, max: days.length }, margin: 1, step: 1,
     connect: true, behaviour: 'tap-drag', animate: false, keyboardSupport: true,
-    handleAttributes: [{ 'aria-label': title + '开始' + (axis.step || '日') }, { 'aria-label': title + '结束' + (axis.step || '日') }]
+    handleAttributes: [{ 'aria-label': title + ui('开始') + (axis.step || ui('日')) }, { 'aria-label': title + ui('结束') + (axis.step || ui('日')) }]
   });
   const coverage = element('p', panel, '', 'st-range-note');
   function paintTicks(slice, width = preview.width) {
@@ -422,14 +423,14 @@ function timeline(panel, days, series, unit, compact, onRange, fmt = format, axi
     const handles = slider.getOrigins().map(o => o.querySelector('[role="slider"]'));
     handles[0].setAttribute('aria-valuetext', days[start].key);
     handles[1].setAttribute('aria-valuetext', days[end].key);
-    readout.textContent = days[start].key + ' 至 ' + days[end].key;
+    readout.textContent = days[start].key + ` ${ui('至')} ` + days[end].key;
     reset.disabled = start === 0 && end === days.length - 1;
     datasets.forEach((_, i) => preview.setDatasetVisibility(i, !chart || chart.isDatasetVisible(i)));
     preview.update('none');
     const slice = days.slice(start, end + 1);
     const covered = slice.reduce((a, d) => a + d.covered, 0);
     coverage.textContent = axis.range ? axis.range(slice) :
-      slice.length + ' 天 · 采集端收录 ' + slice.reduce((a, d) => a + d.count, 0) + ' 场直播';
+      slice.length + ` ${ui('天 · 采集端收录')} ` + slice.reduce((a, d) => a + d.count, 0) + ` ${ui('场直播')}`;
     paintTicks(slice);
     if (onRange) onRange(slice, covered);
   }
@@ -442,7 +443,7 @@ export function renderCharts(app, data, formulas = {}) {
   formulaHtml = formulas;
   app.replaceChildren();
   if (!data.sessions.length) {
-    element('p', app, '暂无趋势统计。');
+    element('p', app, ui('暂无趋势统计。'));
     return;
   }
   const fans = data.extra.fans;
@@ -461,38 +462,38 @@ export function renderCharts(app, data, formulas = {}) {
   }));
   const sessionAxis = {
     label: d => d.key,
-    step: '场',
-    range: slice => slice.length + ' 场直播 · 第 ' +
-      (slice[0].idx + 1) + '—' + (slice.at(-1).idx + 1) + ' 场'
+    step: ui('场'),
+    range: slice => slice.length + ` ${ui('场直播 · 第')} ` +
+      (slice[0].idx + 1) + '—' + (slice.at(-1).idx + 1) + ` ${ui('场')}`
   };
   const page = element('section', app, null, 'st-page');
   const header = element('header', page, null, 'st-head');
   const source = element('div', header, null, 'st-source');
-  const label = element('strong', source, '数据来源 · ');
+  const label = element('strong', source, `${ui('数据来源 ·')} `);
   const repo = element('a', label, 'live-capture');
   repo.href = 'https://github.com/konohana-saku8/live-capture';
   repo.target = '_blank';
   repo.rel = 'noopener noreferrer';
-  element('span', source, '火羽ひのめ直播间 22748536');
-  element('time', source, '快照更新于 ' + data.updated);
-  element('p', source, '统计来自采集端记录；受网络波动影响，部分弹幕、SC 或事件可能在采集过程中丢失。', 'st-source-note');
-  element('h1', header, '直播数据趋势');
+  element('span', source, ui('火羽ひのめ直播间 22748536'));
+  element('time', source, `${ui('快照更新于')} ` + data.updated);
+  element('p', source, ui('统计来自采集端记录；受网络波动影响，部分弹幕、SC 或事件可能在采集过程中丢失。'), 'st-source-note');
+  element('h1', header, ui('直播数据趋势'));
   element('p', header, data.sessions[0].dateLong + ' — ' +
     (data.sessions.at(-1).endDate || data.sessions.at(-1).key.slice(0, 10)).replaceAll('-', '.') +
-    '　·　采集端收录 ' + data.sessions.length + ' 场直播');
-  element('p', header, '按场次统计，横轴带开播时刻，一天多场分别成点。拖动时间轴调整范围，点击图例筛选曲线；在图上移动会画出一根竖线标出该场，各曲线在该场的数值显示在上方图例中。', 'st-guide');
+    `　${ui('·　采集端收录')} ` + data.sessions.length + ` ${ui('场直播')}`);
+  element('p', header, ui('按场次统计，横轴带开播时刻，一天多场分别成点。拖动时间轴调整范围，点击图例筛选曲线；在图上移动会画出一根竖线标出该场，各曲线在该场的数值显示在上方图例中。'), 'st-guide');
   const layout = element('div', page, null, 'st-charts');
   const charts = [];
   const dispose = () => charts.forEach(chart => chart.destroy());
   function panel(title) {
     const p = element('article', layout, null, 'st-panel');
-    element('h2', p, title);
+    element('h2', p, ui(title));
     const meta = META[title];
     if (meta) {
       const details = element('details', p, null, 'st-meta');
-      element('summary', details, '数据来源与算法');
+      element('summary', details, ui('数据来源与算法'));
       const source = element('p', details, null, 'st-meta-source');
-      element('strong', source, '数据来源 · ');
+      element('strong', source, `${ui('数据来源 ·')} `);
       source.append(document.createTextNode(meta.source));
       const list = element('dl', details, null, 'st-meta-list');
       meta.steps.forEach(([key, formula, suffix]) => {
@@ -513,45 +514,45 @@ export function renderCharts(app, data, formulas = {}) {
     time.update();
   }
   try {
-    trend('互动观众规模', '人', [
-      ['本场互动', d => d.covered ? d.fans?.active : null],
-      ['曾经互动', d => d.covered ? d.fans?.returning : null],
-      ['首次记录', d => d.covered ? d.fans?.first : null]
+    trend('互动观众规模', ui('人'), [
+      [ui('本场互动'), d => d.covered ? d.fans?.active : null],
+      [ui('曾经互动'), d => d.covered ? d.fans?.returning : null],
+      [ui('首次记录'), d => d.covered ? d.fans?.first : null]
     ]);
-    trend('四类互动人数', '人', [
-      ['弹幕人数', d => d.people?.dm],
-      ['SC 人数', d => d.people?.sc],
-      ['礼物人数', d => d.people?.gift],
-      ['上舰人数', d => d.people?.guard]
+    trend('四类互动人数', ui('人'), [
+      [ui('弹幕人数'), d => d.people?.dm],
+      [ui('SC 人数'), d => d.people?.sc],
+      [ui('礼物人数'), d => d.people?.gift],
+      [ui('上舰人数'), d => d.people?.guard]
     ]);
     trend('互动观众构成', '%', [
-      ['新观众占比', d => d.fans?.active ? ratio(100 * d.fans.first, d.fans.active) : null],
-      ['回访占比', d => d.fans?.active ? ratio(100 * d.fans.returning, d.fans.active) : null],
-      ['隔场留存', d => d.fans ? ratio(100 * d.fans.retained, d.fans.previous) : null]
+      [ui('新观众占比'), d => d.fans?.active ? ratio(100 * d.fans.first, d.fans.active) : null],
+      [ui('回访占比'), d => d.fans?.active ? ratio(100 * d.fans.returning, d.fans.active) : null],
+      [ui('隔场留存'), d => d.fans ? ratio(100 * d.fans.retained, d.fans.previous) : null]
     ]);
-    trend('弹幕密度', '条 / 分钟', [
-      ['每分钟弹幕', d => ratio(d.dm, d.minutes)]
+    trend('弹幕密度', ui('条 / 分钟'), [
+      [ui('每分钟弹幕'), d => ratio(d.dm, d.minutes)]
     ]);
-    trend('直播时长', '分钟', [
-      ['本场时长', d => d.covered ? Math.round(d.minutes) : null]
+    trend('直播时长', ui('分钟'), [
+      [ui('本场时长'), d => d.covered ? Math.round(d.minutes) : null]
     ]);
     // 开播时刻只统计 0 点场：白天突击场（如 11-22 16:33）会把纵轴拉到十几小时，
     // 让 0 点场几分钟的波动全挤在底部。其余图仍含全部场次。
     const midnightRows = sessionRows.filter(d => d.startHour != null && d.startHour < 1);
     const midnightAxis = {
       ...sessionAxis,
-      range: slice => slice.length + ' 场 0 点直播 · ' +
-        slice[0].key.slice(0, 5) + ' 至 ' + slice.at(-1).key.slice(0, 5)
+      range: slice => slice.length + tr(' 场 0 点直播 · ',' 深夜0時台の配信 · ',' midnight streams · ') +
+        slice[0].key.slice(0, 5) + ` ${ui('至')} ` + slice.at(-1).key.slice(0, 5)
     };
     trend('开播与动态时刻', '', [
-      ['开播', d => d.startHour],
-      ['动态', d => d.dynHour]
+      [ui('开播'), d => d.startHour],
+      [ui('动态'), d => d.dynHour]
     ], hourLabel, midnightRows, midnightAxis);
-    trend('直播流水', '元', [
-      ['总收入', d => d.covered ? d.scAmt + d.giftAmt + d.guardAmt : null],
+    trend('直播流水', ui('元'), [
+      [ui('总收入'), d => d.covered ? d.scAmt + d.giftAmt + d.guardAmt : null],
       ['SC', d => d.covered ? d.scAmt : null, 'scCount'],
-      ['礼物', d => d.covered ? d.giftAmt : null, 'giftCount'],
-      ['舰长', d => d.covered ? d.guardAmt : null, 'guardCount']
+      [ui('礼物'), d => d.covered ? d.giftAmt : null, 'giftCount'],
+      [ui('舰长'), d => d.covered ? d.guardAmt : null, 'guardCount']
     ]);
     if (data.extra.dmDist) {
       // 精确频数 [[条数 n, 人·场数], ...]；高斯核密度估计画概率密度曲线，叠加经验 CDF。
@@ -568,13 +569,13 @@ export function renderCharts(app, data, formulas = {}) {
       let barHover = null;
       let curveDensity = [];  // 各点密度值，供图例悬停显示
       let curveCum = [];      // 各点累计占比
-      const chart = new Chart(canvas(p, '单场弹幕数分布'), {
+      const chart = new Chart(canvas(p, ui('单场弹幕数分布')), {
         type: 'line',
         data: { labels: [], datasets: [
-          { label: '概率密度', data: [], borderColor: colors[0], backgroundColor: 'rgba(255,176,132,.16)',
+          { label: ui('概率密度'), data: [], borderColor: colors[0], backgroundColor: 'rgba(255,176,132,.16)',
             borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, pointHitRadius: 10,
             fill: true, tension: .35, spanGaps: true },
-          { label: '累计占比', data: [], yAxisID: 'y1', borderColor: colors[1],
+          { label: ui('累计占比'), data: [], yAxisID: 'y1', borderColor: colors[1],
             backgroundColor: colors[1], borderWidth: 2, pointRadius: 0, pointHoverRadius: 5,
             pointHitRadius: 10, spanGaps: true }
         ] },
@@ -585,9 +586,9 @@ export function renderCharts(app, data, formulas = {}) {
             if (idx !== barHover) { barHover = idx; chart.update('none'); }
           },
           scales: {
-            x: { title: { display: true, text: '单场弹幕条数', color: ink },
+            x: { title: { display: true, text: ui('单场弹幕条数'), color: ink },
               ticks: { color: ink, maxTicksLimit: 16, maxRotation: 0 } },
-            y: { beginAtZero: true, title: { display: true, text: '概率密度', color: axisColor },
+            y: { beginAtZero: true, title: { display: true, text: ui('概率密度'), color: axisColor },
               ticks: { color: axisColor, callback: v => (+v).toFixed(2) }, grid: { color: grid } },
             y1: { position: 'right', beginAtZero: true, max: 100, grid: { display: false },
               ticks: { color: axisColor, callback: v => v + '%' } }
@@ -609,7 +610,7 @@ export function renderCharts(app, data, formulas = {}) {
             tooltip: { enabled: false }
           }
         },
-        plugins: [makeCrosshair(() => barHover, i => chart.data.labels[i] + ' 条')]
+        plugins: [makeCrosshair(() => barHover, i => chart.data.labels[i] + ` ${ui('条')}`)]
       });
       installLegendHighlight(chart);
       charts.push(chart);
@@ -622,7 +623,7 @@ export function renderCharts(app, data, formulas = {}) {
       const slider = noUiSlider.create(rail, {
         start: widthIdx, range: { min: 0, max: widths.length - 1 }, margin: 1, step: 1,
         connect: [true, false], behaviour: 'tap-drag', animate: false, keyboardSupport: true,
-        handleAttributes: [{ 'aria-label': '核密度估计带宽' }]
+        handleAttributes: [{ 'aria-label': ui('核密度估计带宽') }]
       });
       function redraw() {
         const h = bandwidths[widthIdx];
@@ -635,15 +636,18 @@ export function renderCharts(app, data, formulas = {}) {
         chart.data.datasets[1].data = curveCum;
         barHover = null;
         const handle = slider.getOrigins()[0].querySelector('[role="slider"]');
-        if (handle) handle.setAttribute('aria-valuetext', '核带宽 ' + h.toFixed(1));
-        readout.textContent = '核带宽 ' + h.toFixed(1) + ' · 显示 1–' + showMax + ' 条';
+        if (handle) handle.setAttribute('aria-valuetext', `${ui('核带宽')} ` + h.toFixed(1));
+        readout.textContent = `${ui('核带宽')} ` + h.toFixed(1) + ` ${ui('· 显示 1–')}` + showMax + ` ${ui('条')}`;
         const one = dist.count(1);
-        summary.textContent = '共 ' + format(total) + ' 人·场；单场最高 ' + format(maxN) +
+        summary.textContent = tr(
+          `${ui('共')} ` + format(total) + ' 人·场；单场最高 ' + format(maxN) +
           ' 条，其中 ' + format(one) + ' 人·场只发了 1 条（' + pct(100 * one / total) +
           '）。半数在 ' + dist.quantile(50) + ' 条以内，八成不超过 ' + dist.quantile(80) +
           ' 条，九成不超过 ' + dist.quantile(90) + ' 条。曲线为概率密度（按全量归一化，全域面积约 1），' +
           '纵轴是密度值不是概率；占比看右轴累计曲线，悬停可看绝对数。横轴画到 ' + showMax +
-          ' 条（覆盖 99.5%），更长尾不显示。拖动下方滑块调整带宽。';
+          ' 条（覆盖 99.5%），更长尾不显示。拖动下方滑块调整带宽。',
+          `全 ${format(total)} 人・配信、最多 ${format(maxN)} 件。1 件のみは ${format(one)} 人・配信（${pct(100*one/total)}）。中央値 ${dist.quantile(50)} 件、80% 点 ${dist.quantile(80)} 件、90% 点 ${dist.quantile(90)} 件。左軸は確率密度、右軸は累積比率。横軸は ${showMax} 件まで（99.5%）。スライダーで帯域幅を調整できます。`,
+          `${format(total)} viewer-stream pairs. Maximum ${format(maxN)} messages. ${format(one)} pairs (${pct(100*one/total)}) had just one message. The 50th, 80th and 90th percentiles are ${dist.quantile(50)}, ${dist.quantile(80)} and ${dist.quantile(90)}. Read density on the left and cumulative share on the right. The chart covers 99.5% of records up to ${showMax} messages. Drag the slider to change bandwidth.`);
         chart.update('none');
       }
       slider.on('slide', (_, handleIndex, values) => {
@@ -668,7 +672,7 @@ export function renderCharts(app, data, formulas = {}) {
           if (!disposed) rangeCharts.forEach(({ time }) => time.update());
         } catch {
           if (!disposed) rangeCharts.forEach(({ summary }) => {
-            summary.textContent = '区间统计载入失败，请重新打开数据页。';
+            summary.textContent = ui('区间统计载入失败，请重新打开数据页。');
           });
         }
       }
@@ -680,18 +684,18 @@ export function renderCharts(app, data, formulas = {}) {
       charts.push({ destroy() { disposed = true; observer?.disconnect(); } });
       for (const kind of ['frequency', 'venn']) {
         const isVenn = kind === 'venn';
-        const p = panel(isVenn ? '四类互动人群的交集' : '互动人群的参与场次');
+        const p = panel(isVenn ? ui('四类互动人群的交集') : ui('互动人群的参与场次'));
         p.classList.add(isVenn ? 'st-overlap-panel' : 'st-frequency-panel');
         const diagram = isVenn ? circleDiagram(p) : null;
         if (diagram) charts.push(diagram);
         let barHover = null;
-        const chart = isVenn ? null : new Chart(canvas(p, '参与场次概率密度'), {
+        const chart = isVenn ? null : new Chart(canvas(p, ui('参与场次概率密度')), {
           type: 'line',
           data: { labels: [], datasets: [
-            { label: '概率密度', data: [], borderColor: colors[1], backgroundColor: 'rgba(126,216,196,.16)',
+            { label: ui('概率密度'), data: [], borderColor: colors[1], backgroundColor: 'rgba(126,216,196,.16)',
               borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, pointHitRadius: 10,
               fill: true, tension: .35, spanGaps: true },
-            { label: '累计占比', data: [], yAxisID: 'y1', borderColor: colors[0],
+            { label: ui('累计占比'), data: [], yAxisID: 'y1', borderColor: colors[0],
               backgroundColor: colors[0], borderWidth: 2, pointRadius: 0, pointHoverRadius: 5,
               pointHitRadius: 10, spanGaps: true }
           ] },
@@ -702,8 +706,8 @@ export function renderCharts(app, data, formulas = {}) {
               if (idx !== barHover) { barHover = idx; chart.update('none'); }
             },
             scales: {
-              x: { title: { display: true, text: '参与场数', color: ink }, ticks: { color: ink } },
-              y: { beginAtZero: true, title: { display: true, text: '概率密度', color: axisColor },
+              x: { title: { display: true, text: ui('参与场数'), color: ink }, ticks: { color: ink } },
+              y: { beginAtZero: true, title: { display: true, text: ui('概率密度'), color: axisColor },
                 ticks: { color: axisColor, callback: v => (+v).toFixed(2) }, grid: { color: grid } },
               y1: { position: 'right', beginAtZero: true, max: 100, grid: { display: false },
                 ticks: { color: axisColor, callback: v => v + '%' } }
@@ -729,19 +733,22 @@ export function renderCharts(app, data, formulas = {}) {
         installLegendHighlight(chart);
         if (chart) charts.push(chart);
         const summary = element('p', p, '', 'st-summary');
-        const time = timeline(p, sessionRows, [['本场互动人数', d => d.covered ? d.fans?.active : null]], '人', true,
+        const time = timeline(p, sessionRows, [[ui('本场互动人数'), d => d.covered ? d.fans?.active : null]], ui('人'), true,
           (slice, covered) => {
             if (fans.rangesVer && !fans.sessionRanges) {
-              summary.textContent = '正在载入区间统计…';
+              summary.textContent = ui('正在载入区间统计…');
               return;
             }
             const range = fans.sessionRanges?.[slice[0].idx + '/' + slice.at(-1).idx];
-            if (!range) { summary.textContent = '该范围缺少聚合数据。'; return; }
+            if (!range) { summary.textContent = ui('该范围缺少聚合数据。'); return; }
             if (isVenn) {
               diagram.update(range.exclusive);
               const people = range.exclusive.reduce((total, n) => total + n, 0);
-              summary.textContent = '所选时段共有 ' + format(people) + ' 人参与过这四类互动中的至少一项，其中 ' +
-                format(range.exclusive[15]) + ' 人四项都参与过。';
+              summary.textContent = tr(
+                '所选时段共有 ' + format(people) + ' 人参与过这四类互动中的至少一项，其中 ' +
+                format(range.exclusive[15]) + ' 人四项都参与过。',
+                `期間中、${format(people)} 人が少なくとも 1 種類、うち ${format(range.exclusive[15])} 人が全 4 種類に参加しました。`,
+                `${format(people)} people participated in at least one category. ${format(range.exclusive[15])} participated in all four.`);
             } else {
               const pairs = range.frequency;
               const max = pairs.reduce((m, [k]) => Math.max(m, k), 0);
@@ -756,12 +763,15 @@ export function renderCharts(app, data, formulas = {}) {
               chart.data.datasets[1].data = cumulative;
               const people = dist.total;
               const once = dist.count(1);
-              summary.textContent = covered ? '所选时段共有 ' + format(people) +
+              summary.textContent = covered ? tr(
+          '所选时段共有 ' + format(people) +
                 ' 个有互动账号，覆盖 ' + covered + ' 场有记录的直播；其中 ' +
                 format(once) + ' 人只参与过 1 场（' + pct(100 * once / people) +
                 '）。半数只来过 ' + dist.quantile(50) + ' 场，八成不超过 ' +
                 dist.quantile(80) + ' 场。曲线为概率密度（高斯核带宽 1.6，全域面积约 1），' +
-                '纵轴是密度值不是概率；占比看右轴累计曲线。' : '所选时段暂无采集记录。';
+                '纵轴是密度值不是概率；占比看右轴累计曲线。',
+          `配信 ${covered} 枠、参加者 ${format(people)} 人。参加 1 回は ${format(once)} 人（${pct(100*once/people)}）。中央値は ${dist.quantile(50)} 回、80% 点は ${dist.quantile(80)} 回。左軸は確率密度、右軸は累積比率。`,
+          `${format(people)} active viewers across ${covered} streams. ${format(once)} (${pct(100*once/people)}) joined only once. Median participation was ${dist.quantile(50)} streams and the 80th percentile was ${dist.quantile(80)}. Read density on the left and cumulative share on the right.`) : ui('所选时段暂无采集记录。');
               chart.update('none');
             }
           });

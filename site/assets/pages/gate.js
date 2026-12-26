@@ -1,3 +1,4 @@
+import { ui } from '../core/i18n.js';
 import { orbit, embers, tolls, passageBurst } from './gate-light.js';
 import { D, loadSession, loadQuotes } from '../core/data.js';
 import { app, onPageLeave, pageTok, failPage } from '../core/view.js';
@@ -122,29 +123,29 @@ function startWalk(scene,door,lines,days,roadModule) {
   // 门外按存档场次循环日夜：共有 dayCount 次日落与日出，最后停在第 dayCount 次夜里，等推门后迎向门内破晓。
   const cycleCount=Math.max(.7,dayCount-1+.7);
   // 卷首小字：存档覆盖的起止日期与场次数。
-  const dateSpan=(days[0]?.dateLong||'2026.10.23')+' — '+(days[dayCount-1]?.dateLong||'2026.12.25').slice(5)+'　·　'+dayCount+' 场';
+  const dateSpan=(days[0]?.dateLong||'2026.10.23')+' — '+(days[dayCount-1]?.dateLong||'2026.12.25').slice(5)+'　·　'+dayCount+` ${ui('场')}`;
   scene.innerHTML = `
     <canvas aria-hidden="true"></canvas>
-    <header><a href="#/extras">‹　番外編</a><h1>明日へ</h1><span>HINOME</span></header>
+    <header><a href="#/extras">${ui('‹　番外編')}</a><h1>明日へ</h1><span>HINOME</span></header>
     <div class="gate-dyn" aria-hidden="true"></div>
     <div class="gate-wishes" aria-hidden="true"></div>
     <div class="gate-chapter" aria-hidden="true"><b></b><small></small></div>
     <div class="gate-date" aria-hidden="true"></div>
     <div class="gate-title" aria-hidden="true"><p>明日へ</p><small>${dateSpan}</small></div>
     <div class="gate-lines"></div>
-    <aside class="gate-memories" aria-label="路旁的回忆" hidden></aside>
+    <aside class="gate-memories" aria-label="${ui('路旁的回忆')}" hidden></aside>
     <div class="gate-controls">
-      <button type="button" aria-label="暂停"></button>
-      <input type="range" min="0" max="${duration}" step="any" value="0" aria-label="行进进度">
+      <button type="button" aria-label="${ui('暂停')}"></button>
+      <input type="range" min="0" max="${duration}" step="any" value="0" aria-label="${ui('行进进度')}">
       <output></output>
-      <button type="button" class="gate-sound" aria-label="静音" aria-pressed="false">有声</button>
-      <p class="gate-track" title="背景音乐">♪ ${TRACK.title} · ${TRACK.artist}</p>
+      <button type="button" class="gate-sound" aria-label="${ui('静音')}" aria-pressed="false">${ui('有声')}</button>
+      <p class="gate-track" title="${ui('背景音乐')}">♪ ${TRACK.title} · ${TRACK.artist}</p>
     </div>`;
   const canvas=scene.querySelector('canvas'), skyCtx=canvas.getContext('2d',{alpha:false});
   let road=null,ctx=skyCtx;
   // 12-24 声援里出现过的昵称（按首次出现排序）刻在路旁的石柱上。
   const engraveNames=[...new Set(wishes.map(w=>w.name))];
-  try{ road=roadModule?.makeRoad(door,dayCount,engraveNames); }catch(err){console.warn('切换至二维参道',err);}
+  try{ road=roadModule?.makeRoad(door,dayCount,engraveNames); }catch(err){console.warn(ui('切换至二维参道'),err);}
   const front=road?document.createElement('canvas'):null;
   const foreground=front?.getContext('2d');
   if(road){
@@ -171,7 +172,7 @@ function startWalk(scene,door,lines,days,roadModule) {
       link.className='gate-memory';
       if(url){link.href=url;link.target='_blank';link.rel='noopener noreferrer';}
       else if(source)link.href='#/archive/'+source.id+'?t='+encodeURIComponent(time);
-      link.title=date.replace('-','.')+' · '+(url?'动态　打开原动态':time+'　回到原稿');
+      link.title=date.replace('-','.')+' · '+(url?ui('动态　打开原动态'):time+`　${ui('回到原稿')}`);
       const label=document.createElement('b');
       label.textContent=side<0?'‹ '+name:name+' ›';
       link.append(label,document.createTextNode(line));
@@ -491,9 +492,9 @@ function startWalk(scene,door,lines,days,roadModule) {
   sound.onclick=()=>{
     music.muted=!music.muted;
     if(bellBus) bellBus.gain.value=bellLevel();
-    sound.textContent=music.muted?'静音':'有声';
+    sound.textContent=music.muted?ui('静音'):ui('有声');
     sound.setAttribute('aria-pressed',String(music.muted));
-    sound.setAttribute('aria-label',music.muted?'开启声音':'静音');
+    sound.setAttribute('aria-label',music.muted?ui('开启声音'):ui('静音'));
   };
   const finIndex=lines.length-1;
   const doorPair=Math.floor(cues.findIndex(([key,time])=>key==='2026-12-24_0015' && time==='00:56:48')/2);
@@ -505,7 +506,7 @@ function startWalk(scene,door,lines,days,roadModule) {
     link.href='#/archive/'+session.id+'?t='+encodeURIComponent(row.t);
     link.innerHTML='<small></small><strong></strong><span lang="ja"></span>';
     link.children[0].textContent=session.date.replace('-','.')+' · '+row.t;
-    link.title=session.dateLong+'　'+row.t+'　回到原稿';
+    link.title=session.dateLong+'　'+row.t+`　${ui('回到原稿')}`;
     link.children[1].textContent=row.zh;
     link.children[2].textContent=row.jp;
     if(i===finIndex){
@@ -1434,7 +1435,7 @@ function startWalk(scene,door,lines,days,roadModule) {
     silentFallback=true;
     stopBells();
     music.pause();
-    sound.textContent='无音轨';sound.disabled=true;
+    sound.textContent=ui('无音轨');sound.disabled=true;
   }
   function setRunning(next) {
     cancelAnimationFrame(frame);
@@ -1457,7 +1458,7 @@ function startWalk(scene,door,lines,days,roadModule) {
       stopBells();
       music.pause();
     }
-    play.textContent=running?'暂停':elapsed>=duration?'重播':elapsed?'继续':'启程';
+    play.textContent=running?ui('暂停'):elapsed>=duration?ui('重播'):elapsed?ui('继续'):ui('启程');
     play.setAttribute('aria-label',play.textContent);
   }
   music.ondurationchange=()=>{

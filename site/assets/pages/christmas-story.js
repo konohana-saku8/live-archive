@@ -1,3 +1,4 @@
+import { ui } from '../core/i18n.js';
 // 按场次日期与直播时间选录，末颗星为圣诞夜原话。
 const nights = [
   ["11-12","01:03:27","おやすみまた","晚安，回头见！"],
@@ -136,7 +137,7 @@ function joinSpeech(lines, lang) {
 function letterHTML({title,date,blocks},index) {
   const number = String(index+1).padStart(2,'0');
   return `<article hidden class="letter tone-${index%3}" id="letter-${index+1}" tabindex="-1" aria-labelledby="cover-${index+1}">
-    <div class="letter-return"><span>✦　Merry Christmas</span><button type="button" data-close>↑ 收起明信片</button></div>
+    <div class="letter-return"><span>✦　Merry Christmas</span><button type="button" data-close>${ui('↑ 收起明信片')}</button></div>
     <header><div><small>POST CARD　/　${date}　·　NO. ${number}</small>
       <h3>${esc(title)}</h3></div>${postageHTML(title,date,index)}
     </header>
@@ -144,7 +145,7 @@ function letterHTML({title,date,blocks},index) {
       <small>${esc(b.label)}</small>
       <div>${b.jp?`<p lang="ja">${esc(b.jp)}</p>`:''}${b.zh?`<p>${esc(b.zh)}</p>`:''}</div>
     </div>`).join('')}
-    <footer><button type="button" data-close>↑ 收起明信片</button><button type="button" data-save="${index}" aria-label="保存明信片：${esc(title)}">保存长图 ↓</button></footer>
+    <footer><button type="button" data-close>${ui('↑ 收起明信片')}</button><button type="button" data-save="${index}" aria-label="${ui('保存明信片：')}${esc(title)}">${ui('保存长图 ↓')}</button></footer>
   </article>`;
 }
 

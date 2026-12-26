@@ -194,7 +194,7 @@ html[data-theme="pink"] .nav-search kbd{
 html[data-theme="pink"] .nav-toggle{display:none}
 html[data-theme="pink"] .nav-mask{position:fixed;inset:0;z-index:89;background:rgba(83,36,44,.36)}
 html[data-theme="pink"] .nav-mask[hidden]{display:none}
-@media(max-width:820px){
+@media(max-width:920px){
   /* 标题栏的透明规则在 header 段统一写了，这里只收紧内边距 */
   html[data-theme="pink"] .top{padding:10px 14px}
   html[data-theme="pink"] .nav-search kbd,html[data-theme="pink"] .nav-search .ns-text{display:none}
@@ -236,7 +236,7 @@ html[data-theme="pink"] .nav-mask[hidden]{display:none}
   }
   /* 抽屉顶端这行小标题，正好和左上角的三杠（已变 ✕）同一水平 */
   html[data-theme="pink"] .nav::before{
-    content:"栏目";position:absolute;left:28px;top:21px;
+    content:attr(data-menu);position:absolute;left:28px;top:21px;
     font-size:11px;letter-spacing:.34em;color:rgba(255,172,120,.62);
   }
   html[data-theme="pink"] .nav a{
@@ -512,7 +512,7 @@ html[data-theme="pink"] body.is-christmas .nav-theme .nt-ico{color:#ffd9a0}
 html[data-theme="pink"] body.is-christmas .nav-toggle{border-color:rgba(255,230,200,.32);background:rgba(12,28,23,.3)}
 html[data-theme="pink"] body.is-christmas .nav-toggle span{background:linear-gradient(90deg,#ffe2a6,#ffbe7c)}
 html[data-theme="pink"] body.is-christmas .top::before{background:linear-gradient(180deg,rgba(12,26,21,.56),rgba(8,20,16,.4))}
-@media(min-width:821px){
+@media(min-width:921px){
   html[data-theme="pink"] body.is-christmas .top .nav a{color:rgba(255,248,236,.94);text-shadow:0 1px 3px rgba(4,16,12,.85),0 0 12px rgba(4,16,12,.5)}
   html[data-theme="pink"] body.is-christmas .top .nav a:hover{color:#fff7e8;background:rgba(255,246,232,.12)}
   html[data-theme="pink"] body.is-christmas .top .nav a.on{color:#fffaf0;text-shadow:none;background:linear-gradient(140deg,var(--fire-soft),var(--fire))}
@@ -2080,7 +2080,7 @@ html[data-theme="classic"] .nav-search kbd{
 html[data-theme="classic"] .nav-toggle{display:none}
 html[data-theme="classic"] .nav-mask{position:fixed;inset:0;z-index:89;background:rgba(6,5,4,.68)}
 html[data-theme="classic"] .nav-mask[hidden]{display:none}
-@media(max-width:820px){
+@media(max-width:920px){
   /* 标题栏的透明规则在 header 段统一写了，这里只收紧内边距 */
   html[data-theme="classic"] .top{padding:10px 14px}
   html[data-theme="classic"] .nav-search kbd,html[data-theme="classic"] .nav-search .ns-text{display:none}
@@ -2122,7 +2122,7 @@ html[data-theme="classic"] .nav-mask[hidden]{display:none}
   }
   /* 抽屉顶端这行小标题，正好和左上角的三杠（已变 ✕）同一水平 */
   html[data-theme="classic"] .nav::before{
-    content:"栏目";position:absolute;left:28px;top:21px;
+    content:attr(data-menu);position:absolute;left:28px;top:21px;
     font-size:11px;letter-spacing:.34em;color:rgba(255,172,120,.62);
   }
   html[data-theme="classic"] .nav a{
@@ -4009,4 +4009,133 @@ html[data-theme] .hinome-origin blockquote p+p{margin-top:8px}
   .hinome-debut figcaption{font-size:13px}
   .hinome-debut small{font-size:10px}
   .hinome-links{gap:8px 14px;font-size:13px}
+}
+
+/* 界面语言 */
+.language-control{position:relative;display:grid;place-items:center;flex:none;margin-left:10px;color:var(--fire-soft)}
+.language-control svg{position:absolute;width:18px;height:18px;pointer-events:none;z-index:1}
+.language-control:hover,.language-control:focus-within{color:var(--fire)}
+html[lang="en"] .top .nav a,html[lang="ja"] .top .nav a{letter-spacing:0}
+html[lang="en"] .stats .stat-row:first-child i{display:none}
+html[lang="en"] .stats .stat-row .stat b i{letter-spacing:0;font-size:12px}
+html[lang="en"] .stats .stat-row .stat span{letter-spacing:0;white-space:normal}
+html[lang="en"] .hero-copy h1.en-home-title{font-size:clamp(40px,6vw,76px);letter-spacing:-.035em;white-space:normal}
+html[lang="en"] .hero-sm h1{overflow-wrap:anywhere}
+html[lang="en"] .hm-days{width:26px}
+html[lang="en"] .extra-copy strong{letter-spacing:0}
+html[lang="en"] .top .nav,html[lang="ja"] .top .nav{gap:1px}
+@media(min-width:921px) and (max-width:1120px){
+  html[data-theme] .top{padding-inline:16px}
+  html[data-theme] .top .nav a{padding-inline:8px;font-size:13px}
+  html[data-theme] .top .nav-search kbd,html[data-theme] .top .ns-text,html[data-theme] .top .nt-text{display:none}
+}
+@media(max-width:920px){
+  .top .language-control{margin-left:auto}
+  html[data-theme] .top .nav-theme,html[data-theme] .top .nav-search{margin-left:6px}
+  html[data-theme] .top .nav{overflow-y:auto}
+  html[data-theme] .top .nav .nav-new{position:static}
+}
+@media(max-width:420px){
+  html[data-theme] .top{padding-inline:9px}
+  html[data-theme] .top .nav-toggle{margin-left:5px}
+  html[data-theme] .top .brand{gap:5px}
+  html[data-theme] .top .brand-text strong{font-size:13px}
+  html[data-theme] .top .brand-text em{letter-spacing:.06em}
+  html[lang="en"] .extra-copy strong{font-size:16px}
+}
+@media(max-width:355px){html[data-theme] .top .brand-mark{display:none}}
+
+/* 语言与日历共用原生选择器，旧浏览器保留平台选项面板。 */
+html[data-theme] .top .nav-language,html[data-theme] .cal-field select{
+  appearance:none;min-height:34px;cursor:pointer;color:var(--ink);
+  background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23cc6656' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center;
+  border:1px solid var(--line-strong);padding:0 26px 0 10px;letter-spacing:0;
+  transition:border-color .18s,box-shadow .18s;
+}
+html[data-theme] :is(.top .nav-language,.cal-field select):is(:hover,:focus-visible,:open){
+  border-color:var(--fire);box-shadow:0 0 0 3px color-mix(in srgb,var(--fire) 11%,transparent);outline:0
+}
+html[data-theme="classic"] select{color-scheme:dark}
+
+html[lang="en"] .cal-selects{grid-template-columns:2fr 3fr}
+html[lang="en"] .cal-field>span{letter-spacing:0}
+@supports (appearance:base-select){
+  html[data-theme] :is(.top .nav-language,.cal-field select),
+  :is(.nav-language,.cal-field select)::picker(select){appearance:base-select}
+  html[data-theme] :is(.top .nav-language,.cal-field select){
+    background-image:none;padding:0 10px;align-items:center;justify-content:space-between;gap:6px
+  }
+  :is(.nav-language,.cal-field select)::picker-icon{
+    content:"";width:6px;height:6px;border:solid var(--fire);border-width:0 1.6px 1.6px 0;
+    transform:translateY(-2px) rotate(45deg);transition:transform .2s;
+  }
+  :is(.nav-language,.cal-field select):open::picker-icon{transform:translateY(2px) rotate(225deg)}
+  :is(.nav-language,.cal-field select)::picker(select){
+    margin-block:6px;padding:5px;min-width:142px;max-height:min(340px,48dvh);
+    font:500 13px/1.5 var(--sans);background:var(--panel);color:var(--ink);
+    border:1px solid var(--line-strong);border-radius:14px;box-shadow:0 12px 34px #34182030;
+    scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent;overscroll-behavior:contain
+  }
+  html[data-theme] :is(.nav-language,.cal-field select) option{
+    display:flex;align-items:center;gap:14px;justify-content:space-between;min-height:36px;padding:7px 12px;
+    border-radius:9px;background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap
+  }
+  html[data-theme] :is(.nav-language,.cal-field select) option:disabled{color:var(--dim);opacity:.55;cursor:default}
+  html[data-theme] :is(.nav-language,.cal-field select) option:enabled:is(:hover,:focus-visible){
+    background:color-mix(in srgb,var(--fire) 9%,var(--panel));outline:none
+  }
+  html[data-theme] :is(.nav-language,.cal-field select) option:checked{
+    color:var(--fire);font-weight:600;background:color-mix(in srgb,var(--fire) 13%,var(--panel))
+  }
+  :is(.nav-language,.cal-field select) option::checkmark{order:1;content:"✓";color:var(--fire)}
+}
+html[data-theme] .top .nav-language{
+  width:36px;height:34px;padding:0;border-radius:999px;background-image:none;
+  font:13px var(--sans);color:transparent;text-indent:-9999px
+}
+.nav-language::picker-icon{display:none}
+html[data-theme] .nav-language option{font:13px var(--sans);color:var(--ink);text-indent:0}
+.nav-language::picker(select){text-indent:0}
+@media(max-width:920px){html[data-theme] .top .nav-language{border-radius:10px}}
+@media(forced-colors:active){.language-control svg{color:ButtonText}}
+
+/* 直播档案。宽屏展开子菜单，窄屏在抽屉内平铺。 */
+.stream-group{position:relative;display:flex;align-items:stretch}
+.stream-toggle{
+  display:flex;align-items:center;gap:9px;border:0;border-radius:999px;
+  background:none;padding:7px 14px;color:var(--dim);cursor:pointer;
+  font:inherit;font-size:13px;white-space:nowrap
+}
+.stream-toggle:after{
+  content:"";width:6px;height:6px;border:solid currentColor;
+  border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)
+}
+.stream-toggle[aria-expanded="true"]:after{transform:translateY(2px) rotate(225deg)}
+.stream-toggle:hover,.stream-toggle[aria-expanded="true"]{background:var(--paper);color:var(--fire)}
+.stream-links{
+  display:none;position:absolute;z-index:4;top:calc(100% + 8px);left:50%;transform:translateX(-50%);
+  width:185px;padding:6px;gap:2px;border-radius:16px;background:var(--panel);
+  border:1px solid var(--line-strong);box-shadow:0 12px 34px #3418202b
+}
+.stream-toggle[aria-expanded="true"]+.stream-links{display:grid}
+html[data-theme] .top .nav .stream-links a{
+  display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;
+  color:var(--ink);text-shadow:none;letter-spacing:0;font-size:14px
+}
+.stream-links svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;color:var(--fire)}
+html[data-theme] .top .nav .stream-links a:is(:hover,:focus-visible){background:color-mix(in srgb,var(--fire) 8%,var(--panel))}
+html[data-theme] .top .nav .stream-links a.on{background:color-mix(in srgb,var(--fire) 14%,var(--panel));color:var(--fire)}
+html[data-theme] .top .nav .stream-links a.on:after{content:"✓";margin-left:auto}
+@media(min-width:921px){
+  .is-christmas .stream-toggle[aria-expanded="false"]:not(:hover){color:#fff4dd}
+  .stream-group:has(.on) .stream-toggle{color:#fffaf0;font-weight:600;background:linear-gradient(140deg,var(--fire-soft),var(--fire))}
+  html[data-theme="classic"] .stream-group:has(.on) .stream-toggle{color:#1a0d07}
+}
+@media(max-width:920px){
+  .stream-group{display:block;border-block:1px solid var(--line);margin:4px 0;padding:8px 0}
+  .stream-toggle{display:none}
+  .stream-links{display:grid;position:static;transform:none;width:100%;box-shadow:none;border:0;background:none;padding:0}
+  .stream-group:before{content:attr(data-label);display:block;color:var(--dim);font-size:12px;letter-spacing:.08em;padding:4px 16px}
+  html[data-theme] .top .nav .stream-links a{padding:9px 20px}
+  html[data-theme] .top .nav>a{padding:11px 16px}
 }

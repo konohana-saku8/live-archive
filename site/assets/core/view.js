@@ -1,3 +1,4 @@
+import { ui } from './i18n.js';
 import { D } from './data.js';
 import { num } from './format.js';
 
@@ -11,9 +12,9 @@ function loadingPage(kicker, title, note) {
   app.innerHTML =
     '<section class="hero hero-sm"><div class="hero-copy">' +
       '<div class="kicker">' + kicker + '</div><h1>' + title + '</h1>' +
-      '<p class="lead">' + (note || '正在载入…') + '</p>' +
+      '<p class="lead">' + (note || ui('正在载入…')) + '</p>' +
     '</div></section>' +
-    '<div class="td-loading">正在载入…</div>';
+    `<div class="td-loading">${ui('正在载入…')}</div>`;
   setFoot();
 }
 
@@ -39,9 +40,9 @@ function topPad() {
    那一分钟刚开过播。 */
 function setFoot() {
   var m = D.meta;
-  var text = '更新于 ' + (m.built || m.generated);
+  var text = `${ui('更新于')} ` + (m.built || m.generated);
   if (m.built && m.generated && m.built !== m.generated) {
-    text += ' · 数据截至 ' + m.generated;
+    text += ` ${ui('· 数据截至')} ` + m.generated;
   }
   document.getElementById('footMeta').textContent = text;
 }
@@ -100,10 +101,10 @@ function pagerHTML(page, pages, total, unit) {
     nums.push('<button data-p="' + i + '"' + (i === page ? ' class="on"' : '') + '>' + i + '</button>');
   }
   return '<div class="pager">' +
-    '<button data-p="' + (page - 1) + '"' + (page === 1 ? ' disabled' : '') + '>← 上一页</button>' +
+    '<button data-p="' + (page - 1) + '"' + (page === 1 ? ' disabled' : '') + `>${ui('← 上一页')}</button>` +
     nums.join('') +
-    '<button data-p="' + (page + 1) + '"' + (page === pages ? ' disabled' : '') + '>下一页 →</button>' +
-    '<span class="pinfo">第 ' + page + ' / ' + pages + ' 页 · 共 ' + total + ' ' + unit + '</span>' +
+    '<button data-p="' + (page + 1) + '"' + (page === pages ? ' disabled' : '') + `>${ui('下一页 →')}</button>` +
+    `<span class="pinfo">${ui('第')} ` + page + ' / ' + pages + ` ${ui('页 · 共')} ` + total + ' ' + unit + '</span>' +
   '</div>';
 }
 

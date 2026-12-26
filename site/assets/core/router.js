@@ -1,3 +1,5 @@
+import { ui, siteTitle } from './i18n.js';
+import { renderQuests } from '../pages/quests.js';
 import { renderExtras } from '../pages/extras.js';
 import { renderGate } from '../pages/gate.js';
 import { renderChristmas } from '../pages/christmas.js';
@@ -38,11 +40,13 @@ function setNav(view) {
   document.querySelectorAll('.nav a').forEach(function (a) {
     const active = a.dataset.nav === navView;
     a.classList.toggle('on', active);
-    if (active && view !== 'home') pageTitle = a.firstChild.textContent.trim();
+    if (active) a.setAttribute('aria-current','page');
+    else a.removeAttribute('aria-current');
+    if (active && view !== 'home') pageTitle = (a.querySelector('span:not(.nav-new)') || a.firstChild).textContent.trim();
   });
   if (view === 'gate') pageTitle = '明日へ';
-  if (view === 'christmas') pageTitle = '圣诞特辑';
-  document.title = pageTitle ? pageTitle + ' · ' + D.meta.title : D.meta.title;
+  if (view === 'christmas') pageTitle = ui('圣诞特辑');
+  document.title = (pageTitle ? pageTitle + ' · ' : '') + siteTitle(D.meta.title);
   // 首页标记只作用于文案层样式；壁纸全站统一由加载时的随机脚本选定，
   // 圣诞专栏单独切到圣诞背景（由 body.is-christmas 覆盖 --scene）
   document.body.classList.toggle('is-home', view === 'home');
@@ -64,6 +68,7 @@ function route() {
       (r.q.focus ? '?focus=' + encodeURIComponent(r.q.focus) : ''));
     return;
   }
+  else if (r.view === 'quests') { setNav('quests'); renderQuests(r.seg1); }
   else if (r.view === 'extras') { setNav('extras'); renderExtras(); }
   else if (r.view === 'gate') { setNav('gate'); renderGate(); }
   else if (r.view === 'timeline') { setNav('timeline'); renderTimeline(); }
@@ -118,7 +123,7 @@ function markNewPages() {
     if (days >= 0 && days < 14) {
       const badge = document.createElement('span');
       badge.className = 'nav-new';
-      badge.textContent = '新';
+      badge.textContent = ui('新');
       link.append(badge);
     }
   }

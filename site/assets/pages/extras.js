@@ -1,3 +1,4 @@
+import { ui } from '../core/i18n.js';
 import { app, setFoot } from '../core/view.js';
 
 const sunrise = `
@@ -22,20 +23,20 @@ const sunrise = `
 
 export function extrasHTML(compact = false) {
   const heading = compact
-    ? '<h2><a href="#/extras" lang="ja">番外編 <span aria-hidden="true">›</span></a></h2>'
-    : '<h1 lang="ja">番外編</h1>';
+    ? `<h2><a href="#/extras">${ui('番外編')} <span aria-hidden="true">›</span></a></h2>`
+    : `<h1>${ui('番外編')}</h1>`;
   return `<section class="extras${compact ? ' extras-compact' : ''}">
     <div class="extras-heading">${heading}</div>
     <div class="extras-grid">
       <a class="extra-card extra-mail" href="#/christmas">
         <span class="extra-art" aria-hidden="true"><i>✦</i><i>❄</i><i>✧</i></span>
-        <span class="extra-copy"><strong>圣诞特辑</strong><span>把「明天见」一句句攒下去</span>
-          <small>读明信片　→</small></span>
+        <span class="extra-copy"><strong>${ui('圣诞特辑')}</strong><span>把「明天见」一句句攒下去</span>
+          <small>${ui('读明信片　→')}</small></span>
       </a>
       <a class="extra-card extra-sky" href="#/gate">
         <span class="extra-art" aria-hidden="true">${sunrise}</span>
-        <span class="extra-copy"><strong lang="ja">明日へ</strong><span>走过每一夜，推开明天的门</span>
-          <small>启程　→</small></span>
+        <span class="extra-copy"><strong>明日へ</strong><span>走过每一夜，推开明天的门</span>
+          <small>${ui('启程　→')}</small></span>
       </a>
     </div>
   </section>`;

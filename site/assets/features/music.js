@@ -1,3 +1,4 @@
+import { ui, tr } from '../core/i18n.js';
 /* ---------- 背景音乐（含圣诞专栏特别曲） ----------
    特辑自动播放仅限本页，手动播放可跨页继续。
    折叠状态、音量与循环记在 localStorage。 */
@@ -17,7 +18,7 @@ function initMusic() {
   audio.dataset.track = track;
   function $(id) { return document.getElementById(id); }
   // 圣诞卡片随专栏渲染重建，每次现查元素，事件用 document 委托绑一次。
-  function ui() {
+  function controls() {
     return {
       chip: $('bgmFold'), close: $('bgmClose'), panel: $('bgmPanel'),
       play: $('bgmPlay'), loop: $('bgmLoop'),
@@ -47,7 +48,7 @@ function initMusic() {
     if (el) el.style.setProperty('--p', (ratio * 100).toFixed(2) + '%');
   }
   function paint() {
-    var u = ui();
+    var u = controls();
     var playing = !audio.paused;
     box.classList.toggle('is-collapsed', st.collapsed);
     box.classList.toggle('is-playing', playing);
@@ -58,10 +59,10 @@ function initMusic() {
     $('bgmName').textContent = info.name;
     $('bgmArtist').textContent = info.artist;
     $('bgmArtist').title = info.artist;
-    var switchLabel = '切换到《' + TRACKS[otherTrack()].name + '》';
+    var switchLabel = tr('切换到《','曲を変更「','Switch to “') + TRACKS[otherTrack()].name + tr('》','」','”');
     $('bgmSwitch').title = switchLabel;
     $('bgmSwitch').setAttribute('aria-label', switchLabel);
-    u.chip.title = '展开播放器 · ' + info.name;
+    u.chip.title = `${ui('展开播放器 ·')} ` + info.name;
     u.chip.setAttribute('aria-label', u.chip.title);
     u.chip.setAttribute('aria-expanded', String(!st.collapsed));
     u.panel.setAttribute('aria-hidden', String(st.collapsed));
@@ -69,7 +70,7 @@ function initMusic() {
     [u.play, u.xplay].forEach(function (b) {
       if (!b) return;
       var active = playing && (b === u.play || track === 'xmas');
-      b.setAttribute('aria-label', (active ? '暂停' : '播放') + (b === u.play ? info.name : TRACKS.xmas.name));
+      b.setAttribute('aria-label', (active ? ui('暂停') : ui('播放')) + (b === u.play ? info.name : TRACKS.xmas.name));
       b.setAttribute('aria-pressed', String(active));
     });
     [u.loop, u.xloop].forEach(function (b) {
@@ -86,7 +87,7 @@ function initMusic() {
     audio.volume = st.vol / 100;
   }
   function tick() {
-    var u = ui();
+    var u = controls();
     function update(now, dur, bar, active) {
       if (!bar) return;
       var time = active ? audio.currentTime : 0;
@@ -111,8 +112,8 @@ function initMusic() {
         paint();
         return;
       }
-      var u = ui();
-      u.play.title = '播放失败，请再点一次';
+      var u = controls();
+      u.play.title = ui('播放失败，请再点一次');
       if (u.xplay && track === 'xmas') u.xplay.title = u.play.title;
       paint();
     });

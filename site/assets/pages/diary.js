@@ -1,3 +1,4 @@
+import { weekday, ui, tr } from '../core/i18n.js';
 import { esc } from '../core/format.js';
 import { D, loadDiaryBody } from '../core/data.js';
 import { app, bindPager, failPage, loadingPage, pageTok, pagerHTML, setFoot } from '../core/view.js';
@@ -14,7 +15,7 @@ function diaryText(text, d) {
   var byName = {};
   ((d && d.names) || []).forEach(function (n) { if (n) byName[n] = ['', '']; });
   ((d && d.scNames) || []).forEach(function (n) { if (n) byName[n] = [' dname-sc', 'SC']; });
-  ((d && d.dmNames) || []).forEach(function (n) { if (n) byName[n] = [' dname-dm', '弹幕']; });
+  ((d && d.dmNames) || []).forEach(function (n) { if (n) byName[n] = [' dname-dm', ui('弹幕')]; });
   var names = Object.keys(byName);
   if (!names.length) return s;
   var used = [], spans = [];
@@ -51,11 +52,11 @@ function renderDiary(key) {
     // 正文在 diary/<key>.json：先上占位，取到再画详情
     if (!one.body) {
       var tok = pageTok;
-      loadingPage('STREAM DIARY', '正在打开这一篇…', '正文正在载入…');
+      loadingPage('STREAM DIARY', ui('正在打开这一篇…'), ui('正文正在载入…'));
       loadDiaryBody(one).then(function () {
         if (tok === pageTok) renderDiaryPage(one);
       }).catch(function () {
-        if (tok === pageTok) failPage('这篇日记的正文没能加载，请刷新重试。');
+        if (tok === pageTok) failPage(ui('这篇日记的正文没能加载，请刷新重试。'));
       });
       return;
     }
@@ -68,18 +69,21 @@ function renderDiary(key) {
   var cur = list.slice(from, from + DPAGE);
 
   var html = cur.map(diaryEntry).join('');
-  var btns = pagerHTML(state.dpage, pages, list.length, '篇');
+  var btns = pagerHTML(state.dpage, pages, list.length, ui('篇'));
 
   app.innerHTML =
     '<section class="hero hero-sm">' +
       '<div class="hero-copy">' +
         '<div class="kicker">STREAM DIARY</div>' +
-        '<h1>今日<span class="thin">，</span>播了<span class="accent">什么</span></h1>' +
+        tr(
+          '<h1>今日<span class="thin">，</span>播了<span class="accent">什么</span></h1>' +
         '<p class="lead">按场次记录当晚的话题、观众来信与随口讲到的冷知识。共 ' +
-        list.length + ' 篇。</p>' +
+        list.length + ' 篇。</p>',
+          `<h1>今日の<span class="accent">配信</span></h1><p class="lead">配信の話題、視聴者からの便り、ちょっとした豆知識。全 ${list.length} 件。</p>`,
+          `<h1>Stream <span class="accent">diary</span></h1><p class="lead">${list.length} entries covering the conversations, viewer messages and trivia from each stream.</p>`) +
       '</div>' +
     '</section>' +
-    '<div class="dlist" id="dlist">' + (html || '<div class="empty">还没有日记。</div>') + '</div>' +
+    '<div class="dlist" id="dlist">' + (html || `<div class="empty">${ui('还没有日记。')}</div>`) + '</div>' +
     btns;
 
   bindPager(function (n) { state.dpage = n; renderDiary(); }, 'dlist');
@@ -92,14 +96,14 @@ function diaryEntry(d) {
   var sum = d.summary || '';
   return '<a class="dentry dmini" href="' + diaryHref(d) + '">' +
     '<div class="dhead">' +
-      '<div class="ddate">' + esc(d.dateLong) + ' <em>' + esc(d.week) + '</em></div>' +
+      '<div class="ddate">' + esc(d.dateLong) + ' <em>' + esc(weekday(d.week)) + '</em></div>' +
       '<div class="dinfo">' + diaryInfo(d) + '</div>' +
     '</div>' +
     '<h3 class="dtitle">' + esc(d.title) + '</h3>' +
     (d.tagline ? '<div class="dtag">' + esc(d.tagline) + '</div>' : '') +
     '<p class="dsum">' + esc(sum) + '</p>' +
-    '<div class="dlinks"><span class="dmore">读全文 →</span>' +
-      '<span class="dcount">' + (d.n || 0) + ' 段</span></div>' +
+    `<div class="dlinks"><span class="dmore">${ui('读全文 →')}</span>` +
+      '<span class="dcount">' + (d.n || 0) + ` ${ui('段')}</span></div>` +
   '</a>';
 }
 
@@ -115,8 +119,8 @@ function renderDiaryPage(d) {
   var dyns = d.dyn || [];
   var dynBlock = dyns.length
     ? '<section class="dyn-inline">' +
-        '<div class="di-head"><b>动态</b><span>' + dyns.length +
-          ' 条 · 开播前后在 B 站发的</span></div>' +
+        `<div class="di-head"><b>${ui('动态')}</b><span>` + dyns.length +
+          ` ${ui('条 · 开播前后在 B 站发的')}</span></div>` +
         dyns.map(function (x) {
           return '<article class="dyn-card">' +
             '<div class="dyn-side"><b>' + esc(x.time || '') + '</b><span>B 站</span></div>' +
@@ -125,12 +129,12 @@ function renderDiaryPage(d) {
               (x.zh ? '<p class="zh">' + esc(x.zh) + '</p>' : '') +
               ((x.pics && x.pics.length)
                 ? '<div class="dyn-pics">' + x.pics.map(function (u) {
-                    return '<img src="' + esc(u) + '" referrerpolicy="no-referrer" loading="lazy" alt="动态图片">';
+                    return '<img src="' + esc(u) + `" referrerpolicy="no-referrer" loading="lazy" alt="${ui('动态图片')}">`;
                   }).join('') + '</div>'
                 : '') +
               (x.url
                 ? '<div class="dyn-links"><a class="dyn-src" href="' + esc(x.url) +
-                  '" target="_blank" rel="noopener">查看原帖 ↗</a></div>'
+                  `" target="_blank" rel="noopener">${ui('查看原帖 ↗')}</a></div>`
                 : '') +
             '</div>' +
           '</article>';
@@ -140,29 +144,29 @@ function renderDiaryPage(d) {
   var nav =
     '<nav class="dnav">' +
       (older
-        ? '<a class="dnav-i" href="' + diaryHref(older) + '"><em>更早一篇</em><b>' + esc(older.title) + '</b></a>'
+        ? '<a class="dnav-i" href="' + diaryHref(older) + `"><em>${ui('更早一篇')}</em><b>` + esc(older.title) + '</b></a>'
         : '<span class="dnav-i dnav-off"></span>') +
       (newer
-        ? '<a class="dnav-i dnav-r" href="' + diaryHref(newer) + '"><em>更新一篇</em><b>' + esc(newer.title) + '</b></a>'
+        ? '<a class="dnav-i dnav-r" href="' + diaryHref(newer) + `"><em>${ui('更新一篇')}</em><b>` + esc(newer.title) + '</b></a>'
         : '<span class="dnav-i dnav-off"></span>') +
     '</nav>';
 
   app.innerHTML =
     '<section class="hero hero-sm">' +
       '<div class="hero-copy dwrap">' +
-        '<a class="back" href="#/diary">← 全部日记</a>' +
+        `<a class="back" href="#/diary">${ui('← 全部日记')}</a>` +
         '<div class="kicker">STREAM DIARY</div>' +
         '<h1 class="dtitle-lg">' + esc(d.title) + '</h1>' +
         (d.tagline ? '<p class="lead">' + esc(d.tagline) + '</p>' : '') +
-        '<div class="dinfo dmeta-row"><span class="diary-stamp">' + esc(d.dateLong) + ' <em>' + esc(d.week) + '</em></span> · ' + diaryInfo(d) + '</div>' +
+        '<div class="dinfo dmeta-row"><span class="diary-stamp">' + esc(d.dateLong) + ' <em>' + esc(weekday(d.week)) + '</em></span> · ' + diaryInfo(d) + '</div>' +
       '</div>' +
     '</section>' +
     dynBlock +
     '<article class="dfull">' +
       '<div class="dbody">' + body + '</div>' +
       '<div class="dlinks">' +
-        '<a href="#/archive/' + d.s + '">这一场的逐字稿 →</a>' +
-        '<a href="#/diary">全部日记</a>' +
+        '<a href="#/archive/' + d.s + `">${ui('这一场的逐字稿 →')}</a>` +
+        `<a href="#/diary">${ui('全部日记')}</a>` +
       '</div>' +
     '</article>' +
     nav;

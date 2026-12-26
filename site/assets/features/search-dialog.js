@@ -1,3 +1,4 @@
+import { weekday, ui } from '../core/i18n.js';
 import { D, diaryReady, loadAllDiary, loadQuotes, lookupRecords, quotesFailed, quotesReady } from '../core/data.js';
 import { quoteRefs } from './quote-refs.js';
 import { esc, qTags } from '../core/format.js';
@@ -48,8 +49,8 @@ function initSearch() {
   }
 
   if (scope) {
-    scope.textContent = D.meta.total.toLocaleString('en-US') + ' 条逐字稿 · ' +
-      D.meta.quoteCount + ' 段摘录 · ' + D.meta.diaryCount + ' 篇日记';
+    scope.textContent = D.meta.total.toLocaleString('en-US') + ` ${ui('条逐字稿 ·')} ` +
+      D.meta.quoteCount + ` ${ui('段摘录 ·')} ` + D.meta.diaryCount + ` ${ui('篇日记')}`;
   }
 
   function collect(q, ctx) {
@@ -77,13 +78,13 @@ function initSearch() {
           var main = has(r.zh, term) ? r.zh : (r.jp || r.zh || '');
           var sub = has(r.zh, term) ? (r.jp || '') : (r.zh || '');
           recRows.push({
-            label: '逐字稿', meta: s.date + ' ' + r.t,
+            label: ui('逐字稿'), meta: s.date + ' ' + r.t,
             text: snip(main, term, 68), sub: sub ? snip(sub, term, 68) : '',
             href: '#/archive/' + r.s + '?t=' + encodeURIComponent(r.t)
           });
         }
       }
-      if (recTotal) groups.push({ name: '逐字稿', total: recTotal, rows: recRows });
+      if (recTotal) groups.push({ name: ui('逐字稿'), total: recTotal, rows: recRows });
     }
 
     var qRows = [], qTotal = 0, quotePending = false;
@@ -108,17 +109,17 @@ function initSearch() {
         var ref = match || sc || dm;
         if (ref) {
           qsub = qmain;
-          qmain = (ref.kind === 'dm' ? '弹幕' : 'SC') + ' · ' + (ref.name || '观众') + '：' +
+          qmain = (ref.kind === 'dm' ? ui('弹幕') : 'SC') + ' · ' + (ref.name || ui('观众')) + '：' +
             snip(ref.text, match ? term : (ref === sc ? F.sc : F.dm), 54);
         }
         qRows.push({
-          label: '摘录 · ' + x.tag, meta: x.date + ' ' + x.t,
+          label: `${ui('摘录 ·')} ` + x.tag, meta: x.date + ' ' + x.t,
           text: ref ? qmain : snip(qmain, term, 68), sub: snip(qsub, term, 68),
           href: '#/quotes?focus=' + encodeURIComponent(x.id)
         });
       }
     });
-    if (qTotal) groups.push({ name: '摘录', total: qTotal, rows: qRows });
+    if (qTotal) groups.push({ name: ui('摘录'), total: qTotal, rows: qRows });
 
     var diaryPending = false;
     if (!quoteOnly && !F.jp && !F.zh) {
@@ -130,25 +131,25 @@ function initSearch() {
         if (ql && !has(dText(d), ql)) return;
         dTotal++;
         if (dRows.length < LIMIT.diary) dRows.push({
-          label: '日记', meta: d.dateLong + ' ' + d.week,
+          label: ui('日记'), meta: d.dateLong + ' ' + weekday(d.week),
           text: snip(d.title + ' — ' + (d.summary || ''), term, 68),
           sub: '', href: '#/diary/' + encodeURIComponent(d.key)
         });
       });
-      if (dTotal) groups.push({ name: '日记', total: dTotal, rows: dRows });
+      if (dTotal) groups.push({ name: ui('日记'), total: dTotal, rows: dRows });
 
       var sRows = [], sTotal = 0;
       D.sessions.forEach(function (s) {
         if (F.date && s.date.indexOf(F.date) < 0 && s.dateLong.indexOf(F.date) < 0) return;
-        if (!F.date && !has(s.date + ' ' + s.dateLong + ' ' + s.week + ' ' + s.start + ' ' + s.end, ql)) return;
+        if (!F.date && !has(s.date + ' ' + s.dateLong + ' ' + weekday(s.week) + ' ' + s.start + ' ' + s.end, ql)) return;
         sTotal++;
         if (sRows.length < LIMIT.session) sRows.push({
-          label: '场次', meta: s.week,
-          text: s.dateLong + ' · ' + s.start + ' – ' + s.end + ' · ' + s.count + ' 条记录',
+          label: ui('场次'), meta: weekday(s.week),
+          text: s.dateLong + ' · ' + s.start + ' – ' + s.end + ' · ' + s.count + ` ${ui('条记录')}`,
           sub: '', href: '#/archive/' + s.id
         });
       });
-      if (sTotal) groups.push({ name: '场次', total: sTotal, rows: sRows });
+      if (sTotal) groups.push({ name: ui('场次'), total: sTotal, rows: sRows });
     }
 
     return {
@@ -160,15 +161,15 @@ function initSearch() {
   function render(q) {
     items = []; sel = -1;
     if (!q) {
-      box.innerHTML = '<div class="sd-empty">输入关键词，检索逐字稿、摘录、日记与场次。</div>';
-      if (cnt) cnt.textContent = '输入关键词开始检索';
+      box.innerHTML = `<div class="sd-empty">${ui('输入关键词，检索逐字稿、摘录、日记与场次。')}</div>`;
+      if (cnt) cnt.textContent = ui('输入关键词开始检索');
       return;
     }
     var ctx = parseQuery(q), res = collect(q, ctx), html = '', total = 0;
     res.groups.forEach(function (g) {
       total += g.total;
       html += '<div class="sd-group"><div class="sd-gtitle"><b>' + esc(g.name) + '</b>' +
-        '<span>' + g.total + ' 条' + (g.total > g.rows.length ? ' · 显示前 ' + g.rows.length + ' 条' : '') + '</span></div>';
+        '<span>' + g.total + ` ${ui('条')}` + (g.total > g.rows.length ? ` ${ui('· 显示前')} ` + g.rows.length + ` ${ui('条')}` : '') + '</span></div>';
       g.rows.forEach(function (row) {
         var idx = items.length;
         items.push(row);
@@ -183,27 +184,27 @@ function initSearch() {
       var k = items.length;
       items.push({ href: '#/archive/' + D.sessions[D.sessions.length - 1].id + '?q=' + encodeURIComponent(ctx.text) });
       html += '<div class="sd-group"><button class="sd-item" data-i="' + k + '" type="button">' +
-        '<div class="si-text">在逐字稿里查看全部 ' + res.recTotal + ' 条结果 →</div></button></div>';
+        `<div class="si-text">${ui('在逐字稿里查看全部')} ` + res.recTotal + ` ${ui('条结果 →')}</div></button></div>`;
     }
     var pending = [];
-    if (res.quotePending) pending.push('摘录');
-    if (res.diaryPending) pending.push('日记正文');
-    if (res.recPending) pending.push('逐字稿');
+    if (res.quotePending) pending.push(ui('摘录'));
+    if (res.diaryPending) pending.push(ui('日记正文'));
+    if (res.recPending) pending.push(ui('逐字稿'));
     var hasPending = pending.length > 0;
 
     if (html) box.innerHTML = html;
-    else if (!hasPending) box.innerHTML = '<div class="sd-empty">没有找到「' + esc(q) + '」。</div>';
+    else if (!hasPending) box.innerHTML = `<div class="sd-empty">${ui('没有找到「')}` + esc(q) + '」。</div>';
     else box.innerHTML = '';
-    if (cnt) cnt.textContent = '共 ' + total + ' 条结果';
+    if (cnt) cnt.textContent = `${ui('共')} ` + total + ` ${ui('条结果')}`;
 
     // 大块数据还在路上：先把已有的组摆出来，后台拉完再自动重跑一遍
-    if (res.incomplete) box.insertAdjacentHTML('beforeend', '<div class="sd-note">部分场次未载入，结果可能不完整。</div>');
+    if (res.incomplete) box.insertAdjacentHTML('beforeend', `<div class="sd-note">${ui('部分场次未载入，结果可能不完整。')}</div>`);
     if (hasPending) {
       box.insertAdjacentHTML('beforeend',
-        '<div class="sd-group"><div class="sd-note" id="sdProg">正在载入' +
+        `<div class="sd-group"><div class="sd-note" id="sdProg">${ui('正在载入')}` +
           pending.join(' / ') + '…</div></div>');
-      if (cnt) cnt.textContent = (total ? '已找到 ' + total + ' 条，' : '') +
-        pending.join('/') + '还在载入…';
+      if (cnt) cnt.textContent = (total ? `${ui('已找到')} ` + total + ` ${ui('条，')}` : '') +
+        pending.join('/') + ui('还在载入…');
 
       var jobs = [];
       if (res.quotePending) jobs.push(loadQuotes());

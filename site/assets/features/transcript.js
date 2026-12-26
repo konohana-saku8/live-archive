@@ -1,3 +1,4 @@
+import { weekday, ui, tr } from '../core/i18n.js';
 import { D, cachedSession, loadSession, lookupRecords, quotesReady } from '../core/data.js';
 import { onPageLeave, setFoot, topPad } from '../core/view.js';
 import { esc, mark, sess, slotBadge, tcolor, tname } from '../core/format.js';
@@ -116,8 +117,8 @@ function paintTranscript(sid, jumpT, initialQ) {
     var abs = (baseMin + i) % 1440;
     var clock = String(Math.floor(abs / 60)).padStart(2, '0') + ':' + String(abs % 60).padStart(2, '0');
     return '<i style="background:' + c + '" data-t="' + clock + ':00" role="button" tabindex="0" title="' + clock +
-      ' · ' + (t < 0 ? '无记录' : esc(tname(t))) + '" aria-label="跳到 ' + clock +
-      ' · ' + (t < 0 ? '无记录' : esc(tname(t))) + '"></i>';
+      ' · ' + (t < 0 ? ui('无记录') : esc(tname(t))) + `" aria-label="${ui('跳到')} ` + clock +
+      ' · ' + (t < 0 ? ui('无记录') : esc(tname(t))) + '"></i>';
   }).join('');
 
   var legendSet = {};
@@ -143,23 +144,26 @@ function paintTranscript(sid, jumpT, initialQ) {
 
   document.getElementById('transcriptBox').innerHTML =
     '<section class="arch-single">' +
-      '<button class="cal-backtop" type="button" data-backtop="1">↑ 回到日历</button>' +
+      `<button class="cal-backtop" type="button" data-backtop="1">${ui('↑ 回到日历')}</button>` +
       '<div class="shead">' +
-        '<h2>' + esc(cur.date.replace('-', '.')) + ' <small>' + esc(cur.week) + '</small>' + slotBadge(cur.start) + '</h2>' +
+        '<h2>' + esc(cur.date.replace('-', '.')) + ' <small>' + esc(weekday(cur.week)) + '</small>' + slotBadge(cur.start) + '</h2>' +
         '<div class="meta"><span><b>' + esc(cur.start) + ' – ' + esc(cur.end) + '</b></span>' +
-          '<span><b>' + cur.count + '</b> 条记录</span><span>约 <b>' + cur.dur + '</b> 分钟</span>' +
-          (qn ? '<span><b>' + qn + '</b> 段摘录</span>' : '') +
+          '<span><b>' + cur.count + `</b> ${ui('条记录')}</span><span>${ui('约')} <b>` + cur.dur + `</b> ${ui('分钟')}</span>` +
+          (qn ? '<span><b>' + qn + `</b> ${ui('段摘录')}</span>` : '') +
           '<span>' + topT + '</span></div>' +
       '</div>' +
-      '<div class="arch-note">以下是<b>机器识别 + 机器翻译</b>的记录；11 月 16 日起的场次已逐条人工校对，更早场次未经校对。' +
-        '只作检索用——引用前请回原直播核对。</div>' +
+      tr(
+          '<div class="arch-note">以下是<b>机器识别 + 机器翻译</b>的记录；11 月 16 日起的场次已逐条人工校对，更早场次未经校对。' +
+        '只作检索用——引用前请回原直播核对。</div>',
+          `<div class="arch-note">自動文字起こし・機械翻訳です。11月16日以降の配信は校正済みです。引用の際は元の配信をご確認ください。</div>`,
+          `<div class="arch-note">Automated transcription and translation. Streams from November 16 onward were reviewed line by line. Check the original before quoting.</div>`) +
       '<div class="ribbon-wrap"><div class="ribbon" id="ribbon">' + ribbon + '</div>' +
         '<div class="ribbon-legend">' + legend + '</div></div>' +
       (toc ? '<div class="toc">' + toc + '</div>' : '') +
       kwNav +
       '<div class="tools">' +
-        '<label class="search"><span class="ico">⌕</span><input id="q" placeholder="搜索这一场，或直接全库检索…" autocomplete="off"></label>' +
-        '<label class="toggle"><input type="checkbox" id="hideEmpty">只看译文</label>' +
+        `<label class="search"><span class="ico">⌕</span><input id="q" placeholder="${ui('搜索这一场，或直接全库检索…')}" autocomplete="off"></label>` +
+        `<label class="toggle"><input type="checkbox" id="hideEmpty">${ui('只看译文')}</label>` +
       '</div>' +
       '<div class="count" id="count"></div>' +
       '<div class="trlist" id="trlist"></div>' +
@@ -214,9 +218,9 @@ function paintTranscript(sid, jumpT, initialQ) {
   }).catch(function () {
     if (my !== trSeq) return;
     var cnt = document.getElementById('count');
-    if (cnt) cnt.textContent = '逐字稿加载失败';
+    if (cnt) cnt.textContent = ui('逐字稿加载失败');
     var list = document.getElementById('trlist');
-    if (list) list.innerHTML = '<div class="empty">这一场的逐字稿没能加载，请刷新重试。</div>';
+    if (list) list.innerHTML = `<div class="empty">${ui('这一场的逐字稿没能加载，请刷新重试。')}</div>`;
   });
   setFoot();
 }
@@ -247,7 +251,7 @@ function paintHotWords(slot, rows, jump) {
   if (!hot.length) { slot.parentNode && slot.parentNode.removeChild(slot); return; }
 
   slot.className = 'kw-nav';
-  slot.innerHTML = '<span class="kw-label">本场高频</span>' + hot.map(function (w) {
+  slot.innerHTML = `<span class="kw-label">${ui('本场高频')}</span>` + hot.map(function (w) {
     return '<button class="kw" type="button" data-w="' + esc(w) + '">' + esc(w) +
       '<i>' + wordN[w] + '</i></button>';
   }).join('');
@@ -287,21 +291,21 @@ function renderList(sid, tok) {
 
   if (!q) {
     if (!here) {
-      cnt.textContent = '正在加载…';
-      box.innerHTML = '<div class="empty">正在加载本场逐字稿…</div>';
+      cnt.textContent = ui('正在加载…');
+      box.innerHTML = `<div class="empty">${ui('正在加载本场逐字稿…')}</div>`;
       return;
     }
     var rows = here.filter(function (r) { return !state.hideEmpty || r.zh; });
-    cnt.textContent = rows.length + ' 条' + (state.hideEmpty ? '（已隐藏无译文）' : '');
+    cnt.textContent = rows.length + ` ${ui('条')}` + (state.hideEmpty ? ui('（已隐藏无译文）') : '');
     box.innerHTML = rows.map(function (r) { return rowHTML(r, '', false); }).join('') ||
-      '<div class="empty">没有符合条件的记录。</div>';
+      `<div class="empty">${ui('没有符合条件的记录。')}</div>`;
     return;
   }
 
   var result = lookupRecords(q);
   if (!result.rows) {
-    cnt.textContent = '正在检索逐字稿…';
-    box.innerHTML = '<div class="empty">正在查找相关场次…</div>';
+    cnt.textContent = ui('正在检索逐字稿…');
+    box.innerHTML = `<div class="empty">${ui('正在查找相关场次…')}</div>`;
     result.ready.then(function () {
       if (state.q === q && (tok == null || tok === trSeq)) renderList(sid, tok);
     });
@@ -318,10 +322,10 @@ function renderList(sid, tok) {
       if (hits.length >= 400) break;
     }
   }
-  cnt.textContent = '全库检索「' + q + '」：' + hits.length + (hits.length >= 400 ? '+' : '') + ' 条';
-  if (result.incomplete) cnt.textContent += '（部分场次未载入）';
+  cnt.textContent = ui('全库检索「') + q + '」：' + hits.length + (hits.length >= 400 ? '+' : '') + ` ${ui('条')}`;
+  if (result.incomplete) cnt.textContent += ui('（部分场次未载入）');
   box.innerHTML = hits.map(function (r) { return rowHTML(r, q, true); }).join('') ||
-    '<div class="empty">没有找到包含「' + esc(q) + '」的记录。</div>';
+    `<div class="empty">${ui('没有找到包含「')}` + esc(q) + `${ui('」的记录。')}</div>`;
 }
 
 export { paintTranscript };

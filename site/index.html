@@ -104,20 +104,38 @@
   <a class="brand" href="#/">
     <span class="brand-mark">火</span>
     <span class="brand-text">
-      <strong>{{STREAMER}}</strong>
+      <strong lang="ja">ひの録</strong>
       <em>LIVE ARCHIVE</em>
     </span>
   </a>
   <nav class="nav" id="nav">
     <a href="#/" data-nav="home">首页</a>
-    <a href="#/diary" data-nav="diary">日记</a>
-    <a href="#/quotes" data-nav="quotes">摘录</a>
-    <a href="#/timeline" data-nav="timeline">时间线</a>
-    <a href="#/archive" data-nav="archive">存档</a>
-    <a href="#/stats" data-nav="stats">数据</a>
-    <a href="#/extras" data-nav="extras" lang="ja">番外編</a>
+    <div class="stream-group">
+      <button type="button" class="stream-toggle" id="streamToggle" aria-controls="streamLinks" aria-expanded="false">直播档案</button>
+      <div class="stream-links" id="streamLinks">
+        <a href="#/archive" data-nav="archive"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v15H5z M8 3v4m8-4v4M5 10h14M9 14h2m2 0h2m-6 3h2"/></svg><span>存档</span></a>
+        <a href="#/diary" data-nav="diary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><span>日记</span></a>
+        <a href="#/quotes" data-nav="quotes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v12H9l-5 4z M8 10h3m2 0h3M8 13h5"/></svg><span>摘录</span></a>
+        <a href="#/timeline" data-nav="timeline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v4m0 12v4M2 12h4m12 0h4M12 8v4l3 2M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0"/></svg><span>时间线</span></a>
+        <a href="#/stats" data-nav="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v17h17M9 15v-4m5 4V5m5 10V8"/></svg><span>数据</span></a>
+      </div>
+    </div>
+    <a href="#/quests" data-nav="quests">支线任务</a>
+    <a href="#/extras" data-nav="extras">番外編</a>
     <a href="#/about" data-nav="about">关于</a>
   </nav>
+  <div class="language-control">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+      <circle cx="12" cy="12" r="9.5"/>
+      <ellipse cx="12" cy="12" rx="4.2" ry="9.5"/>
+      <path d="M2.5 12h19M4.5 6.3Q12 10 19.5 6.3M4.5 17.7Q12 14 19.5 17.7"/>
+    </svg>
+    <select id="language" class="nav-language" aria-label="界面语言">
+      <option value="zh-CN" lang="zh-CN">中文</option>
+      <option value="ja" lang="ja">日本語</option>
+      <option value="en" lang="en">English</option>
+    </select>
+  </div>
   <button class="nav-theme is-pink" id="themeToggle" type="button" aria-label="切换到经典暗色主题" title="切换到经典暗色主题" aria-pressed="true">
     <svg class="nt-ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2.8a7.2 7.2 0 0 0 0 14.4Z" fill="currentColor"/></svg>
     <span class="nt-text">主题</span>

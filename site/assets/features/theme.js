@@ -1,3 +1,4 @@
+import { ui } from '../core/i18n.js';
 /* 主题切换：经典暗色（classic）与直播间云纹亮色（pink，默认）。
    两套样式都在 assets/style.css 里，按 html[data-theme] 作用域生效；
    选择写进 localStorage，首屏由 index.html <head> 里的内联脚本先定好。 */
@@ -29,7 +30,7 @@ function syncButton(theme) {
   var btn = document.getElementById('themeToggle');
   if (!btn) return;
   var pink = theme === 'pink';
-  var label = pink ? '切换到经典暗色主题' : '切换到云纹亮色主题';
+  var label = pink ? ui('切换到经典暗色主题') : ui('切换到云纹亮色主题');
   btn.title = label;
   btn.setAttribute('aria-label', label);
   btn.setAttribute('aria-pressed', pink ? 'true' : 'false');

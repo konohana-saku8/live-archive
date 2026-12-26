@@ -1,3 +1,4 @@
+import { ui } from '../core/i18n.js';
 import { quoteRefs } from './quote-refs.js';
 import { app } from '../core/view.js';
 import { D } from '../core/data.js';
@@ -95,7 +96,7 @@ function makeQuoteCard(q, btn) {
       x.fillRect(PAD - 18, y - 16, TW + 36, b.lines.length * 36 + 66);
       x.fillStyle = isDm ? '#8fbde4' : '#79a9d6';
       x.font = '600 19px "Microsoft YaHei", sans-serif';
-      x.fillText((isDm ? '弹幕' : 'SC') + (b.r.name ? ' · ' + b.r.name : ''), PAD, y);
+      x.fillText((isDm ? ui('弹幕') : 'SC') + (b.r.name ? ' · ' + b.r.name : ''), PAD, y);
       y += 32;
       x.fillStyle = '#c9c3be';
       x.font = '400 22px "Microsoft YaHei", sans-serif';
@@ -122,19 +123,19 @@ function makeQuoteCard(q, btn) {
   function save() {
     try {
       c.toBlob(function (blob) {
-        if (!blob) { btn.textContent = '失败'; return; }
+        if (!blob) { btn.textContent = ui('失败'); return; }
         var url = URL.createObjectURL(blob);
         var a = document.createElement('a');
         a.href = url;
         a.download = '火羽ひのめ-' + q.date + '-' + q.t.replace(/:/g, '') + '.png';
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
         setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-        btn.textContent = '已保存';
-        setTimeout(function () { btn.textContent = '卡片'; }, 1600);
+        btn.textContent = ui('已保存');
+        setTimeout(function () { btn.textContent = ui('卡片'); }, 1600);
       }, 'image/png');
     } catch (err) {
-      btn.textContent = '失败';
-      setTimeout(function () { btn.textContent = '卡片'; }, 1600);
+      btn.textContent = ui('失败');
+      setTimeout(function () { btn.textContent = ui('卡片'); }, 1600);
     }
   }
   fill();
@@ -220,7 +221,7 @@ function initQuoteActions() {
     var cardBtn = e.target.closest('.mkcard');
     if (cardBtn) {
       var cq = D.quotes.filter(function (x) { return x.id === cardBtn.getAttribute('data-card'); })[0];
-      if (cq && cardBtn.textContent === '卡片') makeQuoteCard(cq, cardBtn);
+      if (cq && cardBtn.textContent === ui('卡片')) makeQuoteCard(cq, cardBtn);
       return;
     }
     var btn = e.target.closest('.copy');
@@ -239,7 +240,7 @@ function initQuoteActions() {
       return l.jp + (l.zh ? '\n' + l.zh : '');
     }).join('\n\n');
     var text = head + body + '\n\n—— 直播时间 ' + q.date + ' ' + q.t;
-    var done = function () { btn.textContent = '已复制'; setTimeout(function () { btn.textContent = '复制'; }, 1400); };
+    var done = function () { btn.textContent = ui('已复制'); setTimeout(function () { btn.textContent = ui('复制'); }, 1400); };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done, done);
     } else {

@@ -1,3 +1,4 @@
+import { ui, tr, monthName } from '../core/i18n.js';
 import { app, failPage, onPageLeave, loadingPage, pageTok, setFoot } from '../core/view.js';
 import { D, loadQuotes, quotesReady } from '../core/data.js';
 import { esc, num, qTags } from '../core/format.js';
@@ -14,11 +15,11 @@ function renderQuotes(query) {
   state.qs = 'all';
   var tok = pageTok;
   if (!quotesReady()) {
-    loadingPage('TRANSCRIPT EXCERPTS', '摘录', '正在载入摘录…');
+    loadingPage('TRANSCRIPT EXCERPTS', ui('摘录'), ui('正在载入摘录…'));
     loadQuotes().then(function () {
       if (tok === pageTok) renderQuotes(query);
     }).catch(function () {
-      if (tok === pageTok) failPage('摘录没能加载，请刷新重试。');
+      if (tok === pageTok) failPage(ui('摘录没能加载，请刷新重试。'));
     });
     return;
   }
@@ -57,26 +58,26 @@ function renderQuotes(query) {
       aria-label="${esc(description)}">${label}</button>`;
   }
   function monthRow([month, list]) {
-    return `<div class="excerpt-month"><b>${esc(month)} 月</b><div>${list.map(s=>{
+    return `<div class="excerpt-month"><b>${monthName(month)}</b><div>${list.map(s=>{
       const time = dateCounts.get(s.date) > 1 ? `<small>${esc(s.start)}</small>` : '';
       return choice('qs', String(s.id), esc(s.date.slice(-2)) + time,
-        `${s.date} ${s.start}，${sessions.get(s.id)} 段`);
+        `${s.date} ${s.start}，${sessions.get(s.id)} ${ui('段')}`);
     }).join('')}</div></div>`;
   }
   app.innerHTML = `
     <section class="excerpt-index">
-      <h1>直播摘录</h1>
-      <p>从 ${num(D.meta.total)} 条逐字稿中选出 · 中日对照</p>
+      <h1>${ui('直播摘录')}</h1>
+      <p>${tr(`从 ${num(D.meta.total)} 条逐字稿中选出 · 中日对照`,`全 ${num(D.meta.total)} 行からの抜粋 · 日中対訳`,`Selected from ${num(D.meta.total)} transcript lines · Japanese and Chinese`)}</p>
     </section>
     <div class="excerpt-filters">
-      <section data-field="tag" aria-label="按话题筛选">
-        <header><h2>话题索引</h2>${choice('tag','全部','全部','全部话题')}</header>
+      <section data-field="tag" aria-label="${ui('按话题筛选')}">
+        <header><h2>${ui('话题索引')}</h2>${choice('tag','全部',ui('全部'),ui('全部话题'))}</header>
         <div class="excerpt-topics">${tags.slice(1).map(t=>
-          choice('tag', t, esc(t)+'<small>'+counts[t]+'</small>', t+'，'+counts[t]+' 段')
+          choice('tag', t, esc(t)+'<small>'+counts[t]+'</small>', t+'，'+counts[t]+` ${ui('段')}`)
         ).join('')}</div>
       </section>
-      <section data-field="qs" aria-label="按场次筛选">
-        <header><h2>直播场次</h2>${choice('qs','all','全部','全部场次')}</header>
+      <section data-field="qs" aria-label="${ui('按场次筛选')}">
+        <header><h2>${ui('直播场次')}</h2>${choice('qs','all',ui('全部'),ui('全部场次'))}</header>
         ${Array.from(months, monthRow).join('')}
       </section>
     </div>
@@ -113,7 +114,7 @@ function refBlock(q) {
   return quoteRefs(q).map(function (r) {
     var dm = r.kind === 'dm';
     return '<div class="qsc' + (dm ? ' qdm' : '') + '">' +
-      '<b><span class="qk">' + (dm ? '弹幕' : 'SC') + '</span>' + esc(r.name) + '</b>' +
+      '<b><span class="qk">' + (dm ? ui('弹幕') : 'SC') + '</span>' + esc(r.name) + '</b>' +
       '<p>' + esc(r.text) + '</p>' +
     '</div>';
   }).join('');
@@ -128,7 +129,7 @@ function quoteCard(q) {
   var posts = lines.map(function (l) {
     var href = '#/archive/' + q.s + '?t=' + encodeURIComponent(l.t || q.t);
     return '<div class="qpost">' +
-      '<a class="qt" href="' + href + '" title="在原稿中定位">' + esc(l.t) + '</a>' +
+      '<a class="qt" href="' + href + `" title="${ui('在原稿中定位')}">` + esc(l.t) + '</a>' +
       '<div class="qpc">' +
         '<p class="jp" lang="ja">' + esc(l.jp) + '</p>' +
         (l.zh ? '<p class="zh">' + esc(l.zh) + '</p>' : '') +
@@ -141,8 +142,8 @@ function quoteCard(q) {
     '<h3 class="qtitle">' + esc(q.title || q.tag) + '</h3>' +
     '<a class="qdate" href="' + back + '">' + esc(q.date.replace('-', '.')) + '</a>' +
     '<div class="qacts">' +
-      '<button class="copy" data-id="' + q.id + '">复制</button>' +
-      '<button class="mkcard" data-card="' + q.id + '" title="生成图片卡片">卡片</button>' +
+      '<button class="copy" data-id="' + q.id + `">${ui('复制')}</button>` +
+      '<button class="mkcard" data-card="' + q.id + `" title="${ui('生成图片卡片')}">${ui('卡片')}</button>` +
     '</div>' +
   '</div>';
   return '<article class="quote" id="' + q.id + '">' +
@@ -164,12 +165,12 @@ function renderQuoteList(limit = QBATCH) {
   const session = state.qs === 'all' ? null : D.sessions[Number(state.qs)];
   app.querySelector('.excerpt-count').textContent = [
     state.tag !== '全部' && state.tag, session && session.date.replace('-', '.') + ' ' + session.start,
-    `共 ${state.qList.length} 段`
+    `${ui('共')} ${state.qList.length} ${ui('段')}`
   ].filter(Boolean).join('　·　');
   const box = document.getElementById('qlist');
   box.replaceChildren();
   if (!state.qList.length) {
-    box.innerHTML = '<div class="empty">这个筛选组合下还没有内容。</div>';
+    box.innerHTML = `<div class="empty">${ui('这个筛选组合下还没有内容。')}</div>`;
     document.getElementById('qmore').replaceChildren();
     return;
   }
@@ -183,8 +184,8 @@ function appendQuotes(limit) {
   document.getElementById('qlist').insertAdjacentHTML('beforeend', batch.map(quoteCard).join(''));
   state.qShown += batch.length;
   const hint = state.qShown < list.length
-    ? `已显示 ${state.qShown} / ${list.length} 段 · 继续下滑自动加载`
-    : `已全部显示 · 共 ${list.length} 段`;
+    ? `${ui('已显示')} ${state.qShown} / ${list.length} ${ui('段 · 继续下滑自动加载')}`
+    : `${ui('已全部显示 · 共')} ${list.length} ${ui('段')}`;
   document.getElementById('qmore').innerHTML = `<span class="mhint">${hint}</span>`;
 }
 

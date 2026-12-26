@@ -1,3 +1,4 @@
+import { locale, monthName } from './i18n.js';
 import { D } from './data.js';
 
 /* ---------- 存档日历索引 ----------
@@ -16,7 +17,11 @@ dayKeys.forEach(function (k) {
   if (monthKeys.indexOf(m) < 0) monthKeys.push(m);
 });
 
-function monthLabel(m) { var p = m.split('-'); return p[0] + ' 年 ' + (+p[1]) + ' 月'; }
+function monthLabel(m) {
+  const [year,month] = m.split('-');
+  if (locale === 'en') return monthName(month) + ' ' + year;
+  return year + ' 年 ' + (+month) + ' 月';
+}
 function pad2(n) { return String(n).padStart(2, '0'); }
 
 export { byDay, dayKey, dayKeys, monthKeys, monthLabel, pad2 };

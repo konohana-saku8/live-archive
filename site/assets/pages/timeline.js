@@ -1,3 +1,4 @@
+import { ui, tr } from '../core/i18n.js';
 import { app, failPage, loadingPage, pageTok, setFoot } from '../core/view.js';
 import { D, loadQuotes, quotesReady } from '../core/data.js';
 import { quoteRefs } from '../features/quote-refs.js';
@@ -11,15 +12,15 @@ const state = { tlKind: 'all' };
 function renderTimeline() {
   var tok = pageTok;
   if (!quotesReady()) {   // 摘录 / 问答那两行来自 quotes.json；日记索引已在 data.js
-    loadingPage('ONE CONTINUOUS THREAD', '时间线', '正在载入摘录…');
+    loadingPage('ONE CONTINUOUS THREAD', ui('时间线'), ui('正在载入摘录…'));
     loadQuotes().then(function () {
       if (tok === pageTok) renderTimeline();
     }).catch(function () {
-      if (tok === pageTok) failPage('时间线数据没能加载，请刷新重试。');
+      if (tok === pageTok) failPage(ui('时间线数据没能加载，请刷新重试。'));
     });
     return;
   }
-  var kinds = [['all', '全部'], ['diary', '日记'], ['quote', '摘录'], ['qa', '问答'], ['dyn', '动态']];
+  var kinds = [['all', ui('全部')], ['diary', ui('日记')], ['quote', ui('摘录')], ['qa', ui('问答')], ['dyn', ui('动态')]];
   var byDay = {};
   function push(date, item) {
     if (!date) return;
@@ -44,7 +45,7 @@ function renderTimeline() {
     byDay[k].sort(function (a, b) { return hmsSec(b.t) - hmsSec(a.t); });
   });
 
-  var label = { diary: ['日记', '✎'], quote: ['摘录', '❝'], qa: ['问答', '✦'], dyn: ['动态', '◈'] };
+  var label = { diary: [ui('日记'), '✎'], quote: [ui('摘录'), '❝'], qa: [ui('问答'), '✦'], dyn: [ui('动态'), '◈'] };
   function clip(s, n) {
     s = String(s || '').replace(/\s+/g, ' ').trim();
     return s.length > n ? s.slice(0, n) + '…' : s;
@@ -58,8 +59,8 @@ function renderTimeline() {
       body = '<p class="tl-text">' + esc(clip(it.zh || it.jp, 180)) + '</p>';
     } else {
       var head = it.refs.map(function (r) {
-        return '<div class="tl-q"><b>' + esc(r.name || '观众') + '</b>' +
-          '<span class="tl-dm">' + (r.kind === 'dm' ? '弹幕' : 'SC') + '</span>' +
+        return '<div class="tl-q"><b>' + esc(r.name || ui('观众')) + '</b>' +
+          '<span class="tl-dm">' + (r.kind === 'dm' ? ui('弹幕') : 'SC') + '</span>' +
           esc(clip(r.text, 90)) + '</div>';
       }).join('');
       body = head + '<p class="tl-jp">' + esc(clip(it.jp, 130)) + '</p>' +
@@ -75,7 +76,7 @@ function renderTimeline() {
       '<div class="tl-card">' +
         '<div class="tl-kicker"><span>' + m[1] + ' ' + m[0] + '</span>' +
           (it.tag ? '<em>' + esc(it.tag) + '</em>' : '') +
-          '<a href="' + href + '"' + external + '>查看 →</a></div>' +
+          '<a href="' + href + '"' + external + `>${ui('查看 →')}</a></div>` +
         body +
       '</div>' +
     '</article>';
@@ -92,18 +93,21 @@ function renderTimeline() {
       totalShown += rows.length;
       daysShown++;
       return '<section class="tl-day"><h3><b>' + esc(k.replace('-', '.')) + '</b>' +
-        '<span>' + rows.length + ' 条</span></h3>' + rows.map(tlRow).join('') + '</section>';
-    }).join('') || '<div class="empty">这个筛选下还没有内容。</div>';
+        '<span>' + rows.length + ` ${ui('条')}</span></h3>` + rows.map(tlRow).join('') + '</section>';
+    }).join('') || `<div class="empty">${ui('这个筛选下还没有内容。')}</div>`;
     var c = document.getElementById('tlCount');
-    if (c) c.textContent = '共 ' + totalShown + ' 条 · ' + daysShown + ' 天';
+    if (c) c.textContent = `${ui('共')} ` + totalShown + ` ${ui('条 ·')} ` + daysShown + ` ${ui('天')}`;
   }
   app.innerHTML =
     '<section class="hero hero-sm">' +
       '<div class="hero-copy">' +
         '<div class="kicker">ONE CONTINUOUS THREAD</div>' +
-        '<h1>时间线<span class="thin">，</span><span class="accent">' + days.length + '</span> 天</h1>' +
-        '<p class="lead">日记、动态、摘录和问答按时间排在一起。' +
-        '想找哪一天说过什么，顺着往下翻就行。</p>' +
+        `<h1>${ui('时间线')}<span class="thin">${tr('，',' · ',' · ')}</span><span class="accent">` + days.length + `</span> ${ui('天')}</h1>` +
+        tr(
+          '<p class="lead">日记、动态、摘录和问答按时间排在一起。' +
+        '想找哪一天说过什么，顺着往下翻就行。</p>',
+           '<p class="lead">日記、投稿、抜粋、質問と回答を時系列でたどれます。</p>' ,
+           '<p class="lead">Browse diary entries, posts, excerpts and Q&amp;A in chronological order.</p>' ) +
       '</div>' +
     '</section>' +
     '<div class="filters" id="tlKinds">' + kinds.map(function (x) {

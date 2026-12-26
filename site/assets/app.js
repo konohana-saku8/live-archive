@@ -1,3 +1,4 @@
+import { initLanguage } from './core/i18n.js';
 import { initQuoteActions } from './features/quote-card.js';
 import { startRouter } from './core/router.js';
 import { initNotice } from './features/notice.js';
@@ -8,6 +9,7 @@ import { initBackToTop, initDrawer } from './features/navigation.js';
 import { initOffline } from './features/offline.js';
 import { initTheme } from './features/theme.js';
 
+initLanguage();
 initQuoteActions();
 startRouter();
 initNotice();
