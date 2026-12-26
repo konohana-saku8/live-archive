@@ -107,13 +107,50 @@ function diaryEntry(d) {
   '</a>';
 }
 
+// 在纯文本上定位词条和时间，再分别转义，避免观众名匹配到 HTML 属性。
+function diaryBody(d) {
+  if (d.key < '2026-12-26') return d.body.map(p => '<p>' + diaryText(p,d) + '</p>').join('');
+  const notes = d.glossary || [];
+  const used = new Set();
+  return d.body.map(p => {
+    const parts = [];
+    for (const m of p.matchAll(/\[(\d{2}:\d{2}:\d{2})\]/g)) {
+      parts.push({start:m.index, end:m.index+m[0].length, time:m[1]});
+    }
+    notes.forEach(({term},i) => {
+      if (used.has(i)) return;
+      const start = p.indexOf(term);
+      if (start >= 0) parts.push({start, end:start+term.length, i});
+    });
+    parts.sort((a,b) => a.start-b.start || b.end-a.end);
+    let pos = 0, html = '', cards = '';
+    for (const {start,end,time,i} of parts) {
+      if (start < pos) continue;
+      html += diaryText(p.slice(pos,start),d);
+      if (time) {
+        const label = tr('查看逐字稿','文字起こしを見る','Open transcript');
+        html += `<a class="diary-time" aria-label="${label} ${time}" href="#/archive/${d.s}?t=${encodeURIComponent(time)}">[${time}]</a>`;
+      } else {
+        used.add(i);
+        const {term,text,source,url} = notes[i];
+        const id = 'diary-note-' + i;
+        html += `<button type="button" class="diary-term" aria-expanded="false" aria-controls="${id}">${esc(term)}</button>`;
+        cards += `<aside class="diary-note" id="${id}" hidden><strong>${esc(term)}</strong>
+          <div>${esc(text)}</div><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(source)} ↗</a></aside>`;
+      }
+      pos = end;
+    }
+    return '<p>' + html + diaryText(p.slice(pos),d) + '</p>' + cards;
+  }).join('');
+}
+
 // 详情页：全文 + 场次信息 + 上下篇，正文按段落排
 function renderDiaryPage(d) {
   var i = D.diary.indexOf(d);
   var newer = i > 0 ? D.diary[i - 1] : null;
   var older = i < D.diary.length - 1 ? D.diary[i + 1] : null;
 
-  var body = d.body.map(function (p) { return '<p>' + diaryText(p, d) + '</p>'; }).join('');
+  var body = diaryBody(d);
   // 开播前后在 B 站发的动态：日记正文常直接引用它，所以放在正文前面当背景资料。
   // 没有动态的那几篇（10 月）就不出这一栏
   var dyns = d.dyn || [];
@@ -170,6 +207,14 @@ function renderDiaryPage(d) {
       '</div>' +
     '</article>' +
     nav;
+
+  app.querySelectorAll('.diary-term').forEach(button => {
+    const note = document.getElementById(button.getAttribute('aria-controls'));
+    button.addEventListener('click', () => {
+      note.hidden = !note.hidden;
+      button.setAttribute('aria-expanded', String(!note.hidden));
+    });
+  });
 
   setFoot();
 }

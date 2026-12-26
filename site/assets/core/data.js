@@ -98,6 +98,7 @@ function loadDiaryBody(d) {
       return r.json();
     })
     .then(function (blob) {
+      d.glossary = (blob && blob.glossary) || [];
       d.body = (blob && blob.body) || [];
       d.names = (blob && blob.names) || [];
       d.scNames = (blob && blob.scNames) || [];

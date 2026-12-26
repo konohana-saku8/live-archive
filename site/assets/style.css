@@ -4139,3 +4139,11 @@ html[data-theme] .top .nav .stream-links a.on:after{content:"✓";margin-left:au
   html[data-theme] .top .nav .stream-links a{padding:9px 20px}
   html[data-theme] .top .nav>a{padding:11px 16px}
 }
+
+.dbody .diary-time{display:inline-block;margin-inline:.25em;color:var(--fire);font:500 .8em/1.5 var(--mono);white-space:nowrap;text-decoration:none}
+.dbody .diary-time:hover{text-decoration:underline}
+.dbody .diary-term{border:0;padding:0;background:none;font:inherit;letter-spacing:inherit;color:var(--fire);text-decoration:underline dotted;text-underline-offset:.25em;cursor:pointer}
+.dbody .diary-term[aria-expanded="true"]{text-decoration-style:solid}
+.dbody .diary-note{margin:0 0 20px;padding:14px 18px;border-inline-start:3px solid var(--fire);background:var(--paper);border-radius:0 12px 12px 0;color:var(--ink-2);font-size:14px;line-height:1.9;overflow-wrap:anywhere}
+.dbody .diary-note strong{color:var(--ink)}
+.dbody .diary-note a{display:inline-block;margin-top:6px;color:var(--fire);font-size:13px}

@@ -372,7 +372,25 @@ def collect(site_dir):
         if not hit:
             skipped_diary.append(d['date'] + (' / ' + want if want else ''))
             continue
+        glossary = d.get('glossary') or []
+        if hit['key'] >= '2026-12-26':
+            if want != hit['key']:
+                raise ValueError(f"日记场次不匹配: {want} / {hit['key']}")
+            times = {row[0] for row in sessions[wid]['records']}
+            body = '\n'.join(d['body'])
+            for t in re.findall(r'\[([0-9:]+)\]', body):
+                if ':' in t and t not in times:
+                    raise ValueError(f'{want} 逐字稿不存在时间戳 [{t}]')
+            seen = set()
+            for note in glossary:
+                term = note['term']
+                if (not term.strip() or term not in body or term in seen
+                        or not note['text'].strip() or not note['source'].strip()
+                        or not re.fullmatch(r'https://[^/\s]+(?:/\S*)?', note['url'])):
+                    raise ValueError(f'{want} 请检查科普词条及来源: {term}')
+                seen.add(term)
         diary_out.append({
+            'glossary': glossary,
             's': hit['id'], 'key': hit['key'],
             'date': hit['date'], 'dateLong': hit['dateLong'],
             'week': hit['week'], 'start': hit['start'], 'end': hit['end'],
@@ -534,7 +552,8 @@ def write_side(public_dir, q_out, diary_out):
     h = hashlib.sha256()
     for d in diary_out:
         txt = _write_json(os.path.join(d_dir, d['key'] + '.json'),
-                          {'body': d['body'], 'names': d.get('names') or [],
+                          {**({'glossary': d['glossary']} if d.get('glossary') else {}),
+                           'body': d['body'], 'names': d.get('names') or [],
                            'scNames': d.get('scNames') or [], 'dmNames': d.get('dmNames') or []})
         h.update(txt.encode('utf-8'))
     return q_ver, h.hexdigest()[:10]
@@ -739,7 +758,7 @@ def main():
     # data.js 里的日记只留索引（标题 / 摘要 / 动态），正文另外成文件
     diary_index = []
     for d in diary_out:
-        item = {k: v for k, v in d.items() if k not in ('body', 'names')}
+        item = {k: v for k, v in d.items() if k not in ('body', 'names', 'glossary')}
         item['n'] = len(d['body'])
         item['qn'] = q_by_s.get(d['s'], 0)
         diary_index.append(item)
