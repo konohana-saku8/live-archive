@@ -1,10 +1,44 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 76 60">
-  <path fill="#557963" d="M34 36Q16 11 1 18q5 25 33 18M45 34Q59 12 75 14 70 36 45 34"/>
-  <path fill="none" stroke="#f7d79e" stroke-width="1.6" d="M8 22l21 12m39-15L48 31"/>
-  <path fill="#b62638" d="M17 32Q7 11 27 11 38-5 50 10q19 1 13 19 6 17-12 19-15 17-27 2Q6 48 17 32"/>
-  <path fill="#e7473c" d="M19 28Q14 12 32 12q15-11 22 5 12 10 0 23-17 15-33 0Z"/>
-  <path fill="#ff8758" d="M20 22q9-13 22-5-13-1-15 14-5-1-7-9m22-5q13-8 16 10-5-6-16-10"/>
-  <path fill="#ba2337" d="M25 25q10-16 21-5 14 7 2 18-13 11-23-3Z"/>
-  <path fill="#f65c3a" d="M26 28q6 10 22 7-8 16-22 1Z"/>
-  <g fill="#ffdb78"><circle cx="35" cy="26" r="3"/><circle cx="42" cy="26" r="3"/><circle cx="39" cy="31" r="3"/><circle cx="39" cy="22" r="2"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 94" width="100" height="94">
+  <defs>
+    <linearGradient id="outer" x2=".2" y2="1">
+      <stop stop-color="#ff9952"/><stop offset=".45" stop-color="#de3318"/>
+      <stop offset=".8" stop-color="#b70916"/><stop offset="1" stop-color="#7e0018"/>
+    </linearGradient>
+    <linearGradient id="silk" x2=".15" y2="1">
+      <stop stop-color="#ffac62"/><stop offset=".38" stop-color="#f55d25"/>
+      <stop offset="1" stop-color="#ac0c13"/>
+    </linearGradient>
+    <radialGradient id="cup" cx=".47" cy=".68" r=".71">
+      <stop stop-color="#8d1315"/><stop offset=".53" stop-color="#ca2911"/>
+      <stop offset=".86" stop-color="#f86b28"/><stop offset="1" stop-color="#ffab55"/>
+    </radialGradient>
+    <linearGradient id="lip" x2="0" y2="1">
+      <stop stop-color="#ff8043"/><stop offset=".33" stop-color="#f03118"/>
+      <stop offset="1" stop-color="#af0515"/>
+    </linearGradient>
+  </defs>
+  <g transform="rotate(10 50 47)" stroke="#9b1716" stroke-width="1.2" stroke-linejoin="round">
+    <path fill="url(#outer)" d="M14 30C11 16 23 13 29 14Q36 3 47 6C58 0 69 7 71 14Q89 13 89 33C100 38 100 55 91 63Q90 75 75 80C66 92 52 92 45 87Q25 89 18 73C5 71 0 55 6 47Q4 36 14 30Z"/>
+    <path fill="url(#silk)" d="M27 30C22 18 33 6 42 7Q51 4 55 15Q62 3 73 18L63 42Z"/>
+    <path fill="url(#outer)" d="M38 64Q4 57 12 30C13 17 27 9 35 22Q24 31 38 64Z"/>
+    <path fill="url(#silk)" d="M64 59Q67 20 73 15C84 11 95 30 87 43Q80 58 64 59Z"/>
+    <path fill="url(#cup)" d="M27 49Q17 37 25 24Q31 13 41 17C48 8 57 11 62 18C74 13 87 29 76 48Q65 63 42 59Z"/>
+    <path fill="#ffb04c" stroke="none" d="M26 37Q24 23 37 21Q28 25 26 37M60 22Q72 17 76 34Q69 22 60 22"/>
+    <path fill="url(#outer)" d="M6 44Q13 57 31 56L52 79Q35 91 20 72Q2 69 6 44Z"/>
+    <path fill="url(#outer)" d="M50 76Q85 62 95 44Q102 64 82 72Q66 93 50 76Z"/>
+    <path fill="url(#silk)" d="M44 63C32 64 19 46 27 34Q33 26 37 39Q38 49 54 54Z"/>
+    <path fill="url(#silk)" d="M52 54Q62 47 66 35C75 24 84 38 76 51Q68 63 52 60Z"/>
+    <g fill="#ffdb48" stroke="#ed9216" stroke-width="1">
+      <path d="M39 45Q35 38 43 37Q44 30 51 34Q58 31 59 39Q66 43 59 48Q57 56 48 53Q40 54 39 45Z"/>
+      <g fill="#fff38a" stroke="#ffc12a">
+        <circle cx="45" cy="40" r="3"/><circle cx="52" cy="38" r="3.2"/>
+        <circle cx="57" cy="44" r="3"/><circle cx="50" cy="45" r="3.5"/>
+        <circle cx="43" cy="46" r="2.8"/><circle cx="53" cy="50" r="2.5"/>
+      </g>
+    </g>
+    <path fill="url(#lip)" d="M17 53C28 57 33 51 43 57Q53 64 69 62Q62 78 42 76Q25 75 17 53Z"/>
+    <path fill="url(#silk)" d="M42 55Q49 48 60 50C70 53 80 45 84 41Q86 60 67 65Q52 68 42 55Z"/>
+    <path fill="#ffba76" stroke="none" d="M44 55Q51 48 63 52Q51 52 47 57ZM23 56Q33 52 42 58L33 56 27 59Z"/>
+    <path fill="url(#lip)" d="M32 73C43 78 57 64 67 68Q79 70 86 63Q80 78 64 81Q51 87 32 73Z"/>
+  </g>
 </svg>

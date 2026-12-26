@@ -679,7 +679,7 @@ def main():
         try:
             stats_updated = stats_data.get('updated', '')
             # 首页「数据概览」：不用累计量——累计值只随采集天数涨，说明不了内容。
-            # 主数值取按采集日的均值，副行给最近一日相对前一日的增减。
+            # 四项指标取最新采集日，环比对照前一采集日。
             days = (stats_data.get('extra') or {}).get('days') or []
             if len(days) >= 2:
                 last, prev = days[-1], days[-2]
@@ -696,13 +696,11 @@ def main():
                     return {'t': ('+' if r > 0 else '−') + str(abs(r)) + '%',
                             'd': 1 if r > 0 else -1}
                 stats_overview = {
-                    'avgAud': round(sum(d.get('audience', 0) for d in days) / n),
-                    'avgMin': round(sum(d.get('minutes', 0) for d in days) / n, 1),
-                    'dmDensity': round(density({
-                        'dm': sum(d.get('dm', 0) for d in days),
-                        'minutes': sum(d.get('minutes', 0) for d in days)}), 1),
-                    'avgReturning': round(sum(
-                        ((d.get('fans') or {}).get('returning', 0) or 0) for d in days) / n),
+                    'lastAud': last.get('audience', 0),
+                    'lastMin': round(last.get('minutes', 0), 1),
+                    'lastDm': last.get('dm', 0),
+                    'dmDensity': round(density(last), 1),
+                    'lastReturning': (last.get('fans') or {}).get('returning', 0) or 0,
                     'pctAud': pct(last.get('audience', 0), prev.get('audience', 0)),
                     'pctMin': pct(last.get('minutes', 0), prev.get('minutes', 0)),
                     'pctDensity': pct(density(last), density(prev)),

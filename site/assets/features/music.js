@@ -1,7 +1,6 @@
 /* ---------- 背景音乐（含圣诞专栏特别曲） ----------
-   本地音频 + 自建控件：默认不播放，音量默认很小（30%），可拖动调节。
-   折叠状态、音量与循环记在 localStorage；播放状态不记忆，每次进站都是关闭。
-   全站共用一个音频元素。切换页面只同步控件，不重置正在播放或暂停的曲目。 */
+   特辑自动播放仅限本页，手动播放可跨页继续。
+   折叠状态、音量与循环记在 localStorage。 */
 function initMusic() {
   var box = document.getElementById('bgm');
   var audio = document.getElementById('bgmAudio');
@@ -11,7 +10,9 @@ function initMusic() {
     xmas: { src: 'audio/starlight-celebration.m4a', name: '星芒祭', artist: '植松伸夫 & 成田勤' }
   };
   var track = document.body.classList.contains('is-christmas') ? 'xmas' : 'base';
-  var chosen = false;
+  var inChristmas = false;
+  var autoPlaying = false;
+  var retryOnClick = false;
   audio.src = TRACKS[track].src;
   audio.dataset.track = track;
   function $(id) { return document.getElementById(id); }
@@ -99,11 +100,17 @@ function initMusic() {
     update(u.now, u.dur, u.bar, true);
     update(u.xnow, u.xdur, u.xbar, track === 'xmas');
   }
-  function start() {
-    chosen = true;
+  function start(automatic = false, allowRetry = false) {
+    autoPlaying = automatic;
+    retryOnClick = false;
     var p = audio.play();
     if (p && p.catch) p.catch(function (error) {
-      if (error.name === 'AbortError') return;
+      if (error.name === 'AbortError' || !audio.paused) return;
+      if (allowRetry && autoPlaying && error.name === 'NotAllowedError' && inChristmas && track === 'xmas') {
+        retryOnClick = true;
+        paint();
+        return;
+      }
       var u = ui();
       u.play.title = '播放失败，请再点一次';
       if (u.xplay && track === 'xmas') u.xplay.title = u.play.title;
@@ -119,12 +126,12 @@ function initMusic() {
   function seek(r) {
     var d = audio.duration;
     if (!d || !isFinite(d)) return;
-    chosen = true;
     audio.currentTime = r * d;
     tick();
   }
   function otherTrack() { return track === 'base' ? 'xmas' : 'base'; }
   function selectTrack(next, playNow) {
+    retryOnClick = false;
     track = next;
     audio.dataset.track = track;
     audio.src = TRACKS[track].src;
@@ -134,14 +141,26 @@ function initMusic() {
     tick();
   }
   function syncPage() {
-    // 尚未操作播放器时，首次打开特辑预选圣诞曲，仍需手动播放。
-    if (!chosen && track === 'base' && audio.paused && $('bgmXmas')) {
-      selectTrack('xmas', false);
-      return;
+    const wasChristmas = inChristmas;
+    inChristmas = !!$('bgmXmas');
+    if (wasChristmas && !inChristmas) {
+      retryOnClick = false;
+      if (autoPlaying) audio.pause();
+      autoPlaying = false;
+    }
+    // 不打断用户手动播放的曲目，也不因页内跳转重新播放。
+    if (inChristmas && !wasChristmas && audio.paused) {
+      if (track !== 'xmas') selectTrack('xmas', false);
+      start(true, true);
     }
     paint();
     tick();
   }
+  // 直接打开链接时浏览器可能拦截有声播放，等用户点击正文后再试一次。
+  document.addEventListener('click', function (e) {
+    if (!retryOnClick || !audio.paused || e.target.closest('a, #bgm, #bgmXmas')) return;
+    start(true);
+  });
   // 左下角悬浮条
   var chip = $('bgmFold'), close = $('bgmClose'), panel = $('bgmPanel');
   var play = $('bgmPlay'), loop = $('bgmLoop');
@@ -150,7 +169,6 @@ function initMusic() {
   close.addEventListener('click', function () { st.collapsed = true; save(); paint(); });
   play.addEventListener('click', togglePlay);
   $('bgmSwitch').addEventListener('click', function () {
-    chosen = true;
     selectTrack(otherTrack(), !audio.paused);
   });
   loop.addEventListener('click', toggleLoop);

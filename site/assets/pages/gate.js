@@ -125,7 +125,7 @@ function startWalk(scene,door,lines,days,roadModule) {
   const dateSpan=(days[0]?.dateLong||'2026.10.23')+' — '+(days[dayCount-1]?.dateLong||'2026.12.25').slice(5)+'　·　'+dayCount+' 场';
   scene.innerHTML = `
     <canvas aria-hidden="true"></canvas>
-    <header><a href="#/">‹　返回</a><h1>明日へ</h1><span>HINOME</span></header>
+    <header><a href="#/extras">‹　番外編</a><h1>明日へ</h1><span>HINOME</span></header>
     <div class="gate-dyn" aria-hidden="true"></div>
     <div class="gate-wishes" aria-hidden="true"></div>
     <div class="gate-chapter" aria-hidden="true"><b></b><small></small></div>
@@ -1473,7 +1473,7 @@ function startWalk(scene,door,lines,days,roadModule) {
   bar.oninput=()=>{elapsed=Number(bar.value);setRunning(false);draw();};
   function key(e){
     if(document.querySelector('#noticeDlg:not([hidden]), #searchDlg:not([hidden])'))return;
-    if(e.key==='Escape')location.hash='#/';
+    if(e.key==='Escape')location.hash='#/extras';
     if(e.code==='Space' && !e.repeat && !e.target.closest('input,button,a')){
       e.preventDefault();setRunning(!running);
     }

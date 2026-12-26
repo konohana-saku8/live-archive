@@ -5,12 +5,47 @@ import { esc, num } from '../core/format.js';
 /* ---------- about ---------- */
 function renderAbout() {
   var diaryN = D.meta.diaryCount || (D.diary ? D.diary.length : 0);
-  app.innerHTML =
-    '<section class="about">' +
-      '<div class="kicker">ABOUT THIS ARCHIVE</div>' +
-      '<h2>关于<span class="accent">这份存档</span></h2>' +
-      '<p class="about-lead">把 <b>' + esc(D.meta.streamer) + '</b> 直播里说过的话留下来：逐字稿、每场日记、' +
-        '值得单独记下的段落。中日对照，按场次整理，可全文检索。</p>' +
+  app.innerHTML = `
+    <section class="about about-profile" aria-labelledby="hinome-title">
+      <div class="kicker">01　／　角色设定</div>
+      <div class="hinome-profile">
+        <div>
+          <h1 id="hinome-title">${esc(D.meta.streamer)}</h1>
+          <p class="about-lead">《最终幻想 XIV》的<span class="accent">光之战士</span></p>
+          <dl>
+            <dt>日语名</dt><dd lang="ja">火羽ひのめ</dd>
+            <dt>中文名</dt><dd>待定（出道时）</dd>
+            <dt>首次试播</dt><dd>2021 年 1 月 26 日</dd>
+          </dl>
+        </div>
+        <figure class="hinome-debut">
+          <a href="brand/hinome-debut.png" target="_blank" rel="noopener" aria-label="查看火羽初代立绘原图">
+            <img src="brand/hinome-debut.png" width="320" height="452" alt="火羽初代全身立绘，双马尾配红色花饰，身穿红金色花纹短裙与红靴">
+          </a>
+          <figcaption>初代立绘<small>图源 · 导游的 NGA 出道帖</small></figcaption>
+        </figure>
+      </div>
+      <div class="hinome-origin">
+        <h3>从「TT 式」到 B 站</h3>
+        <p>那时，《最终幻想 XIV》国际服刚更新。高难副本 12S 里有一段需要全队配合走位，稍不留神就会损失不少输出。一位中国玩家在 B 站分享了<a href="https://b23.tv/16LWgH" target="_blank" rel="noopener">一套新打法</a>。很快，国际服的队伍招募里到处都写着「TT 式」「bilibili lion」「中国式」。</p>
+        <p>火羽和野队靠这套打法过了 12S。她想向中国玩家道谢，就在 B 站私信了「导游」，请教怎么开直播。导游问她要不要也听听字幕组和收益的事，她说先试播，其他的以后再聊。</p>
+        <blockquote>
+          <p><b>火羽</b>我真的很希望来 bilibili 交朋友，认识中国的光之战士！</p>
+          <p><b>导游</b>愿母水晶的加护保佑你！</p>
+          <p><b>火羽</b>难道……导游桑也是光之战士吗！！！</p>
+        </blockquote>
+        <small>节选自 47svg 于 2021 年 1 月 26 日发布的 <a href="https://bbs.nga.cn/read.php?tid=25277396&amp;rand=57" target="_blank" rel="noopener">NGA 出道介绍帖 ↗</a></small>
+      </div>
+      <div class="hinome-links">
+        <a href="https://space.bilibili.com/2094031249" target="_blank" rel="noopener">B 站主页 ↗</a>
+        <a href="https://live.bilibili.com/22748536" target="_blank" rel="noopener">直播间 22748536 ↗</a>
+      </div>
+    </section>
+    <section class="about about-archive" aria-labelledby="archive-title">
+      <div class="kicker">02　／　ABOUT THIS ARCHIVE</div>
+      <h2 id="archive-title">关于<span class="accent">本站</span></h2>
+      <p class="about-lead">这里收藏了 ${esc(D.meta.streamer)} 的直播逐字稿、每场日记和摘录。中日对照，按场次整理，支持全文检索。</p>
+      <p>本站由个人维护，与主播本人及哔哩哔哩官方无关。</p>` +
       '<div class="facts">' +
         '<div><b>' + D.meta.sessionCount + '</b><span>场直播</span></div>' +
         '<div><b>' + num(D.meta.total) + '</b><span>条记录</span></div>' +
@@ -18,14 +53,6 @@ function renderAbout() {
         '<div><b>' + diaryN + '</b><span>篇日记</span></div>' +
         '<div><b>' + (D.meta.dynamicCount || 0) + '</b><span>条动态</span></div>' +
         '<div class="range">' + D.meta.firstDate + ' — ' + D.meta.lastDate + '</div>' +
-      '</div>' +
-
-      '<div class="box"><h3>主播与直播</h3>' +
-        '<p>主播 <b>' + esc(D.meta.streamer) + '</b>　B 站主页：' +
-          '<a href="https://space.bilibili.com/2094031249" target="_blank" rel="noopener">space.bilibili.com/2094031249</a></p>' +
-        '<p>直播间：' +
-          '<a href="https://live.bilibili.com/22748536" target="_blank" rel="noopener">live.bilibili.com/22748536</a></p>' +
-        '<p>本站是个人维护的非官方记录，与主播本人、B 站官方均无关。</p>' +
       '</div>' +
 
       '<div class="box"><h3>这里有什么</h3>' +
@@ -36,7 +63,7 @@ function renderAbout() {
       '</div>' +
 
       '<div class="box warn"><h3>引用前请留意</h3>' +
-        '<p>逐字稿与译文由自动识别、自动翻译生成；11 月 16 日起的场次已逐条人工校对，更早场次尚未逐条校对，仍可能有误听、断句和专名偏差。' +
+        '<p>逐字稿与译文由自动识别、自动翻译生成。11 月 16 日起的场次已逐条人工校对，更早场次尚未逐条校对，仍可能有误听、断句和专名偏差。' +
           '逐字稿适合当检索索引，不是可靠引文。</p>' +
         '<p>日记与摘录经人工整理，仍可能与原话有出入。要确认她到底说了什么，请回原直播核对。</p>' +
         '<p>直播内容的著作权归主播所有。若主播或相关权利人要求，本站会删除相应内容。</p>' +

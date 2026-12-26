@@ -83,7 +83,7 @@ function makeQuoteCard(q, btn) {
     x.textBaseline = 'top';
     x.fillStyle = '#ff9a6a';
     x.font = '600 19px "Microsoft YaHei", sans-serif';
-    x.fillText('火羽ひのめ · 直播存档', PAD, 62);
+    x.fillText(D.meta.title, PAD, 62);
     x.fillStyle = '#d2c7be';
     x.font = '500 18px "Microsoft YaHei", sans-serif';
     x.fillText(q.date.replace('-', '.') + '  ' + q.t + '   ·   ' + q.tag, PAD, 94);

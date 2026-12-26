@@ -1,6 +1,8 @@
+import { renderExtras } from '../pages/extras.js';
 import { renderGate } from '../pages/gate.js';
 import { renderChristmas } from '../pages/christmas.js';
 import { renderStats } from '../pages/stats.js';
+import { D } from './data.js';
 import { app, beginPage, quiet } from './view.js';
 import { renderQuotes } from '../pages/quotes.js';
 import { renderTimeline } from '../pages/timeline.js';
@@ -31,9 +33,16 @@ function parseHash() {
 }
 
 function setNav(view) {
+  const navView = view === 'gate' || view === 'christmas' ? 'extras' : view;
+  let pageTitle = '';
   document.querySelectorAll('.nav a').forEach(function (a) {
-    a.classList.toggle('on', a.getAttribute('data-nav') === view);
+    const active = a.dataset.nav === navView;
+    a.classList.toggle('on', active);
+    if (active && view !== 'home') pageTitle = a.firstChild.textContent.trim();
   });
+  if (view === 'gate') pageTitle = '明日へ';
+  if (view === 'christmas') pageTitle = '圣诞特辑';
+  document.title = pageTitle ? pageTitle + ' · ' + D.meta.title : D.meta.title;
   // 首页标记只作用于文案层样式；壁纸全站统一由加载时的随机脚本选定，
   // 圣诞专栏单独切到圣诞背景（由 body.is-christmas 覆盖 --scene）
   document.body.classList.toggle('is-home', view === 'home');
@@ -55,6 +64,7 @@ function route() {
       (r.q.focus ? '?focus=' + encodeURIComponent(r.q.focus) : ''));
     return;
   }
+  else if (r.view === 'extras') { setNav('extras'); renderExtras(); }
   else if (r.view === 'gate') { setNav('gate'); renderGate(); }
   else if (r.view === 'timeline') { setNav('timeline'); renderTimeline(); }
   else if (r.view === 'stats') { setNav('stats'); renderStats(); }

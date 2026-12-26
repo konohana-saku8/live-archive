@@ -23,7 +23,9 @@ function renderQuotes(query) {
     return;
   }
 
-  var all = D.quotes;
+  // 场次编号按开播时间递增，场内时间为 HH:MM:SS。筛选和跳转共用倒序副本。
+  const all = D.quotes.slice().sort((a, b) => b.s - a.s || b.t.localeCompare(a.t));
+  state.all = all;
   var focusId = query.focus || '';
   var focusQ = focusId ? all.filter(function (x) { return x.id === focusId; })[0] : null;
   if (focusQ) { state.tag = '全部'; state.qs = 'all'; }
@@ -155,7 +157,7 @@ function quoteCard(q) {
 
 // 筛选时重建结果，触底时只追加下一批，保留已有节点和文字选区。
 function renderQuoteList(limit = QBATCH) {
-  state.qList = D.quotes.filter(q=>
+  state.qList = state.all.filter(q=>
     (state.tag === '全部' || qTags(q).includes(state.tag)) &&
     (state.qs === 'all' || String(q.s) === state.qs));
   state.qShown = 0;

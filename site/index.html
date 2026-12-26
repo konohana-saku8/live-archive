@@ -34,9 +34,10 @@
   Promise.all(jobs).then(function () { location.reload(); });
 })();
 </script>
-<link rel="icon" href="brand/favicon.png" sizes="any">
-<link rel="apple-touch-icon" href="brand/favicon.png">
-<link rel="mask-icon" href="brand/avatar.svg" color="#ff7a45">
+<link rel="icon" href="brand/favicon.png?v=suzu" type="image/png" sizes="256x256">
+<link rel="icon" href="brand/favicon-suzu.svg" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="brand/favicon.png?v=suzu">
+<link rel="mask-icon" href="brand/suzu-mask.svg" color="#c42137">
 <!-- 双主题：默认直播间云纹亮色（pink），可切到经典暗色（classic）。
      两套样式都收在同一份 style.css 里，按 html[data-theme] 作用域生效；
      选择存在 localStorage，这里在样式加载前先定好，避免闪一下。 -->
@@ -114,7 +115,7 @@
     <a href="#/timeline" data-nav="timeline">时间线</a>
     <a href="#/archive" data-nav="archive">存档</a>
     <a href="#/stats" data-nav="stats">数据</a>
-    <a href="#/christmas" data-nav="christmas">圣诞特辑</a>
+    <a href="#/extras" data-nav="extras" lang="ja">番外編</a>
     <a href="#/about" data-nav="about">关于</a>
   </nav>
   <button class="nav-theme is-pink" id="themeToggle" type="button" aria-label="切换到经典暗色主题" title="切换到经典暗色主题" aria-pressed="true">
@@ -138,7 +139,7 @@
 <footer class="foot">
   <div class="foot-top">
     <div class="foot-id">
-      <strong>{{STREAMER}} · 直播存档</strong>
+      <strong>{{TITLE}}</strong>
       <span>非官方粉丝整理 · 中日对照的逐字稿、日记、摘录与动态</span>
     </div>
     <div class="foot-links">

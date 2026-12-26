@@ -8,7 +8,7 @@ export function renderChristmas() {
   const tok = pageTok;
   app.innerHTML = `<section class="hero hero-sm christmas-preview">
     <div class="hero-copy">
-      <div class="kicker">CHRISTMAS 2026　·　圣诞特辑</div>
+      <div class="kicker"><a href="#/extras" lang="ja">‹ 番外編</a>　·　CHRISTMAS 2026</div>
       <h1>把<span class="accent">明天见</span>攒成永远</h1>
       <p class="lead">また明日を、ひとつずつ。</p>
       <p>圣诞前四天的礼拜堂、平安夜那句不用发誓的约定，还有圣诞夜的生日与线上派对。</p>
