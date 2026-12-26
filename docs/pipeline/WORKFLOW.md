@@ -18,7 +18,7 @@
    - 末行 `场次 N · 新增/更新 W · 未变 U · 清掉 R · 记录 T 条` 是汇总，`清掉` 就是 `移除` 的文件数。**R 必须是 0**；一旦出现「移除」，立刻停，先查 DB 路径 / 时间窗 / 场次切分，别继续构建或提交（见坑 1、坑 5）。
    - `移除` 的常见原因：配置指到了旧的 / 空的 DB；库被替换或截断；`time_window` 改窄把已导出的场次挡掉；`session_gap_min` 改变导致场次文件名变了。已提交的文件可以用 `git checkout -- site/data/sessions/<文件>` 恢复。
    - **编辑器只读 `site/data/sessions/*.json`，不会自己从 DB 导出**；不跑这一步，编辑器左栏永远看不到今天的场次。
-2. **刷新数据页**。按 [日常归档技能第 3 步](../../.skills/live-archive-daily/SKILL.md) 依次执行动态导出、统计临时快照与历史融合。手机相关命令用 `--ssh auto`，编辑器 Pull 自动发现。检查连接用 `python tools/phone.py`，见 [手机连接](PHONE.md)。离线时跳过刷新并说明，保留现有统计。
+2. **刷新数据页**。按 [采集说明第 3 步](../../.skills/live-archive-daily/references/collection.md) 依次执行动态导出、统计临时快照与历史融合。手机相关命令用 `--ssh auto`，编辑器 Pull 自动发现。检查连接用 `python tools/phone.py`，见 [手机连接](PHONE.md)。离线时跳过刷新并说明，保留现有统计。
 3. **开编辑器**：`npm run editor`（已在运行时刷新窗口）。
    - 手机端刚采集完的话，先在右侧上下文抽屉点「⇣ 拉取手机库」，把新 SC / 弹幕追加到本机 DB（手机需在线；只追加，重复点不会翻倍）。
    - 左栏选场次 → 中间栏勾选逐字稿行 → 右侧填 title / tag / note → 保存

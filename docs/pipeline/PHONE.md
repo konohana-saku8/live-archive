@@ -24,7 +24,7 @@
 ## 日常使用
 
 - 编辑器 Pull 使用自动发现，成功提示显示此次连接的 IP。手机 SQLite 以只读模式打开，本机增量写入。
-- 在 `config.toml` 的 `[capture]` 中设置 `ssh = "auto"`。旧配置中的默认手机别名也会自动转为发现模式。显式传 `--ssh auto` 可直接启用，`--db PATH` 优先使用本地库。导出顺序见[日常归档技能](../../.skills/live-archive-daily/SKILL.md)第 3 步。
+- 在 `config.toml` 的 `[capture]` 中设置 `ssh = "auto"`。旧配置中的默认手机别名也会自动转为发现模式。显式传 `--ssh auto` 可直接启用，`--db PATH` 优先使用本地库。导出顺序见[采集说明第 3 步](../../.skills/live-archive-daily/references/collection.md)。
 - 连接验证和 Pull 成功后，在本机 `~/.live-archive/phone.json` 缓存地址及 Windows 可取得的网卡 MAC。下次先请求该地址的 `/api/health`（HTTP 8765）。若不可用，再按 MAC 查 Windows 已有的 ARP 记录并验证候选地址。手机换网后接口里的 `lan_ip` 可能过期，始终使用实际应答地址。
 - 上述方式未命中时发送 live-capture 的 UDP 8766 发现请求，并向 PC 工具缓存的地址补发同一请求。只接受带正确应用标识的私网应答，使用应答源 IP。返回的 HTTP 端口与 SSH 端口用途不同。
 - SSH 使用独立配置和固定公钥校验，发现请求不发送口令。手机重装或主机密钥变化时，需要在手机上重新核实公钥。
