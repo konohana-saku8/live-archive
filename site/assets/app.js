@@ -1,3 +1,4 @@
+import { mountCountdown } from './features/countdown.js';
 import { initLanguage } from './core/i18n.js';
 import { initQuoteActions } from './features/quote-card.js';
 import { startRouter } from './core/router.js';
@@ -10,6 +11,7 @@ import { initOffline } from './features/offline.js';
 import { initTheme } from './features/theme.js';
 
 initLanguage();
+mountCountdown(document.querySelector('.milestones'));
 initQuoteActions();
 startRouter();
 initNotice();

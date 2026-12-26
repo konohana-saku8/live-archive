@@ -1,5 +1,4 @@
 import { ui, tr, monthName, weekday } from '../core/i18n.js';
-import { extrasHTML } from './extras.js';
 import { esc, num, slotBadge, slotOf, tagStyle, tcolor, tname } from '../core/format.js';
 import { byDay, dayKeys, pad2 } from '../core/calendar.js';
 import { D } from '../core/data.js';
@@ -155,7 +154,6 @@ function renderHome() {
   function cv(n) { return '<span class="cv" data-n="' + n + '">' + (state.counted ? num(n) : '0') + '</span>'; }
 
   app.innerHTML =
-    extrasHTML(true) +
     '<section class="hero">' +
       // 主播入口放在首屏最上面：想看现场、想核对记录，第一眼就能出去
       // 直播间块用直播封面，主页块用主播头像，不再额外写一行说明
