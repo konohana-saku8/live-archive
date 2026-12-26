@@ -41,3 +41,5 @@
 
 .quest-post .quest-translation{border-top:1px dashed var(--line-strong);margin-top:14px;padding-top:12px;line-height:1.95;font-family:var(--sans)}
 .quest-translation>span{display:block;font-size:12px;font-weight:600;letter-spacing:.12em;color:var(--fire);margin-bottom:4px}
+.quest-related{display:block;max-width:680px;margin:28px auto 0;padding:18px 0;border-top:1px solid var(--line-strong);line-height:1.8}
+.quest-cover h1{text-wrap:balance}
