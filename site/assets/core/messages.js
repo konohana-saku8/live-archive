@@ -1,6 +1,7 @@
 // 中文界面文案 → 日本語、English。仅用于控件与页面说明。
 export default {
   "直播档案": ["配信記録","Streams"],
+  "直播存档": ["配信アーカイブ","Stream Archive"],
   "首页": ["ホーム","Home"],
   "日记": ["日記","Diary"],
   "摘录": ["抜粋","Excerpts"],

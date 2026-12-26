@@ -24,7 +24,7 @@ export function weekday(day) {
   return tr(day,'月火水木金土日'[i],['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]);
 }
 export function siteTitle(original) {
-  return tr(original,'ひの録｜火羽ひのめ 配信アーカイブ','ひの録 | Hibane Hinome Stream Archive');
+  return tr(original,'火羽ひのめ 配信アーカイブ','Hibane Hinome Stream Archive');
 }
 
 export function initLanguage() {
