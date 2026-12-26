@@ -363,3 +363,4 @@ html[data-theme] .word-gate .gate-memory{
   .gate-roll-head b{font-size:17px}
   .gate-roll-name{font-size:11px;line-height:1.55}
 }
+.gate-retry{padding:.5em 1em;border:1px solid var(--line-strong);border-radius:2em;background:var(--paper);color:var(--fire);cursor:pointer}

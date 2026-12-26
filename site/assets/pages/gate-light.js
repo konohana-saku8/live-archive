@@ -109,15 +109,26 @@ export function embers(c,{w,h,x,base,width,height,beat,reduce,interval}){
     }
   }
   if(focus && beat<197){
-    c.globalAlpha=focus*(1-smooth((beat-193)/4));
-    c.shadowBlur=14;c.shadowColor='#ff812e';c.strokeStyle='#ffe09f';
-    c.lineWidth=Math.max(1,width*.006);
-    for(let i=0;i<3;i++){
-      c.beginPath();c.arc(cx,cy,width*[.19,.295,.356][i],-Math.PI/2,-Math.PI/2+Math.PI*2*smooth((beat-182-i*2)/5));c.stroke();
+    const ringA=focus*(1-smooth((beat-193)/4));
+    if(ringA>.004){
+      // 门纹光环分两层描边代替 shadowBlur：大画布上逐帧重算模糊远贵于多描一遍同样路径。
+      c.globalAlpha=ringA;
+      c.strokeStyle='rgba(255,129,46,.34)';
+      for(const glowPass of [1,0]){
+        c.lineWidth=glowPass?Math.max(5,width*.028):Math.max(1,width*.006);
+        if(!glowPass)c.strokeStyle='#ffe09f';
+        for(let i=0;i<3;i++){
+          const end=-Math.PI/2+Math.PI*2*smooth((beat-182-i*2)/5);
+          if(end<=-Math.PI/2+.0001)continue;
+          c.beginPath();c.arc(cx,cy,width*[.19,.295,.356][i],-Math.PI/2,end);c.stroke();
+        }
+      }
     }
     // 山茶花心的四瓣红结与金铃在门缝亮起前显现。
     c.save();
     c.globalAlpha=smooth((beat-187)/2)*(1-smooth((beat-193)/1.5));
+    c.shadowBlur=14;c.shadowColor='#ff812e';c.strokeStyle='#ffe09f';
+    c.lineWidth=Math.max(1,width*.006);
     c.translate(cx,cy);
     c.scale(width/600,width/600);
     c.lineWidth=2.5;

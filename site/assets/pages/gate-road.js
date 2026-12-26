@@ -17,7 +17,7 @@ export const journey=glideDistance(190);
 export function makeRoad(door,days,names) {
   const canvas=document.createElement('canvas');
   const context=canvas.getContext('webgl2',{alpha:true,antialias:false});
-  if(!context)return null;
+  if(!context)throw Object.assign(new Error('WebGL 2 unavailable'),{code:'NO_WEBGL2'});
   const renderer=new T.WebGLRenderer({canvas,context,alpha:true,antialias:false});
   const info=context.getExtension('WEBGL_debug_renderer_info');
   const software=info && /swiftshader|llvmpipe/i.test(context.getParameter(info.UNMASKED_RENDERER_WEBGL));
@@ -51,28 +51,101 @@ export function makeRoad(door,days,names) {
     scene.add(mesh);
     return mesh;
   }
-  const length=journey+32;
-  box(0,-.19,length/2,180,.18,length,0x918587);
-  box(0,-.07,length/2,5.44,.1,length,0x65545a);
-  for(let i=0;i<length;i++) {
-    for(let j=-1;j<=1;j++){
-      box(j*1.65,-.06,i+.5,1.64,.12,.98,[0xd0bfb0,0xdacabc,0xc9b8ad,0xd2c4bd][(i*7+j*j+i%3)%4]);
+  const length=journey+32, span=6.7;
+  // 暖白石材铺面，嵌线和菱花与廊柱同节距。薄透表面覆盖镜像通道。
+  const tile=document.createElement('canvas');
+  tile.width=2048;tile.height=1024;
+  const c=tile.getContext('2d');
+  c.translate(1024,0);c.scale(1024/6.7,1024/6.7);
+  c.fillStyle='#bbb6c1';c.fillRect(-7,0,14,6.7);
+  c.fillStyle='#fff7eb';c.fillRect(-2.54,0,5.08,6.7);
+  for(const side of [-1,1]){
+    c.fillStyle='#a77a44';
+    for(const x of [2.46,2.59,4.15])c.fillRect(side*x-.015,0,.03,6.7);
+    c.fillStyle='#76637b';c.fillRect(side*2.72-.06,0,.12,6.7);
+  }
+  c.strokeStyle='#877d8555';c.lineWidth=.012;
+  for(let i=0;i<4;i++)c.strokeRect(-7,i*1.675,14,1.675);
+  for(const x of [-1.68,1.68])c.fillRect(x,0,.009,6.7);
+  c.translate(0,3.35);c.rotate(Math.PI/4);
+  c.strokeStyle='#b9965b';c.lineWidth=.024;
+  for(const r of [.24,.37])c.strokeRect(-r,-r,r*2,r*2);
+  const paving=new T.CanvasTexture(tile);
+  paving.colorSpace=T.SRGBColorSpace;
+  paving.wrapT=T.RepeatWrapping;
+  paving.repeat.y=length/span;
+  paving.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+  const floor=new T.Mesh(new T.PlaneGeometry(13.4,length),new T.MeshPhongMaterial({
+    map:paving,transparent:true,opacity:.64,specular:0xffefd4,shininess:52
+  }));
+  floor.rotation.x=-Math.PI/2;
+  floor.position.z=length/2;
+  floor.receiveShadow=true;
+  floor.renderOrder=-2;
+  scene.add(floor);
+
+  // 尖拱的两半共用同一条三次曲线。外框、金线和内肋沿中轴重复。
+  const pillars=[];
+  for(let z=5;z<length;z+=span){
+
+    for(const side of [-1,1]){
+      const x=side*4.85, h=5.15;
+      pillars.push({x,z,h});
+      box(x,h/2,z,.48,h,.48,0xfff5df);
+      box(x,.12,z,.91,.24,.91,0x807482);
+      box(x,.39,z,.74,.34,.74,0xd4c5b8);
+      box(x,.58,z,.8,.09,.8,0xb99655);
+      box(x,.7,z,.62,.16,.62,0xfff5e6);
+      box(x,h,z,.96,.21,.96,0xf4e4d0);
+      box(x,h-.19,z,.76,.16,.76,0xd5bda5);
+      box(x,h+.15,z,1.02,.08,1.02,0xb78d4f);
+      for(const y of [.8,h-.45,h-.32])box(x,y,z,.57,.052,.57,0xd3a24f);
+      for(const dx of [-.21,-.12,.12,.21])box(x+dx,h/2+.17,z+.25,.037,h-1.3,.045,0xe5d5c1);
+      // 朝内一面留深色石板衬托金色刻名。
+      box(x-side*.244,2.25,z,.012,2.8,.46,0x664354);
+      box(x,5.31,z+3.35,.46,.28,6.71,0xe9d6bf);
+      box(x,5.15,z+3.35,.5,.046,6.71,0xe2af58,trim);
     }
   }
-  const pillars=[];
-  for(const side of [-1,1]){
-    box(side*2.61,.04,length/2,.23,.14,length,0x70535a);
-    box(side*2.51,.115,length/2,.035,.016,length,0xffbe67,trim);
-    for(let z=5;z<length;z+=6.7){
-      const x=side*4.85, h=4.25+.3*Math.sin(z);
-      pillars.push({x,z,h});
-      box(x,h/2,z,.48,h,.48,0x9e5144);
-      box(x,.3,z,.77,.63,.77,0x534454);
-      box(x,h,z,.89,.19,.89,0x453644);
-      box(x,h+.15,z,.66,.12,.66,0x773f37);
-      for(const y of [.64,h-.33,h-.2])box(x,y,z,.55,.065,.55,0xe7a556);
-      box(x-side*.241,h/2,z,.016,h-.5,.025,0xf6bd75);
+
+  // 只实例化镜头前约 90 米内的拱肋。每跨一根柱子复用整组。
+  const vault=new T.Group();
+  scene.add(vault);
+  const count=14;
+  function rib(inset,width,depth,material){
+    const path=new T.Shape();
+    const r=4.85-inset, peak=9.35-inset;
+    path.moveTo(r,5.2);
+    path.bezierCurveTo(r,7.1-inset,2.55,peak-.83,0,peak);
+    path.lineTo(0,peak+width*1.25);
+    path.bezierCurveTo(2.55,peak-.83+width,r+width,7.1-inset,r+width,5.2);
+    path.closePath();
+    const geometry=new T.ExtrudeGeometry(path,{depth,bevelEnabled:false,curveSegments:16});
+    geometry.translate(0,0,-depth/2);
+    const mesh=new T.InstancedMesh(geometry,material,count*2);
+    for(const side of [-1,1]){
+      const m=new T.Matrix4().makeRotationY(side<0?Math.PI:0);
+      for(let i=0;i<count;i++)mesh.setMatrixAt(i*2+(side>0?1:0),m.setPosition(0,0,-i*span));
     }
+    mesh.userData.perBay=2;
+    vault.add(mesh);
+  }
+  rib(.24,.48,.36,new T.MeshLambertMaterial({color:0xfff5e4}));
+  rib(.18,.052,.39,new T.MeshBasicMaterial({color:0xf5c473}));
+  rib(-.09,.115,.46,new T.MeshLambertMaterial({color:0xeedac0}));
+  // 拱心的金环与四芒星，沿着中轴标记每一跨。
+  const star=new T.Shape();
+  star.moveTo(0,.48);
+  star.lineTo(.057,.068);star.lineTo(.27,0);star.lineTo(.057,-.068);
+  star.lineTo(0,-.48);star.lineTo(-.057,-.068);star.lineTo(-.27,0);star.lineTo(-.057,.068);
+  star.closePath();
+  const medallion=new T.MeshBasicMaterial({color:0xffde90});
+  for(const geometry of [new T.RingGeometry(.31,.335,40),new T.ShapeGeometry(star)]){
+    const mesh=new T.InstancedMesh(geometry,medallion,count);
+    const m=new T.Matrix4();
+    for(let i=0;i<count;i++)mesh.setMatrixAt(i,m.makeTranslation(0,8.67,-i*span));
+    mesh.userData.perBay=1;
+    vault.add(mesh);
   }
   // 12-24 声援里出现过的昵称刻在路旁石柱上：金漆阴刻，一柱两列，从启程处一路排到门前。
   // 只刻朝路心的一面：一面石壁正对镜头经过，一面刻字就够在整段路上读清。
@@ -161,15 +234,12 @@ export function makeRoad(door,days,names) {
     box(0,.08+i*.16,z,5.4-i*.16,.16,.48,0xaf9490);
     box(0,.14+i*.16,z+.236,5.4-i*.16,.022,.02,0xffcc86,trim);
   }
-  // 按路段裁剪阴影和主画面，长地面与路沿单独保留。
-  const chunks=new Map(), ground=[];
+  const chunks=new Map();
   for(const block of blocks){
-    if(block[5]>24){ground.push(block);continue;}
     const index=Math.floor(block[2]/18);
     if(!chunks.has(index))chunks.set(index,[]);
     chunks.get(index).push(block);
   }
-  batch(ground,stone,false).receiveShadow=true;
   const segments=Array.from(chunks,([index,items])=>({z:index*18,mesh:batch(items,stone,true)}));
   batch(trim,gold,false);
   const lights=batch(bulbs,new T.MeshBasicMaterial(),false);
@@ -191,22 +261,18 @@ export function makeRoad(door,days,names) {
     hinge.add(leaf);scene.add(hinge);hinges.push(hinge);
   }
 
-  const warm=new T.Color(0xffe7c7), cool=new T.Color(0x99acff), sunset=new T.Color(0xff9261);
-  const fogDay=new T.Color(0xffebce),fogNight=new T.Color(0x695573);
+  const warm=new T.Color(0xffe7c7), cool=new T.Color(0x99acff), sunset=new T.Color(0xffb489);
+  const fogDay=new T.Color(0xfff6df),fogNight=new T.Color(0x695573);
   let lastDay=-1, lastShadow=-1;
   renderer.shadowMap.autoUpdate=false;
+  renderer.autoClear=false;
   // 手绘物件放入世界坐标，按像素与石柱、灯、台阶一起做深度测试。
   // 同类物件共享一张纹理，远处不上传，半透明光晕按相机深度从远到近混合。
   const animatedTypes=new Set(['lantern','campfire','ema','piglet','kotatsu','stickers','prpr',
     'keychain','carp','goldfish','aquarium','onsen','fireworks','ramen','hotpot','omelette',
     'curry','potato','marshmallow','clock']);
   const artByType=new Map(), props=[], plane=new T.PlaneGeometry(1,1);
-  const grassGeometry=new T.BufferGeometry();
-  const grass=new T.Mesh(grassGeometry,new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true}));
-  grass.receiveShadow=true;
-  scene.add(grass);
-  let grassDepths=[];
-  function setScenery(items,tufts){
+  function setScenery(items){
     for(const mesh of props)scene.remove(mesh);
     props.length=0;
     for(const p of items){
@@ -229,41 +295,31 @@ export function makeRoad(door,days,names) {
       mesh.userData={entry,p};
       scene.add(mesh);props.push(mesh);
     }
-    const verts=[],colors=[];
-    tufts.sort((a,b)=>a.z-b.z);
-    grassDepths=tufts.map(t=>t.z);
-    for(const t of tufts){
-      const x=t.side*t.off,z=t.z,s=t.size;
-      const color=new T.Color(t.hue?0x6c7e64:0x929a78);
-      for(let j=-1;j<=1;j++){
-        verts.push(x-s*.1,-.1,z,x+s*.1,-.1,z,x+j*.47*s,(j?.82:1)*s-.1,z);
-        for(let k=0;k<3;k++)colors.push(color.r,color.g,color.b);
-      }
-    }
-    grassGeometry.dispose();
-    grassGeometry.setAttribute('position',new T.Float32BufferAttribute(verts,3));
-    grassGeometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
-    grassGeometry.computeVertexNormals();
-    grassGeometry.computeBoundingSphere();
   }
   function updateScenery(env){
+    const bay=Math.floor((env.distance-5+.5)/span);
+    vault.visible=bay>=0;
+    vault.position.z=5+bay*span;
+    for(const mesh of vault.children)mesh.count=Math.max(0,Math.min(count,bay+1))*mesh.userData.perBay;
     const front=env.distance-90;
     for(const {z,mesh} of segments){
       mesh.visible=z+18>=front && z<env.distance+8;
       mesh.castShadow=z+18>=env.distance-30 && z<env.distance+8;
     }
-    const start=grassDepths.findIndex(z=>z>=env.distance-48);
-    const end=grassDepths.findIndex(z=>z>=env.distance);
-    grassGeometry.setDrawRange(start*9,((end<0?grassDepths.length:end)-start)*9);
-    const stamp=Math.floor(env.beat*15);
+    const stamp=Math.floor(env.beat*12);
+    // 同类道具共用材质：每帧只按夜色刷一次颜色，不随网格数重复写 uniform 来源。
+    let painted=null;
     for(const mesh of props){
       const depth=env.distance-mesh.position.z;
       mesh.visible=depth>.1 && depth<85;
       if(!mesh.visible)continue;
       const {entry,p}=mesh.userData;
       const {c,size,material,animated}=entry;
+      if(material!==painted){
+        painted=material;
+        material.color.setRGB(1-.25*env.night,1-.21*env.night-.09*env.dusk,1-.12*env.dusk);
+      }
       const frame=animated ? stamp : 0;
-      material.color.setRGB(1-.25*env.night,1-.21*env.night-.09*env.dusk,1-.12*env.dusk);
       if(entry.stamp===frame || (entry.stamp!==-1 && depth>32))continue;
       entry.stamp=frame;
       const px=c.canvas.width/size;
@@ -279,9 +335,9 @@ export function makeRoad(door,days,names) {
     if(time>=214 || dt<=0 || dt>=.24)return;
     // 门前声援最密的一段还叠着星屑与弹幕，更早一点收紧三维分辨率；真机流畅时不会触发。
     const heavy=time>168 && time<200;
-    pressure=Math.max(0,pressure+(dt>(heavy?.03:.038)?1:-.5));
-    if(pressure>=(heavy?5:8) && quality>.56){
-      quality=Math.max(.56,quality-.16);
+    pressure=Math.max(0,pressure+(dt>(heavy?.026:.03)?1:-.5));
+    if(pressure>=(heavy?4:6) && quality>.56){
+      quality=Math.max(.56,quality-.12);
       pressure=0;
     }
   }
@@ -308,7 +364,7 @@ export function makeRoad(door,days,names) {
     key.intensity=Math.min(1,alt*5)*(1.2+alt*1.45)*(1-night*.48);
     sky.color.copy(warm).lerp(cool,night);
     sky.intensity=1.52-night*.81+.4*(1-alt);
-    scene.fog.color.copy(fogDay).lerp(sunset,dusk*.54).lerp(fogNight,night);
+    scene.fog.color.copy(fogDay).lerp(sunset,dusk*.28).lerp(fogNight,night);
     gold.color.setScalar(.65+.35*night);
     for(const material of engravings)material.color.setScalar(.76+.24*night);
     scene.fog.density=.022+.014*Math.max(0,1-beat/21);
@@ -319,15 +375,32 @@ export function makeRoad(door,days,names) {
     }
     // 门完全打开后太阳方位及投影物不再变化，镜头前移不必重新生成阴影；
     // 走路前进只有几米每秒，阴影降到约十帧一次也看不出滞后，太阳落到地平线下时直接跳过。
-    const shadowFrame=Math.floor(Math.min(beat,205)*(software?6:(beat>168&&beat<200?5:10)));
+    const shadowFrame=Math.floor(Math.min(beat,205)*(software?5:(beat>168&&beat<200?4:8)));
     if(shadowFrame!==lastShadow){
       lastShadow=shadowFrame;
       if(alt>.04)renderer.shadowMap.needsUpdate=true;
     }
+    // 在同一深度缓冲内先画地面以下的镜像，再铺半透明石材。
+    // 镜像只占画面下部，沿用主场景的实例、纹理，不重复生成阴影贴图。
+    renderer.clear();
+    const shadowDirty=renderer.shadowMap.needsUpdate;
+    renderer.shadowMap.needsUpdate=false;
+    key.shadow.intensity=0;
+    floor.visible=false;
+    scene.scale.y=-1;
+    renderer.setScissor(0,0,width,Math.ceil(height*(1-horizon/h)));
+    renderer.setScissorTest(true);
+    renderer.render(scene,camera);
+    renderer.setScissorTest(false);
+    renderer.clearDepth();
+    scene.scale.y=1;
+    floor.visible=true;
+    key.shadow.intensity=1;
+    renderer.shadowMap.needsUpdate=shadowDirty;
     renderer.render(scene,camera);
   }
   function dispose(){
-    const assets=new Set([art,key.shadow]);
+    const assets=new Set([art,key.shadow,paving]);
     for(const material of engravings)assets.add(material.map);
     for(const {material} of artByType.values()){assets.add(material.map);assets.add(material);}
     scene.traverse(obj=>{

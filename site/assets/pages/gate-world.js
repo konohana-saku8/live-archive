@@ -60,25 +60,6 @@ export function paintFireflies(c,w,h,s) {
   c.fill();c.restore();
 }
 
-// 投影两扇门的垂直窄条，铰链固定在两侧，靠近镜头的门沿会自然变高。
-export function openLeaves(c,image,x,y,w,h,p) {
-  const angle=p*1.51;
-  const edge=u=>1/(1+.28*u*Math.sin(angle));
-  const pos=u=>w*.5*(1-u*Math.cos(angle))*edge(u);
-  const n=Math.min(64,Math.max(12,Math.ceil(w/16)));
-  for(const side of [-1,1]){
-    c.save();c.translate(x,y+h*.63);c.scale(side,1);
-    for(let i=0;i<n;i++){
-      const u=i/n,v=(i+1)/n,hh=h*edge(u);
-      const from=pos(v),width=pos(u)-from;
-      if(width<=0 || from>c.canvas.width/2)continue;
-      c.drawImage(image,image.naturalWidth*(1-v/2),0,image.naturalWidth/(2*n),image.naturalHeight,
-        from,-hh*.63,width+.8,hh);
-    }
-    c.restore();
-  }
-}
-
 export function ridge(c,w,h,base,amplitude,phase,color) {
   c.beginPath();c.moveTo(0,base);
   for(let i=0;i<=110;i++){

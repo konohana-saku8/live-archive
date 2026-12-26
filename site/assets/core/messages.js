@@ -213,7 +213,6 @@ export default {
   "行进进度": ["進行状況","Progress"],
   "静音": ["ミュート","Mute"],
   "有声": ["音声あり","Sound on"],
-  "切换至二维参道": ["2D 参道に切り替え","Switch to 2D"],
   "动态　打开原动态": ["投稿　元の投稿を開く","Open original post"],
   "回到原稿": ["原文に戻る","Back to transcript"],
   "开启声音": ["音声をオン","Unmute"],

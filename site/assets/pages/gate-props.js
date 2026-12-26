@@ -1,8 +1,7 @@
 import { memories, accents, dynamicScenes, paintMemory } from './gate-memories.js';
-// 参道两侧的参照物与草丛：画面都取自直播里聊过的东西。
+// 参道两侧的参照物：画面都取自直播里聊过的东西。
 // 每个物件以「底边中点为原点、向上为负 y、世界单位」绘制，按透视缩放后贴到地面上。
 const TAU = Math.PI * 2;
-const clamp = n => Math.max(0, Math.min(1, n));
 function rgb(r, g, b, a = 1) {
   return 'rgba(' + Math.round(r) + ',' + Math.round(g) + ',' + Math.round(b) + ',' + a + ')';
 }
@@ -419,15 +418,8 @@ function kotatsu(c, env) {
 }
 
 const ART = { camellia, lantern, ema, sake, campfire, piglet, snowman, apples, postbox, books, pumpkin, kotatsu };
-// 每种物件的大致半宽（世界单位），用于屏幕外裁剪与地面阴影。
-const HALF = { camellia: 1.2, lantern: .62, ema: .86, sake: .74, campfire: .7, piglet: .72, snowman: .64, apples: .78, postbox: .4, books: .5, pumpkin: .68, kotatsu: .78 };
 // 内侧一排参照物离路中心线的距离：路沿（2.5）与石柱（4.8）之间。
 const OFF = { camellia: 3.75, lantern: 3.25, ema: 3.55, sake: 3.42, campfire: 3.18, piglet: 3.12, snowman: 3.22, apples: 3.32, postbox: 3.32, books: 3.2, pumpkin: 3.12, kotatsu: 3.45 };
-
-const hash = (i, k) => {
-  const v = Math.sin(i * 127.1 + k * 311.7 + 17.3) * 43758.5453;
-  return v - Math.floor(v);
-};
 
 // 每个回忆只排一次。日期相同的两件放在路的两边，空出的路段留给景物。
 export function buildProps(days, stop, travel, glideDistance, portrait) {
@@ -477,89 +469,15 @@ export function buildProps(days, stop, travel, glideDistance, portrait) {
       put(entry.type,side,Math.max(stop+1,z),{...entry,slot:z<stop+1?days.length-3:i});
       side=-side;
     }
-    // 花树、石灯、草丛作为路景，避开手绘主角。
+    // 花树、石灯作为路景，避开手绘主角。
     if(z>stop+1 && types.length<2 && i%2===0)put(i%6?'camellia':'lantern',types.length?side:-side,z+2);
   }
   return list.sort((a,b)=>a.z-b.z);
 }
 
-export function buildGrass(f, stop, travel) {
-  const list = [];
-  const maxZ = stop + travel + 6;
-  // 草丛沿路撒得密一些，近处的草叶不断从脚边掠过，掠过速度一眼就看得出来。
-  const count = Math.round(maxZ * 2.6);
-  for (let i = 0; i < count; i++) {
-    const r1 = hash(i, 3), r2 = hash(i, 4), r3 = hash(i, 5);
-    const side = r2 < .5 ? -1 : 1;
-    // 一部分贴着路沿，一部分散在路沿与石柱之间
-    const off = r3 < .45 ? 2.78 + r3 * 1.1 : 3.4 + (r3 - .45) * 4.4;
-    list.push({ z: 1.2 + r1 * (maxZ - 1.2), side, off, size: .2 + r1 * .3, hue: r3 > .46, ph: r1 * 6.3 });
-  }
-  return list;
-}
-
-// 3D 场景和无 WebGL 时的平面场景使用同一套手绘原稿。
 export function paintProp(c,p,env) {
   c.save();
   if(ART[p.type])ART[p.type](c,env,p);
   else paintMemory(c,env,p.type);
-  c.restore();
-}
-
-export function drawProp(c, p, env) {
-  const depth = env.distance - p.z;
-  if (depth < .5) return;
-  const s = env.f / depth;
-  const px = env.x + p.side * p.off * s;
-  const base = env.horizon + env.eye * s;
-  const half = (HALF[p.type]??1.18) * s;
-  if (base - 2.8 * s > env.h || base + .5 * s < 0 || px + half < -30 || px - half > env.w + 30) return;
-  // 远处的物件融进天光里，越近越清楚。
-  const fade = 1 - .46 * clamp((depth - 16) / 56);
-  c.save();
-  c.translate(px, base);
-  c.scale(s, s);
-  c.globalAlpha = fade;
-  const sw = (HALF[p.type]??1.18) * .78;
-  c.fillStyle = shade(env, [54, 40, 36], .22 * (1 - (env.night || 0) * .45));
-  c.beginPath(); c.ellipse(0, 0, sw, sw * .2, 0, 0, TAU); c.fill();
-  const prevPx = env.px;
-  env.px = s;
-  paintProp(c,p,env);
-  env.px = prevPx;
-  c.restore();
-}
-
-export function drawGrass(c, tufts, env) {
-  if (!tufts.length) return;
-  const { f, distance, x, horizon, eye, w, h, beat, night, dusk } = env;
-  if (!beat && beat !== 0) return;
-  c.save(); c.lineCap = 'round';
-  for (let pass = 0; pass < 2; pass++) {
-    c.beginPath();
-    for (const t of tufts) {
-      if ((t.hue ? 1 : 0) !== pass) continue;
-      const depth = distance - t.z;
-      if (depth < .45) continue;
-      const s = f / depth;
-      const px = x + t.side * t.off * s;
-      const base = horizon + eye * s;
-      const len = t.size * s;
-      if (len < 1.6 || base > h + len || base < -len || px < -len * 1.4 || px > w + len * 1.4) continue;
-      const sway = Math.sin(beat * 1.35 + t.ph) * len * .1 + Math.sin(beat * .6 + t.ph * 1.7) * len * .04;
-      c.moveTo(px - len * .22, base);
-      c.quadraticCurveTo(px - len * .3 + sway * .4, base - len * .58, px - len * .48 + sway, base - len);
-      c.moveTo(px, base);
-      c.quadraticCurveTo(px + sway * .3, base - len * .68, px + sway * .75, base - len * 1.12);
-      c.moveTo(px + len * .2, base);
-      c.quadraticCurveTo(px + len * .3 + sway * .4, base - len * .5, px + len * .5 + sway, base - len * .8);
-    }
-    const base = pass ? [108, 126, 100] : [146, 154, 120];
-    const n = night || 0, d = Math.min(1, dusk || 0);
-    const k = 1 - .44 * n - .14 * d;
-    c.strokeStyle = rgb(base[0] * k + 24 * n + 34 * d, base[1] * k + 28 * n + 14 * d, base[2] * k + 46 * n + 4 * d, pass ? .62 : .54);
-    c.lineWidth = Math.max(1, Math.min(2.2, h / 640));
-    c.stroke();
-  }
   c.restore();
 }
