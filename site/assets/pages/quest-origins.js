@@ -217,7 +217,9 @@ function workInVanadiel(cite,post) {
     <blockquote lang="ja">働かざるものくべからずはね、あのリアルでも同じです。<footer lang="zh-CN">「不劳动者不得食嘛，现实中也是一样的。」 [20:49:39]${cite(1)}</footer></blockquote>
     <p>紧接着，她念出了一条观众留言。</p>
     <blockquote lang="ja">バナディールでも社畜。<footer lang="zh-CN">「在瓦纳迪尔也是社畜。」 [20:51:13]${cite(1)}</footer></blockquote>
-    <p>「哇，哇。」她说自己真的哭了。<small>[20:51:16–20:51:21]</small>${cite(1)}</p>
+    <p>念完这句，她连声「哇、哇」，紧接着说：</p>
+    <blockquote lang="ja">泣いちゃったいやマジチー川チー川じゃないけどマジで。<footer lang="zh-CN">「哭了，真的，虽然不是泪流成河，但真的哭了。」 [20:51:21]${cite(1)}</footer></blockquote>
+    <p>接着又说：</p>
     <blockquote lang="ja">いやでもチーカーですらね労働してますからね。俺はなんかあの冒険者だって労働して当たり前ですよ。なんか小さくて可愛いやつらでも労働するんですよ。<footer lang="zh-CN">「不过就算是观众也都在劳动嘛。我觉得冒险者嘛，劳动是理所当然的。就算是那些小小可爱的家伙也要劳动哦。」 [20:51:24–20:51:33]${cite(1)}</footer></blockquote>
     <h2>搭话之前，不知道对方是做什么的</h2>
     <p>有位 NPC 教她怎么玩，开口就是 Gate House、Guard。她停下来，把话原样递了回去。<small>[20:59:28–20:59:49]</small>${cite(1)}</p>
