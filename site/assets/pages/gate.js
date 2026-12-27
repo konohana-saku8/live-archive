@@ -130,7 +130,7 @@ function startWalk(scene,door,lines,days,roadModule) {
   const dateSpan=(days[0]?.dateLong||'2026.10.23')+' — '+(days[dayCount-1]?.dateLong||'2026.12.25').slice(5)+'　·　'+dayCount+` ${ui('场')}`;
   scene.innerHTML = `
     <canvas aria-hidden="true"></canvas>
-    <header><a href="#/extras">${ui('‹　番外編')}</a><h1>明日へ</h1><span>HINOME</span></header>
+    <header><a href="#/extras">${ui('‹　番外')}</a><h1>明日へ</h1><span>HINOME</span></header>
     <div class="gate-dyn" aria-hidden="true"></div>
     <div class="gate-wishes" aria-hidden="true"></div>
     <div class="gate-chapter" aria-hidden="true"><b></b><small></small></div>

@@ -23,8 +23,8 @@ const sunrise = `
 
 export function extrasHTML(compact = false) {
   const heading = compact
-    ? `<h2><a href="#/extras">${ui('番外編')} <span aria-hidden="true">›</span></a></h2>`
-    : `<h1>${ui('番外編')}</h1>`;
+    ? `<h2><a href="#/extras">${ui('番外')} <span aria-hidden="true">›</span></a></h2>`
+    : `<h1>${ui('番外')}</h1>`;
   return `<section class="extras${compact ? ' extras-compact' : ''}">
     <div class="extras-heading">${heading}</div>
     <div class="extras-grid">

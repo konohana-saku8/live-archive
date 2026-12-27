@@ -1,7 +1,8 @@
 import { D } from '../core/data.js';
 import { app, setFoot } from '../core/view.js';
-import { tr } from '../core/i18n.js';
+import { tr, ui } from '../core/i18n.js';
 import './quests.css';
+import { origins } from './quest-origins.js';
 
 const seaSources = [
   ['火羽ひのめ', 'FF11 配信ご視聴ありがとうございました！', 'X · 2026.12.26', 'https://x.com/hinomedayo/status/2136667413966204979'],
@@ -12,7 +13,7 @@ const seaSources = [
   ['SQUARE ENIX', '2006.12.19 バージョンアップ', 'FINAL FANTASY XI · 2006.12.19', 'https://www.playonline.com/pcd/update/ff11/20061219j0YTK1/detail.html'],
   ['SQUARE ENIX', 'FINAL FANTASY XI Update', 'PlayOnline · 2006.12.20', 'https://www.playonline.com/ff11eu/polnews/news9328.shtml']
 ];
-const name = () => tr('支线任务','サブクエスト','Side quests');
+const name = () => ui('支线');
 
 const compass = `<svg aria-hidden="true" viewBox="0 0 140 140" fill="none" stroke="currentColor">
   <circle cx="70" cy="70" r="58"/><circle cx="70" cy="70" r="51" stroke-dasharray="1 4.34" stroke-width="4"/>
@@ -34,26 +35,29 @@ const keyArt = `<svg aria-hidden="true" viewBox="0 0 140 140" fill="none" stroke
 </svg>`;
 
 const quests = [
-  {id:'002', title:'九十四把钥匙，和新年的约定', art:keyArt, content:festival,
+  ...origins,
+  {id:'002', relatedId:'001', title:'九十四把钥匙，和新年的约定', art:keyArt, content:festival, quote:'猜对了百分之九十九。',
     brief:'还差六把就能凑齐一百把。大小姐说的新年「福袋」，究竟要怎么开？'},
-  {id:'001', title:'七亿吉尔的梦想', art:compass, content:sea,
+  {id:'001', relatedId:'002', title:'七亿吉尔的梦想', art:compass, content:sea, quote:'明年一定想和看直播的大家一起，亲眼看到海妖棍掉下来的那一刻！',
     brief:'一根单手棍，六十枚兽人印章。火羽为什么还想再去一次「南海」？'}
-];
+].map(q=>({topic:'FINAL FANTASY XI', date:'2026.12.26', ...q}));
 
 function board() {
   return `<section class="quest-board">
-    <div class="kicker">SIDE QUESTS</div>
-    <h1>${name()}</h1>
+    <div class="kicker">HINOME’S WORLD</div>
+    <h1>${tr('大小姐的世界','ひのめの世界','Hinome’s World')}</h1>
     <p>${tr('从大小姐的只言片语，走进她喜欢的世界。','配信のひと言から、彼女の好きな世界へ。','Follow a passing remark into the worlds Hinome loves.')}</p>
-    ${quests.map(({id,title,art,brief})=>`<a class="quest-ticket" href="#/quests/${id}">
-      <div class="quest-art">${art}<small>FINAL FANTASY XI</small></div>
-      <div class="quest-brief">
-        <div class="quest-id">QUEST ${id} <time>2026.12.26</time></div>
-        <h2 lang="zh-CN">${title}</h2>
-        <p lang="zh-CN">${brief}</p>
-        <strong>${tr('查看任务','クエストを読む','Read quest')}　→</strong>
-      </div>
-    </a>`).join('')}
+    <div class="quest-grid">
+      ${quests.map(({id,title,art,brief,topic,quote})=>`<a class="quest-ticket" href="#/quests/${id}">
+        <div class="quest-art">${art}<small>${topic}</small></div>
+        <div class="quest-brief" lang="zh-CN">
+          <div class="quest-id">No. ${id}</div>
+          <h2>${title}</h2>
+          <p>${brief}</p>
+        </div>
+        <div class="quest-clip" lang="zh-CN">「${quote}」<span aria-hidden="true">↗</span></div>
+      </a>`).join('')}
+    </div>
   </section>`;
 }
 
@@ -61,15 +65,23 @@ function board() {
 function cite(...numbers) {
   return numbers.map(n=>`<sup><button type="button" data-cite="${n}" aria-label="${tr('查看来源','出典を見る','View source')} ${n}">[${n}]</button></sup>`).join('');
 }
+function post(source, original, translation) {
+  const [author,,detail,url] = source;
+  return `<blockquote class="quest-post">
+    <header><img src="brand/favicon.png" alt="" width="30" height="30"/>
+      <a href="${url}" target="_blank" rel="noopener">${author} <small>@hinomedayo</small> ↗</a>
+      <small>${detail}</small>
+    </header>
+    <div lang="ja">${original}</div>
+    <div class="quest-translation" lang="zh-CN">${translation}</div>
+  </blockquote>`;
+}
+
 function sea() {
   const sources = seaSources;
   return {sources, body:`
       <p>火羽在直播结束后写了四行字。第一行道谢，第二行说这次又没掉，第三行已经约好了明年。最后一行，是她给自己留的任务。${cite(1)}</p>
-      <blockquote class="quest-post">
-        <div lang="ja">FF11配信ご視聴ありがとうございました！<br>さすがに7億ギルで取引される超激レアアイテム、簡単には出てくれない<br>来年こそ視聴者の皆さんとクラクラドロップの瞬間を見たい！<br>来年の南海チャレンジのためにまた獣人印章集めておきます！</div>
-        <div class="quest-translation" lang="zh-CN"><span>中文译文</span>谢谢大家来看 FF11 的直播！<br>不愧是交易价高达七亿吉尔的超稀有道具，果然没那么容易掉啊。<br>明年一定想和看直播的大家一起，亲眼看到海妖棍掉下来的那一刻！<br>为了明年再战「南海」，我会提前把兽人印章攒起来的！</div>
-        <footer><a href="${sources[0][3]}" target="_blank" rel="noopener">火羽ひのめ　@hinomedayo ↗</a></footer>
-      </blockquote>
+      ${post(sources[0], 'FF11配信ご視聴ありがとうございました！<br>さすがに7億ギルで取引される超激レアアイテム、簡単には出てくれない<br>来年こそ視聴者の皆さんとクラクラドロップの瞬間を見たい！<br>来年の南海チャレンジのためにまた獣人印章集めておきます！', '谢谢大家来看 FF11 的直播！<br>不愧是交易价高达七亿吉尔的超稀有道具，果然没那么容易掉啊。<br>明年一定想和看直播的大家一起，亲眼看到海妖棍掉下来的那一刻！<br>为了明年再战「南海」，我会提前把兽人印章攒起来的！'+cite(1))}
       <h2>七亿吉尔，买的是什么？</h2>
       <p>「クラクラ」是玩家给「クラーケンクラブ」（Kraken Club，本文译作「海妖棍」）起的简称。这是一根 63 级就能装备的单手棍。翻开它的属性栏，最惹眼的只有一行小字——「時々2-8回攻撃」。平常挥一下的工夫，这根棍子有时能连打两到八下。${cite(2)}</p>
       <p>吉尔是《最终幻想 XI》里的货币。七亿是火羽在这条动态里提到的交易价，原帖没有指明服务器和成交时间。她想和大家一起见证的，是打完一场仗，战利品里恰好出现那一行名字。${cite(1)}</p>
@@ -113,14 +125,14 @@ function festival() {
   `};
 }
 
-function story({id,title,art,content}) {
-  const {sources,body} = content();
-  const related = quests.find(q=>q.id!==id);
+function story({id,title,art,content,topic,date,relatedId}) {
+  const {sources,body} = content(cite,post);
+  const related = quests.find(q=>q.id===relatedId);
   return `<article class="quest-story">
     <a href="#/quests">←　${name()}</a>
     <header class="quest-cover">
-      <div class="quest-id">QUEST ${id}　 /　 FINAL FANTASY XI</div>
-      <h1 lang="zh-CN">${title}</h1><time>2026.12.26</time>${art}
+      <div class="quest-id">No. ${id}　 /　 ${topic}</div>
+      <h1 lang="zh-CN">${title}</h1><time>${date}</time>${art}
     </header>
     <div class="quest-prose" lang="zh-CN">
       ${body}
@@ -130,7 +142,7 @@ function story({id,title,art,content}) {
       <ol>${sources.map(([author,label,detail,url],i)=>`<li id="source-${i+1}" tabindex="-1"><a href="${url}" target="_blank" rel="noopener">[${i+1}]　${author} · <span>${label}</span> ↗</a><small>${detail}</small></li>`).join('')}</ol>
       <button type="button" data-return hidden>↑ ${tr('返回引文','引用箇所に戻る','Back to citation')}</button>
     </section>
-    <a class="quest-related" href="#/quests/${related.id}">${tr('同系列','同じシリーズ','In this series')} · QUEST ${related.id}　<span lang="zh-CN">${related.title}</span> →</a>
+    <a class="quest-related" href="#/quests/${related.id}">${tr('接着读','次に読む','Read next')} · No. ${related.id}　<span lang="zh-CN">${related.title}</span> →</a>
   </article>`;
 }
 

@@ -4099,7 +4099,7 @@ html[data-theme] .nav-language option{font:13px var(--sans);color:var(--ink);tex
 @media(max-width:920px){html[data-theme] .top .nav-language{border-radius:10px}}
 @media(forced-colors:active){.language-control svg{color:ButtonText}}
 
-/* 直播档案。宽屏展开子菜单，窄屏在抽屉内平铺。 */
+/* 主线。宽屏展开子菜单，窄屏在抽屉内平铺。 */
 .stream-group{position:relative;display:flex;align-items:stretch}
 .stream-toggle{
   display:flex;align-items:center;gap:9px;border:0;border-radius:999px;

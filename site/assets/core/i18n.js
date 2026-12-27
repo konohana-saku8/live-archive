@@ -31,7 +31,7 @@ export function initLanguage() {
   const select = document.getElementById('language');
   document.documentElement.lang = locale;
   document.getElementById('nav').dataset.menu = tr('栏目','メニュー','Menu');
-  document.querySelector('.stream-group').dataset.label = ui('直播档案');
+  document.querySelector('.stream-group').dataset.label = ui('主线');
   select.value = locale;
   select.setAttribute('aria-label',tr('界面语言','表示言語','Interface language'));
   select.title = select.getAttribute('aria-label') + ' · ' + select.selectedOptions[0].textContent;

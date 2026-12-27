@@ -1,18 +1,31 @@
 .quest-board,.quest-story{max-width:880px;margin:0 auto;padding:clamp(32px,6vw,80px) 0}
 .quest-board h1,.quest-cover h1{font:600 clamp(32px,5vw,54px)/1.3 var(--jp);margin:12px 0}
 .quest-board p{color:var(--dim);line-height:1.9;margin:0}
-.quest-board .quest-ticket{display:grid;grid-template-columns:34% 1fr;color:var(--ink);background:var(--paper);border:1px solid var(--line-strong);border-radius:18px;overflow:hidden;margin-top:32px;box-shadow:0 15px 42px #53233718;text-decoration:none}
-.quest-art,.quest-cover{position:relative;isolation:isolate;overflow:hidden;color:#ffe1a1;background:radial-gradient(ellipse at 80% 95%,#cb553e,transparent 76%),linear-gradient(145deg,#421930,#94203b)}
+.quest-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px;margin-top:32px}
+.quest-board .quest-ticket{display:grid;grid-template-rows:auto 1fr auto;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 9px 26px #53233710;text-decoration:none}
+.quest-art,.quest-cover{position:relative;isolation:isolate;overflow:hidden;color:#ffe1a1;background:radial-gradient(ellipse at 80% 95%,var(--glow,#cb553e),transparent 76%),linear-gradient(145deg,#421930,var(--tone,#94203b))}
+.quest-ticket:nth-child(4n+1){--tone:#573f73;--glow:#cb624e}
+.quest-ticket:nth-child(4n+2){--tone:#384c74;--glow:#44888d}
+.quest-ticket:nth-child(4n+3){--tone:#a32b51;--glow:#db7b69}
 .quest-art:before,.quest-cover:before{content:"";position:absolute;inset:9px;border:1px solid #ffdf9177;border-radius:10px;pointer-events:none}
-.quest-art{display:grid;place-content:center;justify-items:center;gap:10px}
-.quest-art svg{width:155px;transition:transform .45s ease}
+.quest-art{display:flex;align-items:center;justify-content:center;gap:18px;padding:18px;background-image:radial-gradient(#ffedb72b 1px,transparent 1px),radial-gradient(ellipse at 80% 95%,var(--glow,#cb553e),transparent 76%),linear-gradient(145deg,#421930,var(--tone,#94203b));background-size:16px 16px,auto,auto}
+.quest-art svg{width:84px;transition:transform .45s ease}
 .quest-art small,.quest-id,.quest-cover time{font:12px/1.5 var(--mono);letter-spacing:.1em}
-.quest-brief{padding:clamp(24px,4vw,44px)}
+.quest-brief{padding:22px 26px}
 .quest-id{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap}
-.quest-brief .quest-id,.quest-brief strong,.quest-story>a,.quest-story a:hover{color:var(--fire)}
-.quest-brief h2,.quest-story h2{font:600 clamp(22px,3vw,30px)/1.45 var(--jp);margin:20px 0 10px}
-.quest-brief strong{display:block;margin-top:24px;font-size:14px}
-.quest-ticket:hover strong{text-decoration:underline;text-underline-offset:4px}
+.quest-brief .quest-id,.quest-story>a,.quest-story a:hover{color:var(--fire)}
+.quest-brief h2,.quest-story h2{font:600 clamp(21px,2.3vw,26px)/1.45 var(--jp);margin:8px 0 10px;text-wrap:balance}
+.quest-clip{margin:0 24px;padding:16px 0;display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px dashed var(--line-strong);font:15px/1.65 var(--jp);color:var(--fire)}
+.quest-clip span{font:20px var(--sans)}
+.quest-ticket:hover h2{color:var(--fire)}
+@media(min-width:701px){
+  .quest-ticket:first-child{grid-column:1/-1;grid-template-columns:34% 1fr;grid-template-rows:1fr auto}
+  .quest-ticket:first-child .quest-art{grid-row:1/3;flex-direction:column}
+  .quest-ticket:first-child svg{width:150px}
+  .quest-ticket:first-child h2{font-size:30px}
+  .quest-ticket:first-child .quest-brief{padding:30px}
+}
+@media(max-width:700px){.quest-grid{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:no-preference){.quest-ticket:hover svg{transform:rotate(12deg)}}
 .quest-story{max-width:780px;padding-top:32px}
 .quest-cover{padding:clamp(28px,5vw,54px);border-radius:18px;margin:20px 0 32px}
@@ -20,7 +33,7 @@
 .quest-cover svg{position:absolute;width:36%;right:-2%;top:50%;transform:translateY(-50%) rotate(-12deg);opacity:.33;z-index:-1}
 .quest-prose,.quest-sources{max-width:680px;margin:auto;line-height:2;font-size:16px}
 .quest-prose h2{margin:36px 0 12px}
-.quest-prose blockquote{background:var(--paper);border-left:3px solid var(--fire);border-radius:0 12px 12px 0;margin:24px 0;padding:20px 24px;font:15px/2 var(--jp)}
+.quest-prose blockquote{background:var(--panel);border-left:3px solid var(--fire);border-radius:0 12px 12px 0;margin:24px 0;padding:20px 24px;font:15px/2 var(--jp)}
 .quest-prose footer{font:13px/1.5 var(--sans);margin-top:12px}
 .quest-story button{background:none;border:0;padding:2px;color:var(--fire);font:inherit;cursor:pointer}
 .quest-story sup{line-height:1;font:600 12px var(--mono)}
@@ -28,18 +41,22 @@
 .quest-sources{border-top:1px solid var(--line-strong);font-size:14px}
 .quest-sources ol{list-style:none;padding:0}
 .quest-sources li{padding:8px;border-radius:6px;line-height:1.7}
-.quest-sources li:focus{outline:1px solid var(--fire);background:var(--paper)}
+.quest-sources li:focus{outline:1px solid var(--fire);background:var(--panel)}
 .quest-sources small{display:block;color:var(--dim);padding-left:36px}
 @media(max-width:620px){
   .quest-board .quest-ticket{grid-template-columns:1fr}
-  .quest-art{padding:18px;gap:3px}
-  .quest-art svg{width:90px}
+  .quest-art{gap:12px}
+  .quest-art svg{width:68px}
   .quest-cover svg{opacity:.15}
   .quest-prose blockquote{padding:14px}
   .quest-prose{font-size:15px}
 }
 
-.quest-post .quest-translation{border-top:1px dashed var(--line-strong);margin-top:14px;padding-top:12px;line-height:1.95;font-family:var(--sans)}
-.quest-translation>span{display:block;font-size:12px;font-weight:600;letter-spacing:.12em;color:var(--fire);margin-bottom:4px}
+.quest-prose .quest-post{position:relative;margin:32px 0;padding:22px clamp(16px,4vw,28px);border:1px solid var(--line-strong);border-radius:10px;box-shadow:0 7px 18px #5020320d}
+.quest-post:before{content:"";position:absolute;top:-9px;left:calc(50% - 38px);width:76px;height:18px;transform:rotate(-4deg);background:repeating-linear-gradient(45deg,#e67e7560 0 6px,#e9958650 6px 12px)}
+.quest-post header{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;font:600 14px var(--sans);margin-bottom:14px}
+.quest-post header small{font:12px var(--mono);color:var(--dim)}
+.quest-post header>small{margin-left:auto}
+.quest-post .quest-translation{border-top:1px dashed var(--line-strong);margin-top:14px;padding-top:12px;line-height:1.95;font-family:var(--sans);color:var(--fire-soft)}
 .quest-related{display:block;max-width:680px;margin:28px auto 0;padding:18px 0;border-top:1px solid var(--line-strong);line-height:1.8}
 .quest-cover h1{text-wrap:balance}
