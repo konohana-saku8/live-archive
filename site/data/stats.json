@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-28 02:02",
+ "updated": "2026-12-28 02:28",
  "source": "live-capture / capture.db @ phone + hinome-events（历史补足）",
  "sessions": [
   {
@@ -5544,9 +5544,9 @@
    "date": "12-28",
    "dateLong": "2026.12.28",
    "start": "00:16",
-   "end": "02:01",
+   "end": "01:05",
    "endDate": "2026-12-28",
-   "dur": 105.2357,
+   "dur": 49.52108333333333,
    "dm": 4879,
    "emoji": 1029,
    "dmGuard": 1267,
@@ -7961,7 +7961,7 @@
     "label": "12-28",
     "count": 1,
     "covered": 1,
-    "minutes": 105.2357,
+    "minutes": 49.52108333333333,
     "dm": 4879,
     "audience": 1288,
     "repeat": 622,

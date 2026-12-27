@@ -78,7 +78,16 @@ windows = []
 beijing = timezone(timedelta(hours=8))
 snapshot_ms = int(time() * 1000)
 for start, end in sorted(capture_segments()):
-    stop = end or snapshot_ms + 1
+    if end:
+        stop = end
+    else:
+        # 没收到「下播」事件时（如手机网络断流），用本场录像实际结束时刻封顶，
+        # 避免把仍标记为开播的场次一直算到导出快照时刻。
+        rec_end = c.execute(
+            "SELECT MAX(started_at + duration_ms) FROM recordings "
+            "WHERE room_id=? AND status='ready' AND started_at>=? AND started_at<=?",
+            (room[0], start - 60000, start + 3600000)).fetchone()[0]
+        stop = rec_end or snapshot_ms + 1
     first = datetime.fromtimestamp(start / 1000, beijing)
     last = datetime.fromtimestamp((stop - 1) / 1000, beijing)
     windows.append({"from": start, "to": stop, "key": first.strftime("%Y-%m-%d_") + str(start),
