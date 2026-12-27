@@ -1,7 +1,9 @@
 const x = (id,date,label) => ['火羽ひのめ',label,'X · '+date,'https://x.com/hinomedayo/status/'+id];
 const bili = (id,date,label) => ['火羽ひのめ',label,'哔哩哔哩动态 · '+date,'https://t.bilibili.com/'+id];
 const yt = (id,date,label) => ['火羽ひのめ',label,'YouTube · '+date,'https://www.youtube.com/watch?v='+id];
-const ff11Restart = ['火羽ひのめ','重开 FF11 · 第一天','哔哩哔哩直播 · 2026.12.27 · 20:00 起，文中分秒为直播时间','https://live.bilibili.com/22748536'];
+const ff11First = ['火羽ひのめ','【初見FF11】FF初のMMORPG！？FF11をやる！',
+  'YouTube · 2023.12.23 · 2026.12.27 录制回放，文中分秒为录制时刻，尚未对齐播放器进度。',
+  'https://www.youtube.com/watch?v=EsL0Aasjt7U'];
 
 const emblem = paths => `<svg aria-hidden="true" viewBox="0 0 140 140" fill="none" stroke="currentColor">
   <circle cx="70" cy="70" r="59" stroke-dasharray="1 5.18" stroke-width="3"/>
@@ -12,7 +14,7 @@ const emblem = paths => `<svg aria-hidden="true" viewBox="0 0 140 140" fill="non
 export const origins = [
   {id:'008', relatedId:'004', date:'2026.12.27', topic:'FINAL FANTASY XI', content:workInVanadiel, quote:'在瓦纳迪尔也是社畜。',
     title:'在瓦纳迪尔也是社畜',
-    brief:'重新从零开始玩 FF11，她发现门要自己开、NPC 头顶不写职业，连任务去哪儿接都得先开口问。',
+    brief:'第一次走进瓦纳迪尔，她发现门要自己开、NPC 头顶不写职业，连任务去哪儿接都得先开口问。',
     art:emblem('<path d="M43 116V47q0-19 27-19t27 19v69M37 116h66M56 116V73h28v43M70 58v6M82 84h5v10h-5M29 47l10-9m72 9-10-9"/>')},
   {id:'007', relatedId:'006', date:'2026.12.27', topic:'FINAL FANTASY XI', content:daifuku, quote:'当天会发放各类大福和药品等物资。',
     title:'喜欢的食物？那就填豆大福吧',
@@ -203,24 +205,22 @@ function debut(cite,post) {
 }
 
 function workInVanadiel(cite,post) {
-  const sources = [
-    ff11Restart,
-    yt('EsL0Aasjt7U','2023.12.23','【初見FF11】FF初のMMORPG！？FF11をやる！')
-  ];
+  const sources = [ff11First];
   return {sources,body:`
-    <p>2023 年 12 月，火羽第一次走进瓦纳迪尔，走了半天，才发现才做完第一座城的第一个主线任务。<a href="#/quests/004">那时候的冒险 →</a> 2026 年 12 月 27 日晚上，她又一次从零开始了 FF11。折扣里全包大约两千日元，理由之一是明年夏天 FF14 的新资料片会推出以 FF11 为原型的内容。<small>[20:00:40–20:02:20]</small>${cite(1,2)}</p>
+    <p>2023 年 12 月 23 日，周六，火羽在 YouTube 第一次走进瓦纳迪尔。距 FF11 开服已经二十一年，她买了大约两千日元的全包，理由之一是听说明年夏天 FF14 的新资料片会推出以 FF11 为原型的内容。<small>[20:00:40–20:02:20]</small>${cite(1)} <a href="#/quests/004">那天的冒险 →</a></p>
     <blockquote lang="ja">今さらだけど、やってみようと思います。<footer lang="zh-CN">「虽然事到如今了，我还是想试着玩玩看。」 [20:02:28–20:02:30]${cite(1)}</footer></blockquote>
     <h2>不劳动者不得食</h2>
-    <p>刚进城没多久，守卫给她讲起找活干的门路。「轻松对战怪兽赚大钱」和「找吃的」摆在一起，她读着读着觉得不对劲。</p>
-    <blockquote lang="ja">食探し、おいこのさ楽して金儲けと食探し、これはさなんかゲームじゃないだろリアルの話だろ。<footer lang="zh-CN">「找吃的，喂，这个轻松赚钱和找吃的，这已经不是游戏了吧，是现实里的事吧。」 [20:47:17]${cite(1)}</footer></blockquote>
+    <p>刚进城没多久，守卫给她讲起找活干的门路。「轻松对战怪兽赚大钱」和「找工作」摆在一起，她读着读着觉得不对劲。</p>
+    <blockquote lang="ja">職探し、おいこのさ楽して金儲けと職探し、これはさなんかゲームじゃないだろリアルの話だろ。<footer lang="zh-CN">「找工作，喂，这个轻松赚钱和找工作，这已经不是游戏了吧，是现实里的事吧。」 [20:47:17]${cite(1)}</footer></blockquote>
     <p>「这是找工作，去现实里找。」她接着说，那个「黑工」可不能选，一选大概就 game over 了。<small>[20:47:22–20:47:41]</small>${cite(1)}</p>
     <p>接着，一位温达斯的 NPC 对她说「为了温达斯的和平，为了星之神子大人，尽情工作吧」。她答「总之就是工作工作对吧」，然后补了一句。<small>[20:49:26–20:49:33]</small>${cite(1)}</p>
     <blockquote lang="ja">働かざるものくべからずはね、あのリアルでも同じです。<footer lang="zh-CN">「不劳动者不得食嘛，现实中也是一样的。」 [20:49:39]${cite(1)}</footer></blockquote>
-    <p>紧接着，直播间里有人接了一句：</p>
+    <p>紧接着，她念出了一条观众留言。</p>
     <blockquote lang="ja">バナディールでも社畜。<footer lang="zh-CN">「在瓦纳迪尔也是社畜。」 [20:51:13]${cite(1)}</footer></blockquote>
+    <p>「好事情呢。」她笑得几乎要哭出来，随后替冒险者辩解。<small>[20:51:14–20:51:21]</small>${cite(1)}</p>
     <blockquote lang="ja">いやでもチーカーですらね労働してますからね。俺はなんかあの冒険者だって労働して当たり前ですよ。なんか小さくて可愛いやつらでも労働するんですよ。<footer lang="zh-CN">「不过就算是观众也都在劳动嘛。我觉得冒险者嘛，劳动是理所当然的。就算是那些小小可爱的家伙也要劳动哦。」 [20:51:24–20:51:33]${cite(1)}</footer></blockquote>
     <h2>搭话之前，不知道对方是做什么的</h2>
-    <p>有位 NPC 教她怎么玩，开口就是 Gate House、Guard、Mission。她停下来，把话原样递了回去。<small>[20:59:28–20:59:49]</small>${cite(1)}</p>
+    <p>有位 NPC 教她怎么玩，开口就是 Gate House、Guard。她停下来，把话原样递了回去。<small>[20:59:28–20:59:49]</small>${cite(1)}</p>
     <blockquote lang="ja">妖怪用語使いすぎ、あの初心者なんで、もうちょっとわかりやすいように教えてくれませんか。このなんかよくわかんない。<footer lang="zh-CN">「妖怪用语用太多了，我是新手，能不能讲得再通俗易懂一点。这个我完全搞不懂。」 [20:59:37]${cite(1)}</footer></blockquote>
     <p>后来她又遇上写着英文的界面，和几处只标了名字的角色。在 FF14 里，名字旁边会写着「商店」；这里没写，那就只能先搭话。<small>[21:00:36、21:02:45–21:03:08]</small>${cite(1)}</p>
     <p>走到面包铺前，她把这件事说得更明白了。</p>
@@ -233,7 +233,7 @@ function workInVanadiel(cite,post) {
     <p>接下第一个任务之后，她又回头确认了刚才那个判断。</p>
     <blockquote lang="ja">あのでもね、このね不親切さが逆にリアルなんだよ。リアルなんですよ。<footer lang="zh-CN">「不过呢，这种不亲切反而很真实啊。就是很真实啊。」 [21:25:46–21:25:47]${cite(1)}</footer></blockquote>
     <h2>门要自己开</h2>
-    <p>有人告诉她，门不是自动开的。她试着锁定门，按了白键，门开了。</p>
+    <p>有人留言提醒她，门不是自动开的。她试着锁定门，按了白键，门开了。<small>[21:26:18–21:26:37]</small>${cite(1)}</p>
     <blockquote lang="ja">えめっちゃリアルじゃんそれってあでも閉まるのは自動でしら閉まるのは自動で閉まるんかよ。<footer lang="zh-CN">「诶超真实的嘛，那个，但是关上是自动的吗，关上的是自动关的啊。」 [21:26:44]${cite(1)}</footer></blockquote>
     <p>她拿熟悉的 FF14 作了对照：那边靠近会开的门就自动开，靠近也不开的门就是打不开；这边却得自己动手把门打开。<small>[21:26:53–21:27:06]</small>${cite(1)}</p>
     <blockquote lang="ja">F F十四にさ慣れてる人さ絶対なんかこれ最初わかんないと思うんだけど。<footer lang="zh-CN">「习惯 FF14 的人肯定一开始会搞不懂这个吧。」 [21:26:53]${cite(1)}</footer></blockquote>
