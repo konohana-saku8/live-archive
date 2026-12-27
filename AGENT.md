@@ -76,7 +76,7 @@ LiveTranslate 和 danmaku-it 都往这个库里写，live-archive 从里面读�
 | [DATABASE.md](docs/pipeline/DATABASE.md) | 枢纽库表结构、两代翻译器、SC 矫正锚点 | 校译文、查 SC、写 SQL 前 |
 | [SITE.md](docs/site/SITE.md) | 站点目录、命令、Cloudflare、切场、数据 schema | 改导出 / 构建 / 部署 |
 | [.skills/live-archive-daily/SKILL.md](.skills/live-archive-daily/SKILL.md) | AI 收尾入口：触发词 → 流程骨架 → 仓库文档索引 | 用户说「整理今天的直播 / 收尾」时 |
-| [WRITING-RULES.md](docs/rules/WRITING-RULES.md) | 写作口径 25 条（默认口径，当场指定优先） | 写日记 / 挑摘录前 |
+| [WRITING-RULES.md](docs/rules/WRITING-RULES.md) | 写作口径 25 条及支线专栏写作要求 | 写日记 / 挑摘录 / 写支线前 |
 | [EXCERPT_RULES.md](docs/rules/EXCERPT_RULES.md) | 摘录与引用规范（含意译不得冒充原文） | 挑摘录、引用她原话前 |
 | [CULTURE.md](docs/rules/CULTURE.md) | 直播间梗、人物、称呼与文化背景 | 校人名 / 判断是不是玩梗 |
 | [FRONTEND.md](docs/site/FRONTEND.md) | 装饰图、性能、话题、搜索、日历、时间轴、各视图 | 改前端交互 |
