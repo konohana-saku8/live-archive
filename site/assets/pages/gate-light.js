@@ -149,7 +149,7 @@ export function embers(c,{w,h,x,base,width,height,beat,reduce,interval}){
   }
   c.restore();
   if(!reduce){
-    const bloom=.42*Math.exp(-((beat-194)**2)/2)+.88*Math.exp(-((beat-210)**2)/6);
+    const bloom=.42*Math.exp(-((beat-194)**2)/2);
     if(bloom>.005){c.fillStyle='rgba(255,242,203,'+bloom+')';c.fillRect(0,0,w,h);}
   }
 }

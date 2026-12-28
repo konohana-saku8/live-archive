@@ -212,9 +212,10 @@ function campfire(c, env) {
   c.restore();
 }
 
-// 小豚：跑向明天的那只粉色小猪，系着蓝领巾。
+// 小豚：跑向明天的那只灰棕色小猪，系着蓝领巾。
 function piglet(c, env) {
-  const body = shade(env, C.pink), bd = shade(env, C.pinkD), sn = shade(env, C.snout), ink = shade(env, C.ink);
+  const fur=[170,151,129], furD=[138,119,100], snout=[188,159,140];
+  const body = shade(env, fur), bd = shade(env, furD), sn = shade(env, snout), ink = shade(env, C.ink);
   const beat = env.beat || 0;
   for (const [lx, lw] of [[-.3, .14], [-.04, .14], [.14, .14], [.28, .12]]) fr(c, lx, -.2, lw, .2, bd);
   c.strokeStyle = bd; c.lineWidth = .045; c.lineCap = 'round';
@@ -230,7 +231,7 @@ function piglet(c, env) {
   c.fillStyle = ink;
   c.beginPath(); c.arc(.56, -.45, .018, 0, TAU); c.arc(.615, -.45, .018, 0, TAU); c.fill();
   c.beginPath(); c.arc(.44, -.56, .023, 0, TAU); c.fill();
-  fe(c, .37, -.43, .06, .035, rgb(226, 130, 122, .32));
+  fe(c, .37, -.43, .06, .035, rgb(196, 132, 120, .28));
   c.fillStyle = shade(env, C.blue);
   c.beginPath(); c.moveTo(.2, -.34); c.lineTo(.4, -.3); c.lineTo(.3, -.14); c.closePath(); c.fill();
 }

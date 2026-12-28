@@ -1,5 +1,8 @@
 import * as T from 'three';
 import { paintProp } from './gate-props.js';
+import { makeTraveler, makeSkiff } from './gate-traveler.js';
+import { makeWishCloud } from './gate-cloud.js';
+import { makeHeadland } from './gate-headland.js';
 
 // 平滑加速段的积分。位置只取决于音轨时刻，拖动进度和掉帧不会改变路线。
 function ramp(t, start, end) {
@@ -9,10 +12,30 @@ function ramp(t, start, end) {
   return (end-start)*u*u*u*(1-u/2);
 }
 export function glideDistance(t) {
-  return 1.75*t + .8*ramp(t,16,25) + .6*ramp(t,54,65)
+  return 1.75*ramp(t,1.6,2.4) + .8*ramp(t,16,25) + .6*ramp(t,54,65)
     + 1.85*ramp(t,132,170) - 5*ramp(t,180,190);
 }
 export const journey=glideDistance(190);
+
+// 门槛固定在 z=0、y=.96，穿门后继续沿负 z 方向走到岩岬。
+const shoreLength=19.5;
+export function gatePath(beat,stop,w,h,f,reduce){
+  const smooth=T.MathUtils.smoothstep;
+  const depth=Math.max(3.8,6.6*f/h);
+  const start=stop-depth, end=4.62-shoreLength;
+  const travel=(start-end)*(ramp(beat,201,204)-ramp(beat,217,220))/16;
+  const z=start-travel;
+  const lake=smooth(-z,depth,depth+5);
+  const wide=reduce?lake:smooth(beat,226,254);
+  const narrow=1-smooth(w/h,.63,1.3);
+  const focal=T.MathUtils.lerp(f,Math.min(w*1.04,h*.94),lake);
+  const gap=T.MathUtils.lerp(depth,T.MathUtils.lerp(6.1-1.7*narrow,8.7-2.45*narrow,wide),lake);
+  const offset=T.MathUtils.lerp(.21-.25*narrow,.239-.163*narrow,wide)*lake;
+  return {z,travel,lake,distance:z+gap,focal,drift:-offset*gap*w/focal,
+    eye:1.57+1.25*smooth(travel,0,start+1)+.56*wide,
+    horizon:h*T.MathUtils.lerp(.54,.515+.06*narrow,lake),
+    speed:smooth(beat,201,204)*(1-smooth(beat,217,220))};
+}
 
 export function makeRoad(door,days,names) {
   const canvas=document.createElement('canvas');
@@ -28,6 +51,10 @@ export function makeRoad(door,days,names) {
   const sky=new T.HemisphereLight(0xfff5eb,0xb18f82,1.65);
   const key=new T.DirectionalLight(0xffe3b6,2);
   scene.add(sky,key,key.target);
+  const travelers=new T.Group(), headland=makeHeadland(shoreLength);
+  scene.add(travelers);
+  headland.position.set(0,.96,-shoreLength);
+  const walk=makeTraveler(travelers), skiff=makeSkiff(), cloud=makeWishCloud(scene);
   key.castShadow=true;
   Object.assign(key.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:.1,far:85});
   key.shadow.camera.updateProjectionMatrix();
@@ -344,14 +371,20 @@ export function makeRoad(door,days,names) {
   function draw(env){
     const {w,h,dpr,x,horizon,f,distance,eye,drift,opening,night,dusk,az,alt,day,beat}=env;
     updateScenery(env);
+    // 跟随路程加快步频，冲刺时拉长步幅。进度条来回拖动也能回到同一姿势。
+    const run=Math.min(beat,190);
+    const stride=2.85*ramp(run,1.6,2.4)+.5*ramp(run,16,25)+.4*ramp(run,54,65)
+      +.85*ramp(run,132,170)-4.6*ramp(run,180,190);
+    const pos=walk(env,stride+(env.path?.travel??0)/.48);
     const ratio=Math.min(dpr,(software?850:1550)/Math.max(w,h))*quality;
     const width=Math.round(w*ratio),height=Math.round(h*ratio);
     if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false);
+    cloud.update(env,pos,width/w);
     camera.position.set(drift,eye,distance);
     camera.aspect=w/h;
     camera.fov=2*Math.atan(h/(2*f))*180/Math.PI;
     camera.updateProjectionMatrix();
-    camera.projectionMatrix.elements[8]=1-2*(x+f*drift/distance)/w;
+    camera.projectionMatrix.elements[8]=distance>0 ? 1-2*(x+f*drift/distance)/w : 0;
     camera.projectionMatrix.elements[9]=2*horizon/h-1;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     hinges[0].rotation.y=-opening*1.69;
@@ -367,7 +400,7 @@ export function makeRoad(door,days,names) {
     scene.fog.color.copy(fogDay).lerp(sunset,dusk*.28).lerp(fogNight,night);
     gold.color.setScalar(.65+.35*night);
     for(const material of engravings)material.color.setScalar(.76+.24*night);
-    scene.fog.density=.022+.014*Math.max(0,1-beat/21);
+    scene.fog.density=(.022+.014*Math.max(0,1-beat/21))*(1-(env.path?.lake??0));
     if(lastDay!==day){
       bulbs.forEach((_,i)=>lights.setColorAt(i,i<=day?lit:dark));
       lights.instanceColor.needsUpdate=true;
@@ -383,27 +416,39 @@ export function makeRoad(door,days,names) {
     // 在同一深度缓冲内先画地面以下的镜像，再铺半透明石材。
     // 镜像只占画面下部，沿用主场景的实例、纹理，不重复生成阴影贴图。
     renderer.clear();
-    const shadowDirty=renderer.shadowMap.needsUpdate;
-    renderer.shadowMap.needsUpdate=false;
-    key.shadow.intensity=0;
-    floor.visible=false;
-    scene.scale.y=-1;
-    renderer.setScissor(0,0,width,Math.ceil(height*(1-horizon/h)));
-    renderer.setScissorTest(true);
-    renderer.render(scene,camera);
-    renderer.setScissorTest(false);
-    renderer.clearDepth();
-    scene.scale.y=1;
-    floor.visible=true;
-    key.shadow.intensity=1;
-    renderer.shadowMap.needsUpdate=shadowDirty;
+    skiff.draw(renderer,env);
+    // 门外保留地砖倒影。相机越过门槛后，地面与廊柱已在身后。
+    if(distance>0){
+      const shadowDirty=renderer.shadowMap.needsUpdate;
+      renderer.shadowMap.needsUpdate=false;
+      key.shadow.intensity=0;
+      floor.visible=false;
+      scene.scale.y=-1;
+      renderer.setScissor(0,0,width,Math.ceil(height*(1-horizon/h)));
+      renderer.setScissorTest(true);
+      renderer.render(scene,camera);
+      renderer.setScissorTest(false);
+      renderer.clearDepth();
+      scene.scale.y=1;
+      floor.visible=true;
+      key.shadow.intensity=1;
+      renderer.shadowMap.needsUpdate=shadowDirty;
+    }
+    // 崖岸与门扇、角色共用相机和深度缓冲，门框出画后自动解除裁切。
+    if(opening>0){
+      const half=distance>0?Math.min(width/2,1.74*f*width/(distance*w)):width/2;
+      renderer.setScissor(Math.floor(width/2-half),0,Math.ceil(2*half),height);
+      renderer.setScissorTest(true);
+      renderer.render(headland,camera);
+      renderer.setScissorTest(false);
+    }
     renderer.render(scene,camera);
   }
   function dispose(){
-    const assets=new Set([art,key.shadow,paving]);
+    const assets=new Set([art,key.shadow,paving,...cloud.maps]);
     for(const material of engravings)assets.add(material.map);
     for(const {material} of artByType.values()){assets.add(material.map);assets.add(material);}
-    scene.traverse(obj=>{
+    for(const layer of [scene,headland,skiff.scene])layer.traverse(obj=>{
       if(obj.isInstancedMesh)assets.add(obj);
       if(obj.isMesh){assets.add(obj.geometry);assets.add(obj.material);}
     });

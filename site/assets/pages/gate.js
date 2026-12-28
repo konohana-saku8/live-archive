@@ -132,11 +132,11 @@ function startWalk(scene,door,lines,days,roadModule) {
     <canvas aria-hidden="true"></canvas>
     <header><a href="#/extras">${ui('‹　番外')}</a><h1>明日へ</h1><span>HINOME</span></header>
     <div class="gate-dyn" aria-hidden="true"></div>
-    <div class="gate-wishes" aria-hidden="true"></div>
     <div class="gate-chapter" aria-hidden="true"><b></b><small></small></div>
     <div class="gate-date" aria-hidden="true"></div>
     <div class="gate-title" aria-hidden="true"><p>明日へ</p><small>${dateSpan}</small></div>
     <div class="gate-lines"></div>
+    <div class="gate-continued" lang="en" hidden>To be continued…</div>
     <aside class="gate-memories" aria-label="${ui('路旁的回忆')}" hidden></aside>
     <div class="gate-controls">
       <button type="button" aria-label="${ui('暂停')}"></button>
@@ -155,6 +155,7 @@ function startWalk(scene,door,lines,days,roadModule) {
   scene.classList.add('gate-3d');
   const bar=scene.querySelector('input'), play=scene.querySelector('button'), clock=scene.querySelector('output');
   const shakeEls=[canvas,road.canvas,front];
+  const continued=scene.querySelector('.gate-continued');
   const captions=scene.querySelector('.gate-memories');
   const bySlot=new Map();
   let activeSlot=-1;
@@ -189,265 +190,6 @@ function startWalk(scene,door,lines,days,roadModule) {
       const phase=position-slot;
       captions.style.opacity=reduce.matches?1:smooth(Math.min(phase,1-phase)*9);
     }
-  }
-  // 推门前围到门边的 12-24 声援：全部相关 SC 与七成多相关弹幕化作星屑，绕门流动、一颗颗收进门心。
-  // 星点、十字星芒与拖尾画在一张叠加画布上，位置按音轨时间解析求值，暂停、倒拖、跳转都不会错位；
-  // 文字只在各自行程的前段亮起，没轮到的标签保持隐藏，不在逐帧循环里占绘制。
-  const wishLayer=scene.querySelector('.gate-wishes');
-  const wishCanvas=document.createElement('canvas');
-  wishCanvas.setAttribute('aria-hidden','true');
-  wishLayer.append(wishCanvas);
-  const wctx=wishCanvas.getContext('2d');
-  const hash=i=>{const v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v);};
-  const WISH_START=172,WISH_LAST=190.4,WISH_END=196.6;
-  const WISH_STEP=(WISH_LAST-WISH_START)/Math.max(1,wishes.length-1);
-  // 星点精灵：中心亮、外圈散开的柔光；SC 另带一枚十字星芒。
-  const glowSprite=rgb=>{
-    const c=document.createElement('canvas');c.width=c.height=48;
-    const g=c.getContext('2d');
-    const rg=g.createRadialGradient(24,24,0,24,24,24);
-    rg.addColorStop(0,'rgba('+rgb+',1)');rg.addColorStop(.26,'rgba('+rgb+',.7)');
-    rg.addColorStop(.58,'rgba('+rgb+',.2)');rg.addColorStop(1,'rgba('+rgb+',0)');
-    g.fillStyle=rg;g.fillRect(0,0,48,48);
-    return c;
-  };
-  const flareSprite=(()=>{
-    const c=document.createElement('canvas');c.width=c.height=64;
-    const g=c.getContext('2d');
-    g.globalCompositeOperation='lighter';
-    const rg=g.createRadialGradient(32,32,0,32,32,18);
-    rg.addColorStop(0,'rgba(255,236,200,.85)');rg.addColorStop(1,'rgba(255,190,110,0)');
-    g.fillStyle=rg;g.fillRect(0,0,64,64);
-    for(const horiz of [1,0]){
-      const lg=horiz?g.createLinearGradient(0,32,64,32):g.createLinearGradient(32,0,32,64);
-      lg.addColorStop(0,'rgba(255,206,140,0)');lg.addColorStop(.5,'rgba(255,250,236,.95)');
-      lg.addColorStop(1,'rgba(255,206,140,0)');
-      g.fillStyle=lg;g.beginPath();
-      if(horiz){g.moveTo(0,32);g.lineTo(32,30.6);g.lineTo(64,32);g.lineTo(32,33.4);}
-      else{g.moveTo(32,0);g.lineTo(33.3,32);g.lineTo(32,64);g.lineTo(30.7,32);}
-      g.closePath();g.fill();
-    }
-    return c;
-  })();
-  // 所有星点光斑与十字星芒并入一张 64px 格图集：逐帧上千次取图只绑同一张纹理，不再在六张画布间切换。
-  const SPRITE_CELL=64;
-  const SPRITE_ATLAS=(()=>{
-    const c=document.createElement('canvas');c.width=SPRITE_CELL*6;c.height=SPRITE_CELL;
-    const g=c.getContext('2d');
-    [glowSprite('255,246,232'),glowSprite('255,224,170'),glowSprite('255,202,130'),glowSprite('206,228,255'),glowSprite('255,214,230'),flareSprite]
-      .forEach((src,i)=>g.drawImage(src,i*SPRITE_CELL,0,SPRITE_CELL,SPRITE_CELL));
-    return c;
-  })();
-  function blitSprite(c,index,x,y,r){
-    c.drawImage(SPRITE_ATLAS,index*SPRITE_CELL,0,SPRITE_CELL,SPRITE_CELL,x-r,y-r,r*2,r*2);
-  }
-  const DM_SPRITE=[0,1,1,1,3,4,1,0];
-  const wishNodes=wishes.map((w,i)=>{
-    const isSc=w.kind==='sc';
-    const el=document.createElement('span');
-    el.className='gate-wish '+(isSc?'is-sc':'is-dm')+(w.zh?' has-zh':'');
-    if(isSc){
-      const label=document.createElement('b');
-      label.textContent=w.name;
-      el.append(label);
-    }
-    const body=document.createElement('span');
-    body.className='gate-wish-body';
-    const text=document.createElement('span');
-    text.className='gate-wish-text';
-    text.textContent=w.text;
-    if(w.ja)text.lang='ja';
-    body.append(text);
-    if(w.zh){
-      const zh=document.createElement('span');
-      zh.className='gate-wish-zh';
-      zh.textContent=w.zh;
-      body.append(zh);
-    }
-    el.append(body);
-    el.style.visibility='hidden';
-    wishLayer.append(el);
-    const h1=hash(i+1),h2=hash(i+7),h3=hash(i+13);
-    return {
-      el,sc:isSc,
-      start:WISH_START+i*WISH_STEP,
-      life:5.1+h2*1.5,
-      rho0:0.62+h1*0.5,
-      theta0:(i*2.3999632+h3*1.4)%(Math.PI*2),
-      omega:0.34+h3*0.4,
-      phase:h2*6.283,
-      twinkle:1.6+h3*2.2,
-      sprite:isSc?2:DM_SPRITE[i%8],
-      size:isSc?2.3+h1*0.9:1.05+h1*0.8,
-      text:isSc||hash(i+41)<0.26,
-      label:0,
-      on:false
-    };
-  });
-  // 不承载文字的星尘：只在画布上绕门亮灭明灭，把旋涡填成一条星河。
-  const DUST=Array.from({length:200},(_,k)=>{
-    const a=hash(k+901),b=hash(k+917),c=hash(k+929),e=hash(k+941);
-    return {rho:0.42+a*0.9,th:k*2.3999632+b*6.283,om:0.16+c*0.36,ph:b*6.283,tw:1.1+e*2.4,size:0.5+a*0.85,sprite:[0,1,1,3,4,0][k%6]};
-  });
-  let wishLayerOn=false;
-  // 门前那一圈很淡的夜色只取决于门的大小：整张缓存的柔光图，逐帧按明暗调透明度贴上，不再每帧重建径向渐变。
-  let scrimSprite=null,scrimKey='';
-  function getScrimSprite(Rx,Ry){
-    const key=Math.round(Rx)+':'+Math.round(Ry);
-    if(key===scrimKey && scrimSprite)return scrimSprite;
-    scrimKey=key;
-    const W=144,H=Math.max(16,Math.round(W*Ry/Rx));
-    const c=document.createElement('canvas');
-    c.width=W;c.height=H;
-    const g=c.getContext('2d');
-    g.save();
-    g.translate(W/2,H/2);g.scale(1,H/W);
-    const rr=W/2;
-    const sg=g.createRadialGradient(0,0,rr*.2,0,0,rr);
-    sg.addColorStop(0,'rgba(10,10,30,0)');
-    sg.addColorStop(.34,'rgba(10,10,30,.1)');
-    sg.addColorStop(.66,'rgba(10,10,30,.36)');
-    sg.addColorStop(.85,'rgba(10,10,30,.26)');
-    sg.addColorStop(1,'rgba(10,10,30,0)');
-    g.fillStyle=sg;
-    g.beginPath();g.arc(0,0,rr,0,Math.PI*2);g.fill();
-    g.restore();
-    scrimSprite=c;
-    return c;
-  }
-  const wp={x:0,y:0,r:0};
-  function wishPos(n,a,beat,cx,cy,Rx,Ry,out){
-    const p=a/n.life;
-    const th=n.theta0+n.omega*a+0.85*Math.pow(p,2.3);
-    const r=n.rho0*(1-Math.pow(p,2.15));
-    out.x=cx+Rx*r*Math.cos(th)+Math.sin(beat*.83+n.phase)*2.4*r;
-    out.y=cy+Ry*r*Math.sin(th)+Math.sin(beat*1.12+n.phase*1.3)*3*r;
-    out.r=r;
-    return out;
-  }
-  function updateWishes(beat,{x,base,height,w,h}){
-    if(beat<WISH_START-.6 || beat>WISH_END){
-      if(!wishLayerOn)return;
-      wishLayerOn=false;
-      wishLayer.style.visibility='hidden';
-      for(const n of wishNodes){
-        if(n.label||n.on){n.on=false;n.label=0;n.el.style.visibility='hidden';n.el.classList.remove('is-on');}
-      }
-      wctx.setTransform(1,0,0,1,0,0);
-      wctx.clearRect(0,0,wishCanvas.width,wishCanvas.height);
-      return;
-    }
-    if(!wishLayerOn){
-      wishLayerOn=true;
-      wishLayer.style.visibility='visible';
-    }
-    const portrait=w/h<1.16;
-    const cx=x,cy=base-height*.52;
-    const still=reduce.matches;
-    // 旋涡贴着门的大小与外圈留白：宽屏绕门成横向椭圆，竖屏收窄成竖向椭圆。
-    const doorW=5.8*f/stop*.6,doorH=5.8*f/stop;
-    const Rx=portrait?Math.max(84,Math.min(w*.5-104,doorW*.5+34)):Math.min(w*.5-140,doorW*.5+span(w*.11,130,220));
-    const Ry=portrait?Math.min(h*.3,doorH*.5+span(h*.06,40,70)):Math.min(h*.4,doorH*.5+span(h*.085,54,104));
-    // 星点都是柔光，画布按 CSS 像素铺就够了，高分屏上由浏览器放大也看不出差别，却省下大半填充与上传像素。
-    const ws=Math.min(dpr,.8);
-    const cw=Math.round(w*ws),ch=Math.round(h*ws);
-    if(wishCanvas.width!==cw || wishCanvas.height!==ch){
-      wishCanvas.width=cw;wishCanvas.height=ch;
-    }
-    wctx.setTransform(ws,0,0,ws,0,0);
-    wctx.clearRect(0,0,w,h);
-    // 白天也看得见星屑：先在门周围铺一圈很淡的夜色，像把一小片夜空拢到门前，再画流动的星。
-    const scrimA=smooth((beat-WISH_START+.4)/1.4)*(1-smooth((beat-(WISH_LAST+2.4))/2.8));
-    if(scrimA>.01){
-      const rr=Rx*1.46, ry=Ry/Rx;
-      wctx.globalAlpha=scrimA;
-      wctx.drawImage(getScrimSprite(Rx,Ry),cx-rr,cy-rr*ry,rr*2,rr*2*ry);
-      wctx.globalAlpha=1;
-    }
-    wctx.globalCompositeOperation='lighter';
-    for(let i=0;i<wishNodes.length;i++){
-      const n=wishNodes[i];
-      const age=beat-n.start;
-      const p=age/n.life;
-      if(p<=0 || p>=1){
-        if(n.on||n.label){n.on=false;n.label=0;n.el.style.visibility='hidden';n.el.classList.remove('is-on');}
-        continue;
-      }
-      const alpha=smooth(age/.55)*(1-smooth((p-.8)/.2));
-      const twk=still?1:.72+.28*Math.sin(beat*n.twinkle+n.phase*3.1);
-      let px,py,rho;
-      if(still){
-        px=cx+Rx*n.rho0*Math.cos(n.theta0);
-        py=cy+Ry*n.rho0*Math.sin(n.theta0);
-        rho=n.rho0;
-      }else{
-        wishPos(n,age,beat,cx,cy,Rx,Ry,wp);
-        px=wp.x;py=wp.y;rho=wp.r;
-      }
-      const rad=n.size*(1-.35*p*p)*(still?1:.82+.3*twk);
-      if(alpha>.01){
-        if(!still){
-          // 拖尾：沿同一轨迹回看两个更早的时刻，越远越淡越小，连成一段流动的光弧。
-          for(let k=1;k<=1;k++){
-            const a2=age-k*.11;
-            if(a2<=0)break;
-            wishPos(n,a2,beat,cx,cy,Rx,Ry,wp);
-            const tr=rad*(1.56-.18*k)*2;
-            wctx.globalAlpha=alpha*twk*(1-k/3.7)*.66;
-            blitSprite(wctx,n.sprite,wp.x,wp.y,tr);
-          }
-        }
-        const sr=rad*5.2;
-        wctx.globalAlpha=alpha*(n.sc?1:.92);
-        blitSprite(wctx,n.sprite,px,py,sr);
-        if(n.sc){
-          const fr=rad*11;
-          wctx.globalAlpha=alpha*(.55+.35*twk);
-          blitSprite(wctx,5,px,py,fr);
-        }
-      }
-      // 文字标签：SC 亮得久一些；弹幕只有一部分带着字，趁刚出发时像耳语一样闪一下。
-      let la=0;
-      if(n.text){
-        const win1=n.sc?.46:(still?.14:.2);
-        if(p>.02 && p<win1+.1){
-          const out=n.sc?.1:.08;
-          const tap=smooth((p-.02)/.05)*(1-smooth((p-win1)/out));
-          la=alpha*tap*(n.sc?.92:.6);
-        }
-      }
-      if(la>.02){
-        if(!n.label){n.label=1;n.el.style.visibility='visible';n.el.classList.add('is-on');}
-        n.el.style.opacity=la.toFixed(3);
-        // 行字朝门外一侧放：上半圈的字在星上面，下半圈的字在星下面，尽量不挡门上的花纹。
-        const oy=py<cy?('calc(-100% - '+(n.sc?7:5)+'px)'):(''+(n.sc?9:7)+'px');
-        n.el.style.transform='translate3d('+px.toFixed(1)+'px,'+py.toFixed(1)+'px,0) translate(-50%,'+oy+')';
-      }else if(n.label){
-        n.label=0;n.el.style.visibility='hidden';n.el.classList.remove('is-on');
-      }
-      n.on=true;
-    }
-    // 星尘：跟着门心转，忽明忽暗，越往门前越密。
-    for(let k=0;k<DUST.length;k++){
-      const s=DUST[k];
-      let px,py;
-      if(still){
-        px=cx+Rx*s.rho*Math.cos(s.th);
-        py=cy+Ry*s.rho*Math.sin(s.th);
-        wctx.globalAlpha=.5*scrimA;
-      }else{
-        const th=s.th+s.om*(beat-WISH_START);
-        const rr=s.rho*(1+.05*Math.sin(beat*.6+s.ph)-.1*(beat-WISH_START)/24);
-        px=cx+Rx*rr*Math.cos(th);
-        py=cy+Ry*rr*Math.sin(th);
-        const spark=Math.pow(.5+.5*Math.sin(beat*s.tw+s.ph*2.3),2);
-        wctx.globalAlpha=scrimA*(.2+.5*spark);
-      }
-      const r=s.size*4.4;
-      blitSprite(wctx,s.sprite,px,py,r);
-    }
-    wctx.globalAlpha=1;
-    wctx.globalCompositeOperation='source-over';
   }
   const music = new Audio();
   music.preload='metadata';
@@ -784,7 +526,7 @@ function startWalk(scene,door,lines,days,roadModule) {
   // 逐帧不再重画渐变和上百个星点，尺寸变了才重建。
   let skyLayer=null,duskLayer=null,nightLayer=null,haloLayer=null,branchLayer=null,beyondLayer=null;
   let stillSky=null, stillLight=null;
-  let beyondT=-1, shownDay=-1, lakeBackground=-1;
+  let beyondT=-1, shownDay=-1;
   // 透视参数与沿路物件（石柱、参照物）随尺寸重建。
   let f=0,eye=1.84,stop=0,travel=0;
   // 开播通知固定以「…配信する！」开头，给门上的动态只留后面的正文；超长的动态（万艦公告）
@@ -837,7 +579,7 @@ function startWalk(scene,door,lines,days,roadModule) {
   function freeLayer(c){ if(c){c.width=0;c.height=0;} }
   function buildLayers(){
     const portrait=w/h<1.16;
-    const horizon=h*(portrait ? .575 : .648);
+    const horizon=h*.54;
     f=Math.min(w*1.12,h*1.05); eye=1.84;
     dateRowH=0; rollColsW=0; rollBand=0;
     stop=portrait ? Math.max(8.7,12.3*f/h,7.1*f/w) : Math.max(10.55,11.6*f/w);
@@ -884,7 +626,7 @@ function startWalk(scene,door,lines,days,roadModule) {
     // 门内世界底图：按缓动的进度分档重画，帧间复用
     beyondLayer=makeLayer(w,h);
     freeLayer(stillSky);stillSky=stillLight=null;
-    beyondT=lakeBackground=-1;
+    beyondT=-1;
   }
   function dropLayers(){
     for(const c of [skyLayer,duskLayer,nightLayer,haloLayer,branchLayer,beyondLayer,stillSky])freeLayer(c);
@@ -908,18 +650,10 @@ function startWalk(scene,door,lines,days,roadModule) {
     measureRoll();
     draw();
   }
-  function drawBeyond(beat,full=false) {
+  function drawBeyond(beat) {
     const ct=smooth((beat-194)/63);
     const qt=Math.round(ct*160)/160;
-    // 穿门后保留静态底图，只有花瓣、星点与倒影在透明前景上逐帧更新。
-    if(full){
-      if(lakeBackground!==qt){
-        paintBeyondBase(skyCtx,w,h,qt,branchLayer);
-        lakeBackground=qt;
-      }
-      paintBeyondLive(foreground,w,h,beat,ct,dates);
-      return;
-    }
+    // 湖水、倒影与灯笼留在崖岸后面，避免叠到人物身上。
     if(qt!==beyondT){
       beyondT=qt;
       const g=beyondLayer.getContext('2d');
@@ -1009,9 +743,9 @@ function startWalk(scene,door,lines,days,roadModule) {
         for(const el of shakeEls)el.style.transform=tf;
       }
     }
-    const opening=smooth((beat-193)/12), passage=smooth((beat-201)/13);
-    // 门内光幕：开门后到跨过门槛前遮住门内湖景，走近时随门一起放大，最后几拍才散开。
-    const glow=opening>0?1-smooth((beat-210.3)/3.3):0;
+    const opening=smooth((beat-193)/12);
+    // 人物先过门，光晕提前收束，留出镜头同行的视线。
+    const glow=opening>0?1-smooth((beat-200)/5.8):0;
     const cyclePos=Math.min(1,beat/191)*cycleCount, cycIndex=Math.min(dayCount-1,Math.floor(cyclePos));
     // 最后一对物件停在台阶前，镜头减速之前先经过它们。
     const lead=(portrait?1.55:.8)*smooth((beat-178)/2);
@@ -1024,7 +758,6 @@ function startWalk(scene,door,lines,days,roadModule) {
     if(reduce.matches)night=1;
     if(beat>=191)night=1-smooth((beat-206)/6);
     ctx=skyCtx;
-    road.canvas.style.visibility=passage>=1?'hidden':'visible';
     foreground.clearRect(0,0,w,h);
     // 每一夜对应存档里的一天：日期与当天的动态只在夜里显现，白天隐藏。
     if(night>0){
@@ -1077,22 +810,21 @@ function startWalk(scene,door,lines,days,roadModule) {
     const meters=roadModule.glideDistance(Math.min(beat,190));
     // 缓慢横移与升降独立于前进速度，在门前收回中轴。
     const float=reduce.matches?0:smooth(beat/9)*(1-smooth((beat-172)/15));
-    const drift=float*(.22*Math.sin(beat*.17)+.09*Math.sin(beat*.29));
+    const path=beat>=201?roadModule.gatePath(beat,stop,w,h,f,reduce.matches):null;
+    const drift=path?.drift??float*(.43*Math.sin(beat*.17)+.19*Math.sin(beat*.29));
     const x=w/2;
-    const horizon=h*(portrait ? .575 : .648);
-    const distance=stop+travel-meters-(stop-.2)*passage;
-    const lift=.44+.12*Math.sin(beat*.23)+.75*smooth((beat-146)/24);
-    eye=1.84+float*lift+.96*smooth((3.6-distance)/3);
-    const scale=z=>f/(distance-z);
+    const horizon=path?.horizon??h*.54;
+    const distance=path?.distance??stop+travel-meters;
+    eye=path?.eye??1.57+float*(.05*Math.sin(beat*.23)+.045*smooth((beat-146)/24));
+    const scale=z=>f/Math.max(.1,distance-z);
     const base=horizon+(eye-.96)*scale(0), height=5.8*scale(0), width=height*.6;
     const top=base-height;
-    updateWishes(beat,{x,base,height,width,w,h});
     updateRoll(beat);
     // 走近后门变高，门上方留给日期与动态的空间变窄：这时收成小字并只留中文，尽量不压到门。
     const tight=top<230;
     if(dynEl.classList.contains('is-tight')!==tight)dynEl.classList.toggle('is-tight',tight);
-    if (passage<1) {
-    lakeBackground=-1;
+    let az=0,alt=0;
+    if (distance>.1) {
     // 最后一夜，天体与镜头方向固定。门内仍然流动，门外复用同一张夜空。
     const hold=beat>=191 && beat<=206;
     let light;
@@ -1124,7 +856,7 @@ function startWalk(scene,door,lines,days,roadModule) {
         stillLight=light;
       }
     }
-    const {az,alt}=light;
+    ({az,alt}=light);
     // 镜面地坪下透出天空。开门的光幕单独绘制，避免复制到天际线上方。
     ctx.save();
     ctx.translate(0,2*horizon);ctx.scale(1,-1);
@@ -1136,9 +868,12 @@ function startWalk(scene,door,lines,days,roadModule) {
       if(glow>.01)thresholdGlow(ctx,w,h,x,base,width,height,glow);
       ctx.restore();
     }
-    road.draw({f,distance,x,horizon,eye,w,h,beat,night,dusk,drift,dpr,opening,az,alt,day:cycIndex});
+    } else drawBeyond(beat);
+    const lake=path?.lake??0;
+    road.draw({f:path?.focal??f,distance,path,x,horizon,eye,w,h,beat,
+      night:night*(1-lake)+.16*lake,dusk:dusk*(1-lake)+.23*lake,
+      drift,dpr,opening,az,alt,day:cycIndex,reduce:reduce.matches});
     ctx=foreground;
-    } else drawBeyond(beat,true);
     if(glow>.01)thresholdBloom(ctx,w,h,x,base,width,height,beat,glow);
     const interval=beat<198 ? 189/doorPair : (scoreLength-10-198)/tailPairs;
     const ambient=1-smooth((beat-151)/19);
@@ -1179,18 +914,20 @@ function startWalk(scene,door,lines,days,roadModule) {
     }
     ctx.globalAlpha=1;
     // 每组左右错开出现，竖屏轮换，宽屏可同时读到前后两组；
-    // 最后一句不参与成对轮换，等所有卡片退场后以居中片尾字幕单独淡入并停留到结束。
+    // 最后一句退场后保留湖景和未完待续。
+    continued.hidden=beat<scoreLength-3.7;
+    if(!continued.hidden)continued.style.opacity=smooth((beat-scoreLength+3.7)/1.3);
 
     const stageOut=1-smooth((beat-(finStart-2.2))/1.4);
     if(beat>finStart-2.8){
       const card=cards[finIndex];
       if(card){
-        const alpha=smooth((beat-(finStart-.6))/2.2);
+        const alpha=smooth((beat-(finStart-.6))/2.2)*(1-smooth((beat-scoreLength+5)/1.3));
         const visible=alpha>.008;
         if(card.hidden===visible)card.hidden=!visible;
         if(!visible){if(card.style.opacity!=='0')card.style.opacity='0';}
         else{
-          const left='50%', top=h<540?'61%':h<670?'68%':'75%';
+          const left=portrait?'50%':'36%', top=portrait?'41%':h<540?'65%':'71%';
           if(card._left!==left){card._left=left;card.style.left=left;}
           if(card._top!==top){card._top=top;card.style.top=top;}
           card.style.opacity=alpha;
@@ -1214,9 +951,10 @@ function startWalk(scene,door,lines,days,roadModule) {
       if(card.hidden===visible)card.hidden=!visible;
       if(!visible)continue;
       const u=reduce.matches ? .5 : clamp(age/life);
-      const edge=portrait?12:(sp.inner||sp.atDoor?23:9);
+      const shore=beat>=212;
+      const edge=shore ? (portrait?10:sp.inner?16:6) : portrait?12:(sp.inner||sp.atDoor?23:9);
       const leftPct=(sp.right?100-edge:edge)+'%';
-      const topPct=(portrait?48:sp.inner?52:45)+'%';
+      const topPct=(shore&&portrait?34:portrait?48:sp.inner?52:45)+'%';
       if(sp.leftPct!==leftPct){sp.leftPct=leftPct;card.style.left=leftPct;}
       if(sp.topPct!==topPct){sp.topPct=topPct;card.style.top=topPct;}
       const driftX=(sp.right?-1:1)*(1-u)*2;
