@@ -145,8 +145,15 @@ function archivePlugin() {
   }
 }
 
-export default defineConfig({
+export default defineConfig(({ command, mode }) => ({
   root: siteDir,
+  resolve: {
+    alias: {
+      '@dango': path.resolve(repoRoot, command === 'serve' && mode === 'local-dango'
+        ? '../hinome-dango/models' : 'vendor/hinome-dango/models'),
+    },
+    dedupe: ['three'],
+  },
   // 站点挂在 /live-archive/ 子路径下，相对 base 让产物在任意挂载点都能跑
   base: './',
   publicDir: path.join(buildDir, 'public'),
@@ -170,4 +177,4 @@ export default defineConfig({
     },
   },
   plugins: [archivePlugin()],
-})
+}))

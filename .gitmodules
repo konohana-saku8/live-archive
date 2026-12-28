@@ -1,0 +1,3 @@
+[submodule "vendor/hinome-dango"]
+	path = vendor/hinome-dango
+	url = https://github.com/konohana-saku8/hinome-dango.git

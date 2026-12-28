@@ -1,6 +1,6 @@
 import * as T from 'three';
-import { joint, plushForm } from '../models/forms.js';
-import { makeHinome } from '../models/hinome.js';
+import { joint, plushForm } from '@dango/forms.js';
+import { makeHinome } from '@dango/hinome.js';
 
 const {sin,cos,PI}=Math;
 const ease=(x,a,b)=>T.MathUtils.smoothstep(x,a,b);

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { makeHinome, expressions } from '../models/hinome.js';
+import { makeHinome, expressions } from '@dango/hinome.js';
 import { quiet } from '../core/view.js';
 import { tr } from '../core/i18n.js';
 

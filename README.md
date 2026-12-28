@@ -76,9 +76,11 @@ python tools/build/publish.py            # 导出 → 构建校验 → commit（
 python tools/build/publish.py --push     # 旧入口，不推荐（会重跑 export+build 并加时间戳 data 提交）
 ```
 
-首次使用或依赖变动后跑一次 `npm install`；配置先复制模板：
+首次使用先初始化模型子模块，安装依赖并复制配置模板。
 
 ```bat
+git submodule update --init
+npm install
 copy config.example.toml config.toml
 ```
 
@@ -103,6 +105,23 @@ copy config.example.toml config.toml
 - 逐字稿保留识别原文；`quotes.json` 里的摘录做过断句、明显错字与语序的校正，两者会有细微差异。
 - 摘录按「段」收录：一般连同引出它的那句观众发言或当时语境一起保留，不做单句截取，也不作评价。
 - 校对译文时以 `sc_message` 为准：`message` 是观众手写的原文，`message_trans` 是 B 站官方译文；ASR + 机器翻译会错，SC 不会。逐字稿里混着几代翻译器（早期 `OpenAI`、随后 `hunyuan-mt-chimera-7b`，现在 LiveTranslate 已切到 DeepSeek），记录里保留当时的 `ApiUsed`，对比时注意区分。
+
+## 火羽团子
+
+番外预览和「明日へ」共用 [hinome-dango](https://github.com/konohana-saku8/hinome-dango)。
+`npm run dev` 和 `npm run build` 读取 `vendor/hinome-dango` 子模块。拉取网站更新后运行 `git submodule update --init` 同步到锁定的版本。
+
+联调时将两个仓库放在同一父目录，在网站目录运行 `npm run dev:dango`，即可直接预览 `../hinome-dango/models` 中未提交的修改。
+选定模型版本后，在网站目录执行以下命令，即可用本地提交更新子模块并验证正式构建。
+
+```sh
+git -C vendor/hinome-dango fetch ../../../hinome-dango HEAD
+git -C vendor/hinome-dango switch --detach FETCH_HEAD
+npm run build
+git add vendor/hinome-dango
+```
+
+推送网站前，先将对应的模型提交推送到模型仓库，确保 GitHub Actions 可以拉取。无需发布 Release。
 
 ## 部署
 
