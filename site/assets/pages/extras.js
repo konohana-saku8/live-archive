@@ -1,5 +1,9 @@
-import { ui } from '../core/i18n.js';
-import { app, setFoot } from '../core/view.js';
+import { ui, tr } from '../core/i18n.js';
+import { app, setFoot, onPageLeave, pageTok } from '../core/view.js';
+import cover from '../models/dango.webp';
+import './dango.css';
+
+export const dangoTitle=tr('火羽团子','ひのめ団子','Hinome Dango');
 
 const sunrise = `
 <svg viewBox="0 0 132 72" role="img" aria-hidden="true">
@@ -38,6 +42,12 @@ export function extrasHTML(compact = false) {
         <span class="extra-copy"><strong>明日へ</strong><span>走过每一夜，推开明天的门</span>
           <small>${ui('启程　→')}</small></span>
       </a>
+      <a class="extra-card extra-dango" href="#/dango">
+        <span class="extra-art"><img src="${cover}" alt=""></span>
+        <span class="extra-copy"><strong>${dangoTitle}</strong>
+          <span>${tr('戳一戳，看看谁在头顶','頭の上にいるのはだれ？','Who’s sitting on top?')}</span>
+          <small>${tr('玩一玩　→','遊んでみる　→','Play　→')}</small></span>
+      </a>
     </div>
   </section>`;
 }
@@ -45,4 +55,35 @@ export function extrasHTML(compact = false) {
 export function renderExtras() {
   app.innerHTML = extrasHTML();
   setFoot();
+}
+
+export async function renderDango(){
+  const token=pageTok;
+  const repo='https://github.com/konohana-saku8/hinome-dango';
+  app.innerHTML=`<section class="dango">
+    <a href="#/extras">‹　${ui('番外')}</a>
+    <div class="dango-header">
+      <h1>${dangoTitle}</h1>
+      <div><a href="${repo}" target="_blank" rel="noopener">GitHub ↗</a>
+        <a href="${repo}/releases/latest" target="_blank" rel="noopener">${tr('下载离线版','ダウンロード','Download')} ↓</a></div>
+    </div>
+    <div class="dango-box">
+      <div class="dango-stage">
+        <div class="dango-view"><img src="${cover}" alt="${dangoTitle}"></div>
+        <button class="dango-pig" hidden></button>
+        <p role="status">${ui('正在载入…')}</p>
+      </div>
+      <div class="dango-faces" role="group" aria-label="${tr('表情','表情','Expressions')}" hidden></div>
+    </div>
+  </section>`;
+  setFoot();
+  const box=app.querySelector('.dango-box');
+  try{
+    const {mountDango}=await import('./dango.js');
+    if(token===pageTok)onPageLeave(mountDango(box));
+  }catch(err){
+    if(token!==pageTok)return;
+    console.error(err);
+    box.querySelector('p').textContent=tr('互动预览加载失败，请确认浏览器支持 WebGL 2 后刷新。','WebGL 2 を有効にして再読み込みしてください。','Enable WebGL 2 and reload to try the interactive preview.');
+  }
 }
