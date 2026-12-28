@@ -489,12 +489,10 @@ function startWalk(scene,door,lines,days,roadModule) {
   // 每一场的季候：十月落叶、十一月细雨、十二月雪，平安夜与圣诞夜雪最密。
   const season=days.map(d=>{
     const m=+d.date.slice(0,2), dd=+d.date.slice(3,5);
-    const leaf=m===10?1:m===11?Math.max(0,1-(dd-1)/17):0;
-    const rain=m===11?clamp((dd-2)/9)*(1-clamp((dd-22)/8))*.8:(m===12&&dd<=2?.16:0);
-    let snow=0;
-    if(m===11&&dd>=27) snow=.12;
-    if(m===12) snow=clamp((dd-1)/11);
-    if(m===12&&dd>=24) snow=1.2;
+    const leaf=m===10?1:m===11?1-smooth((dd-1)/15):0;
+    const rain=m===11?smooth((dd-1)/10)*(1-.76*smooth((dd-22)/8))
+      :m===12?.24*(1-smooth(dd/5)):0;
+    const snow=m===11?.26*smooth((dd-24)/6):m===12?.26+.74*smooth(dd/14)+.2*smooth((dd-21)/3):0;
     return {leaf,rain,snow};
   });
   function seasonAt(pos){
@@ -824,6 +822,10 @@ function startWalk(scene,door,lines,days,roadModule) {
     const tight=top<230;
     if(dynEl.classList.contains('is-tight')!==tight)dynEl.classList.toggle('is-tight',tight);
     let az=0,alt=0;
+    // 天色、地面与空中的天气共用场次进度。到门前时让季节色淡出。
+    const wm=seasonAt(cyclePos);
+    const weatherFade=1-smooth((beat-177)/12);
+    const leaf=wm.leaf*weatherFade,rain=wm.rain*weatherFade,snow=wm.snow*weatherFade;
     if (distance>.1) {
     // 最后一夜，天体与镜头方向固定。门内仍然流动，门外复用同一张夜空。
     const hold=beat>=191 && beat<=206;
@@ -841,6 +843,15 @@ function startWalk(scene,door,lines,days,roadModule) {
       if(night>0){
         ctx.globalAlpha=night*.91;
         ctx.drawImage(nightLayer,0,0,w,h);
+      }
+      if(weatherFade>0){
+        ctx.save();
+        for(const [weight,tint] of [[leaf*.28,'#ffa84a'],[rain*.53,'#536c89'],[snow*.4,'#b4dafa']]){
+          if(weight<.01)continue;
+          ctx.globalAlpha=weight*(1-night*.62);
+          ctx.fillStyle=tint;ctx.fillRect(0,0,w,horizon+1);
+        }
+        ctx.restore();
       }
       ctx.globalAlpha=1;
       const {az,alt}=orbit(ctx,w,h,horizon,reduce.matches ? .7 : phase,night,hold ? 191 : beat,reduce.matches);
@@ -871,6 +882,7 @@ function startWalk(scene,door,lines,days,roadModule) {
     } else drawBeyond(beat);
     const lake=path?.lake??0;
     road.draw({f:path?.focal??f,distance,path,x,horizon,eye,w,h,beat,
+      leaf,rain,snow,
       night:night*(1-lake)+.16*lake,dusk:dusk*(1-lake)+.23*lake,
       drift,dpr,opening,az,alt,day:cycIndex,reduce:reduce.matches});
     ctx=foreground;
@@ -885,12 +897,9 @@ function startWalk(scene,door,lines,days,roadModule) {
     if(beat<214)embers(ctx,{w,h,x,base,width,height,beat,reduce:reduce.matches,interval});
     if(beat>158 && beat<173)tolls(ctx,{w,h,x,base,width,height,beat,reduce:reduce.matches});
     // 沿路季候：雨雪落叶叠在场景之上，随日期由秋入冬；推门前收住，把画面让给星屑。
-    if(beat<190){
-      const wm=seasonAt(cyclePos);
-      const wf=smooth(beat/1.6)*(1-smooth((beat-177)/10));
-      if(wf>.01 && (wm.leaf>.01 || wm.rain>.01 || wm.snow>.01)){
-        paintWeather(ctx,{w,h,beat,leaf:wm.leaf*wf,rain:wm.rain*wf,snow:wm.snow*wf,night,reduce:reduce.matches});
-      }
+    if(weatherFade>0){
+      const wf=smooth(beat/1.6);
+      paintWeather(ctx,{w,h,beat,leaf:leaf*wf,rain:rain*wf,snow:snow*wf,night,reduce:reduce.matches});
     }
     if(beat>193.3 && beat<202)passageBurst(ctx,{w,h,x,top,base,width,height,beat,reduce:reduce.matches});
     ctx.globalAlpha=ambient;

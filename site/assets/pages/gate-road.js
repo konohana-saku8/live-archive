@@ -3,6 +3,7 @@ import { paintProp } from './gate-props.js';
 import { makeTraveler, makeSkiff } from './gate-traveler.js';
 import { makeWishCloud } from './gate-cloud.js';
 import { makeHeadland } from './gate-headland.js';
+import { fallenLeaves } from './gate-world.js';
 
 // 平滑加速段的积分。位置只取决于音轨时刻，拖动进度和掉帧不会改变路线。
 function ramp(t, start, end) {
@@ -110,6 +111,48 @@ export function makeRoad(door,days,names) {
   floor.receiveShadow=true;
   floor.renderOrder=-2;
   scene.add(floor);
+  // 直接在石板的坐标系内画积叶、雨圈和雪沿，不另铺透明平面，避免与倒影争深度。
+  const leaves=new T.CanvasTexture(fallenLeaves());
+  leaves.wrapT=T.RepeatWrapping;
+  leaves.anisotropy=paving.anisotropy;
+  leaves.colorSpace=T.SRGBColorSpace;
+  const weather=new T.Vector4();
+  floor.material.onBeforeCompile=shader=>{
+    shader.uniforms.seasons={value:weather};
+    shader.uniforms.leafMap={value:leaves};
+    shader.fragmentShader='uniform vec4 seasons;\nuniform sampler2D leafMap;\n'+
+      shader.fragmentShader.replace('#include <map_fragment>',`
+        #include <map_fragment>
+        vec2 road=(vMapUv-vec2(.5,0.))*vec2(13.4,6.7);
+        float edge=abs(road.x);
+        if(seasons.x>0.){
+          vec4 leaf=texture2D(leafMap,vMapUv*vec2(1.,.5));
+          float cover=leaf.a*seasons.x;
+          diffuseColor.rgb=mix(diffuseColor.rgb,leaf.rgb,cover);
+          diffuseColor.a=mix(diffuseColor.a,1.,cover);
+        }
+        if(seasons.y>0.){
+          diffuseColor.rgb*=mix(vec3(1.),vec3(.49,.64,.8),seasons.y);
+          diffuseColor.a-=.17*seasons.y;
+          vec2 grid=road*1.4;
+          float seed=fract(dot(floor(grid),vec2(.317,.719)));
+          float age=fract(seasons.w*1.46+seed*7.);
+          vec2 center=vec2(seed,fract(seed*13.))*.34+.33;
+          float ring=abs(length(fract(grid)-center)-.31*age);
+          float aa=max(.012,fwidth(road.x)+fwidth(road.y));
+          float ripple=(1.-smoothstep(0.,aa+.012,ring))*(1.-age)*(1.-smoothstep(.04,.14,aa))*seasons.y;
+          diffuseColor.rgb+=vec3(.56,.73,.85)*ripple;
+          diffuseColor.a+=.34*ripple;
+        }
+        if(seasons.z>0.){
+          float drift=.26*sin(road.y*1.5)+.16*sin(road.y*3.7+road.x)+.07*sin(road.y*9.);
+          float bank=smoothstep(1.94,2.58,edge+drift+seasons.z*.57);
+          float frost=min(1.,seasons.z)*(.17+.83*bank);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.94,1.)*(.96+.08*drift),frost);
+          diffuseColor.a=mix(diffuseColor.a,.93,frost);
+        }
+      `);
+  };
 
   // 尖拱的两半共用同一条三次曲线。外框、金线和内肋沿中轴重复。
   const pillars=[];
@@ -290,6 +333,7 @@ export function makeRoad(door,days,names) {
 
   const warm=new T.Color(0xffe7c7), cool=new T.Color(0x99acff), sunset=new T.Color(0xffb489);
   const fogDay=new T.Color(0xfff6df),fogNight=new T.Color(0x695573);
+  const autumn=new T.Color(0xffba72),overcast=new T.Color(0x8098b6),ice=new T.Color(0xc2e3ff);
   let lastDay=-1, lastShadow=-1;
   renderer.shadowMap.autoUpdate=false;
   renderer.autoClear=false;
@@ -395,12 +439,16 @@ export function makeRoad(door,days,names) {
     key.position.set(az*26,6+alt*26,z-15);
     key.color.copy(warm).lerp(sunset,dusk).lerp(cool,night);
     key.intensity=Math.min(1,alt*5)*(1.2+alt*1.45)*(1-night*.48);
-    sky.color.copy(warm).lerp(cool,night);
+    const {leaf,rain,snow}=env;
+    weather.set(leaf,rain,snow,env.reduce?0:beat);
+    sky.color.copy(warm).lerp(autumn,.42*leaf).lerp(overcast,.66*rain).lerp(ice,.78*snow).lerp(cool,night);
+    key.intensity*=1-.57*rain-.21*snow;
     sky.intensity=1.52-night*.81+.4*(1-alt);
     scene.fog.color.copy(fogDay).lerp(sunset,dusk*.28).lerp(fogNight,night);
+    scene.fog.color.lerp(autumn,.32*leaf).lerp(overcast,.58*rain).lerp(ice,.45*snow*(1-.65*night));
     gold.color.setScalar(.65+.35*night);
     for(const material of engravings)material.color.setScalar(.76+.24*night);
-    scene.fog.density=(.022+.014*Math.max(0,1-beat/21))*(1-(env.path?.lake??0));
+    scene.fog.density=(.022+.014*Math.max(0,1-beat/21)+.015*rain+.009*snow)*(1-(env.path?.lake??0));
     if(lastDay!==day){
       bulbs.forEach((_,i)=>lights.setColorAt(i,i<=day?lit:dark));
       lights.instanceColor.needsUpdate=true;
@@ -445,7 +493,7 @@ export function makeRoad(door,days,names) {
     renderer.render(scene,camera);
   }
   function dispose(){
-    const assets=new Set([art,key.shadow,paving,...cloud.maps]);
+    const assets=new Set([art,key.shadow,paving,leaves,...cloud.maps]);
     for(const material of engravings)assets.add(material.map);
     for(const {material} of artByType.values()){assets.add(material.map);assets.add(material);}
     for(const layer of [scene,headland,skiff.scene])layer.traverse(obj=>{

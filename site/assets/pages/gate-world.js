@@ -151,31 +151,53 @@ export function paintBeyondBase(c,w,h,t,branches) {
 // 全部粒子位置只取决于 beat 与序号，暂停、倒拖、跳转都不会错位。
 const wrand=i=>{const v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v);};
 const sat=x=>Math.max(0,Math.min(1,x));
-const LEAF=['#c06a3a','#b04e2c','#d0933f','#8f452c'];
+const LEAF=['#ed7626','#b83b21','#ffbb32','#d34a20'];
+const maple=new Path2D('M0 1 L-.09 .43 -.78 .55 -.54 .26 -1 -.14 -.49 -.1 -.65 -.67 -.19 -.38 0 -1 .19 -.38 .65 -.67 .49 -.1 1 -.14 .54 .26 .78 .55 .06 .43 .06 1Z');
+function mapleAt(c,x,y,size,angle,tilt,i){
+  c.save();
+  c.translate(x,y);c.rotate(angle);c.scale(size,size*tilt);
+  c.fillStyle=LEAF[i%4];c.fill(maple);
+  c.restore();
+}
+
+// 只在建场时绘制一次。横向覆盖整条路，纵向每两跨重复一遍。
+export function fallenLeaves(){
+  const tile=document.createElement('canvas');
+  tile.width=tile.height=1024;
+  const c=tile.getContext('2d');
+  for(let i=0;i<490;i++){
+    const x=512+(i%2?1:-1)*(90+wrand(i+9)*300+wrand(i+2)*90);
+    const y=wrand(i+4)*1024;
+    const size=6+wrand(i+6)*11;
+    const angle=wrand(i+8)*6.28;
+    mapleAt(c,x,y,size,angle,.8,i);
+    if(y<size || y>1024-size)mapleAt(c,x,y<512?y+1024:y-1024,size,angle,.8,i);
+  }
+  return tile;
+}
 export function paintWeather(c,{w,h,beat,leaf,rain,snow,night,reduce}){
   if(reduce) return;
   const unit=Math.min(w,h);
   c.save();
   if(leaf>.02){
-    for(let i=0;i<24;i++){
+    for(let i=0;i<38;i++){
       const sp=.055+wrand(i+11)*.06;
       const yy=(wrand(i+3)+beat*sp)%1.12;
       const x=(((wrand(i+5)*1.3+yy*(.22+wrand(i+7)*.34))%1.3)-.15)*w+Math.sin(beat*1.3+i*2.1)*unit*.018;
       const y=(yy*1.12-.08)*h;
-      const sz=unit*(.007+wrand(i+17)*.008);
-      const a=leaf*(.3+.34*wrand(i+23))*(.72+.28*Math.sin(beat*2.1+i*1.7));
+      const sz=unit*(.008+wrand(i+17)*.014);
+      const a=leaf*(.52+.45*wrand(i+23))*(.82+.18*Math.sin(beat*2.1+i*1.7));
       if(a<=.01) continue;
-      c.fillStyle=LEAF[i%4];
       c.globalAlpha=sat(a);
-      c.beginPath();c.ellipse(x,y,sz,sz*.46,beat*(1.3+wrand(i+29)*1.7)+i,0,Math.PI*2);c.fill();
+      mapleAt(c,x,y,sz,beat*(.6+wrand(i+29)*1.3)+i,.28+.72*Math.abs(Math.sin(beat*1.9+i)),i);
     }
     c.globalAlpha=1;
   }
   if(rain>.02){
-    c.strokeStyle='rgba(214,226,244,'+(rain*.26*(1-night*.35)).toFixed(3)+')';
-    c.lineWidth=Math.max(.7,unit*.0012);
+    c.strokeStyle='rgba(223,239,255,'+(rain*.49*(1-night*.35)).toFixed(3)+')';
+    c.lineWidth=Math.max(1,unit*.0016);
     c.beginPath();
-    for(let i=0;i<40;i++){
+    for(let i=0;i<122;i++){
       const sp=1.05+wrand(i+31)*.5;
       const yy=(wrand(i+37)+beat*sp)%1.1;
       const x=(((wrand(i+41)*1.25+yy*.16)%1.25)-.12)*w;
@@ -185,7 +207,7 @@ export function paintWeather(c,{w,h,beat,leaf,rain,snow,night,reduce}){
     c.stroke();
   }
   if(snow>.02){
-    const dens=Math.round(64*Math.min(1.25,snow));
+    const dens=Math.round(148*Math.min(1.25,snow));
     // 雪片按透明度分成四档批量描画，整屏一次雪只发四次填充，避免几十个独立光斑拖慢每帧。
     const buckets=[[],[],[],[]];
     for(let i=0;i<dens;i++){
@@ -193,7 +215,7 @@ export function paintWeather(c,{w,h,beat,leaf,rain,snow,night,reduce}){
       const yy=(wrand(i+59)+beat*sp)%1.08;
       const x=((((wrand(i+61)*1.08+Math.sin(beat*(.7+wrand(i+67)*.8)+i*1.7)*.018+yy*.04)%1.08)+1.08)%1.08-.04)*w;
       const y=(yy*1.08-.04)*h;
-      const r=unit*(.0016+wrand(i+71)*.0032)*(.75+snow*.35);
+      const r=unit*(.0016+wrand(i+71)**3*.006)*(.85+snow*.32);
       const a=sat(snow*(.3+.42*wrand(i+73))*(1-.35*night)+night*.18*snow);
       if(a<=.02) continue;
       const bi=Math.min(3,Math.floor(a*4));
