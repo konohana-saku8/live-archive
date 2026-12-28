@@ -9,7 +9,8 @@ export function mountDango(box){
   const toggle=box.querySelector('.dango-pig');
   const scene=new T.Scene(), camera=new T.OrthographicCamera(-1,1,1,-1,.1,20);
   const renderer=new T.WebGLRenderer({alpha:true,antialias:true});
-  const pet=makeHinome(), canvas=renderer.domElement;
+  const canvas=renderer.domElement;
+  let pet=makeHinome();
   scene.add(pet.root);
   let pig=false, yaw=-.15, drag, jump=-1000, expression='normal';
   camera.position.set(0,1.05,5);
@@ -17,7 +18,7 @@ export function mountDango(box){
   function resize(){
     const w=view.clientWidth,h=view.clientHeight;
     if(!w||!h)return;
-    const scale=Math.max(pig?1.12:.95,1.05*h/w);
+    const scale=Math.max(pig?1.15:.95,1.05*h/w);
     camera.left=-scale*w/h;camera.right=-camera.left;
     camera.top=scale;camera.bottom=-scale;
     camera.updateProjectionMatrix();
@@ -46,6 +47,27 @@ export function mountDango(box){
     menu.append(b);
   });
   toggle.onclick=()=>showPig(!pig);
+  const styles=box.querySelector('.dango-styles');
+  const variants=[
+    ['first',tr('初代','初代','First')],
+    ['second',tr('二代','二代目','Second')],
+    ['camellia',tr('山茶花','椿','Camellia')]
+  ];
+  for(const [style,label] of variants){
+    const button=document.createElement('button');
+    button.textContent=label;
+    button.setAttribute('aria-pressed',style==='camellia');
+    button.onclick=()=>{
+      if(button.getAttribute('aria-pressed')==='true')return;
+      pet.dispose();
+      pet=makeHinome({style});
+      scene.add(pet.root);
+      showPig(pig);
+      for(const item of styles.children)item.setAttribute('aria-pressed',item===button);
+    };
+    styles.append(button);
+  }
+  styles.hidden=false;
   canvas.onpointerdown=e=>{
     if(!e.isPrimary||e.button!==0)return;
     canvas.setPointerCapture(e.pointerId);

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { twinKnots } from './knots.js';
 import { joint, plushForm } from './forms.js';
 
 const {sin,cos,PI}=Math;
@@ -126,16 +127,25 @@ function camellia(body,material){
     });
     return cord;
   });
-  return {pendant,cords};
+  return (phase,speed,motion,breeze,t,hop)=>{
+    pendant.rotation.z=motion*(.205*speed*sin(phase-.94)+(.004+.065*breeze)*sin(t*2.2));
+    pendant.rotation.x=-.018*hop;
+    for(const [i,cord] of cords.entries()){
+      const lag=(i===1||i===2) ? .36 : 1.14;
+      cord.rotation.z=.004*motion*(speed*sin(phase-lag-i*.3)+breeze*sin(t*2.4+i));
+      cord.rotation.x=-.006*speed*(1+cos(phase-lag));
+    }
+  };
 }
 
 export const expressions=['normal','happy','wink','sparkle','pout','sleepy'];
 
 // 五官直接绘在团子的表面。用模型坐标定位，侧身、眨眼和弹跳都共用身体的深度。
-function dangoFace(material,pig){
+function dangoFace(material,pig,style){
   const open={value:1},mood={value:0};
   material.onBeforeCompile=shader=>{
     shader.uniforms.eyeOpen=open;
+    shader.uniforms.look={value:style==='first'?1:style==='second'?2:0};
     shader.uniforms.mood=mood;
     shader.uniforms.isPig={value:pig};
     shader.vertexShader='varying vec3 doughPos, doughNormal;\n'+shader.vertexShader.replace(
@@ -144,6 +154,7 @@ function dangoFace(material,pig){
       varying vec3 doughPos, doughNormal;
       uniform float eyeOpen;
       uniform int mood;
+      uniform int look;
       uniform bool isPig;
       float ink(float dist){
         float aa=max(.0001,.55*fwidth(dist));
@@ -173,8 +184,22 @@ function dangoFace(material,pig){
       float shine=ovalMask(eye-vec2(-.005,.058),vec2(.027,.05));
       float glint=ovalMask(eye-vec2(.013,-.091),vec2(.011,.012));
       vec3 amber=mix(vec3(1.,.68,.035),vec3(.34,.028,.006),smoothstep(-.092,.024,eye.y));
+      // 三代眼形共用同一轮廓，只让瞳孔、虹膜和反光有细微差别。
+      vec3 center=vec3(.12,.015,.008);
+      if(look==1){
+        amber=mix(vec3(1.,.77,.19),vec3(.36,.068,.015),smoothstep(-.092,.024,eye.y));
+        center=vec3(.15,.039,.014);
+        pupil=ovalMask(eye-vec2(0.,.023),vec2(.028,.074));
+        shine=ovalMask(eye-vec2(-.006,.065),vec2(.024,.042));
+      }else if(look==2){
+        float upper=smoothstep(-.01,.077,eye.y);
+        amber=mix(vec3(1.,.51,.044),vec3(.48,.039,.009),smoothstep(-.109,.018,eye.y));
+        amber=mix(amber,vec3(.012,.079,.073),upper);
+        center=mix(center,vec3(.009,.036,.034),upper);
+        glint=max(glint,ovalMask(eye-vec2(-.017,-.073),vec2(.006,.007)));
+      }
       vec3 color=mix(vec3(.021,.006,.017),amber,iris);
-      color=mix(color,vec3(.12,.015,.008),pupil);
+      color=mix(color,center,pupil);
       color=mix(color,vec3(1.,.96,.86),max(shine,glint)*smoothstep(.12,.45,eyeOpen));
       float socket=0.,fold=0.,crest=0.;
       if(isPig){
@@ -290,12 +315,14 @@ function stackedPig(parent,material){
   return {pig,ears,face,skin};
 }
 
-function paintDough(body,skin,pig){
-  const face=dangoFace(skin,pig);
+function paintDough(body,skin,pig,style){
+  const face=dangoFace(skin,pig,style);
   joint(body,skin,(o,rod,add)=>{
     const dough=plushForm(doughProfile,depthRatio,80);
     const pos=dough.attributes.position,colors=[];
-    const peach=new T.Color(pig?0xeec1a9:0xff7952),apricot=new T.Color(pig?0xffedda:0xffbe82);
+    const palette=pig?[0xeec1a9,0xffedda]:style==='first'?[0xe88d84,0xffd5b7]:
+      style==='second'?[0xf16c3c,0xffcc9f]:[0xff7952,0xffbe82];
+    const [peach,apricot]=palette.map(hex=>new T.Color(hex));
     for(let i=0;i<pos.count;i++){
       const c=peach.clone().lerp(apricot,ease(pos.getY(i),.1,1.08));
       colors.push(c.r,c.g,c.b);
@@ -307,14 +334,14 @@ function paintDough(body,skin,pig){
 }
 
 // 原点在底面中心，朝 +Z。小猪首次显示时才构建。
-export function makeHinome(){
+export function makeHinome({style='camellia'}={}){
   const root=new T.Group(),body=new T.Group();
   root.name='Hinome';
   root.add(body);
   const material=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
   const skin=material.clone();
-  const face=paintDough(body,skin,false);
-  const {pendant,cords}=camellia(body,material);
+  const face=paintDough(body,skin,false,style);
+  const swing=style==='first'||style==='second' ? twinKnots(body,material,style==='first') : camellia(body,material);
   let friend;
   function showPig(on){
     if(on && !friend)friend=stackedPig(body,material);
@@ -355,14 +382,7 @@ export function makeHinome(){
       ears[1].rotation.z=.19*hop-.14*squash+.022*motion*sin(t*3);
       ears[0].rotation.z=-ears[1].rotation.z;
     }
-    const phase=PI*stride;
-    pendant.rotation.z=motion*(.205*speed*sin(phase-.94)+(.004+.065*breeze)*sin(t*2.2));
-    pendant.rotation.x=-.018*hop;
-    for(const [i,cord] of cords.entries()){
-      const lag=(i===1||i===2) ? .36 : 1.14;
-      cord.rotation.z=.004*motion*(speed*sin(phase-lag-i*.3)+breeze*sin(t*2.4+i));
-      cord.rotation.x=-.006*speed*(1+cos(phase-lag));
-    }
+    swing(PI*stride,speed,motion,breeze,t,hop);
     shade.scale.set(.68-.18*hop+.08*squash,.47-.12*hop,1);
     shade.position.x=.065*hop*cheer;
     shade.visible=shadow;

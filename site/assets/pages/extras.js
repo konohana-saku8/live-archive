@@ -69,8 +69,9 @@ export async function renderDango(){
     </div>
     <div class="dango-box">
       <div class="dango-stage">
+        <div class="dango-styles" role="group" aria-label="${tr('造型','衣装','Style')}" hidden></div>
         <div class="dango-view"><img src="${cover}" alt="${dangoTitle}"></div>
-        <button class="dango-pig" hidden></button>
+        <div class="dango-options"><button class="dango-pig" hidden></button></div>
         <p role="status">${ui('正在载入…')}</p>
       </div>
       <div class="dango-faces" role="group" aria-label="${tr('表情','表情','Expressions')}" hidden></div>
