@@ -74,10 +74,36 @@ def capture_segments():
         segments.append((opened, 0))
     return segments
 
+def recording_windows(start, end):
+    # 漏掉相邻两场中间的下播和开播时，采集端会把两晚并成一个长窗口。
+    # 只在录像和弹幕同时中断时拆开，连续直播跨日、仅换录制文件都保留原窗口。
+    hour = 3600000
+    if not end or end - start < hour:
+        return [(start, end)]
+    clips = c.execute(
+        "SELECT started_at, started_at + duration_ms FROM recordings "
+        "WHERE room_id=? AND status='ready' AND duration_ms>0 "
+        "AND started_at>=? AND started_at<? ORDER BY started_at",
+        (room[0], start - 60000, end)).fetchall()
+    if len(clips) < 2 or abs(clips[0][0] - start) > 60000:
+        return [(start, end)]
+    parts = []
+    left, prev_end = start, clips[0][1]
+    for next_start, next_end in clips[1:]:
+        if next_start - prev_end >= hour and not c.execute(
+                "SELECT 1 FROM danmaku WHERE room_id=? AND received_at>=? "
+                "AND received_at<? LIMIT 1",
+                (room[0], prev_end + 120000, next_start - 120000)).fetchone():
+            parts.append((left, prev_end))
+            left = next_start
+        prev_end = max(prev_end, next_end)
+    return parts + [(left, end)]
+
 windows = []
 beijing = timezone(timedelta(hours=8))
 snapshot_ms = int(time() * 1000)
-for start, end in sorted(capture_segments()):
+segments = [part for pair in sorted(capture_segments()) for part in recording_windows(*pair)]
+for start, end in segments:
     if end:
         stop = end
     else:
