@@ -9,7 +9,7 @@
 字幕块，写进 dist/subs/，随站点一起发出去，供下游工具按固定路径取用。
 
 比站点多出的意义：站点只收 23:30-01:30 开播的场次（白天场要手工加白名单），
-而字幕轨按数据库全量切，白天场照样有字幕。
+而字幕轨不限制开播时间，白天场照样有字幕。两者都跳过 source.exclude_sessions。
 
   site/data/subs/index.json      场次目录 + 稿件映射（下游启动只拉这一个）
   site/data/subs/<场次>.json     单场字幕块 [[起, 止, 中文, 日文], ...]
@@ -237,6 +237,7 @@ def load_sessions(cfg):
     raw = common.split_sessions(rows,
                                 int(cfg['source'].get('session_gap_min', 30)),
                                 int(cfg['source'].get('min_records', 20)))
+    raw, _ = common.filter_sessions(raw, '', exclude_ids=cfg['source'].get('exclude_sessions'), tz=TZ)
     out = []
     for s in raw:
         st = datetime.fromtimestamp(s['start'], TZ)
@@ -329,9 +330,14 @@ def _stat(src_dir):
 
 def _copy_to(src_dir, dst_dir):
     os.makedirs(dst_dir, exist_ok=True)
-    for name in os.listdir(src_dir):
-        if name.endswith('.json'):
-            shutil.copy2(os.path.join(src_dir, name), os.path.join(dst_dir, name))
+    names = {name for name in os.listdir(src_dir) if name.endswith('.json')}
+    for name in names:
+        shutil.copy2(os.path.join(src_dir, name), os.path.join(dst_dir, name))
+    # 构建目录会复用，已排除的场次不能再通过旧的字幕直链访问。
+    if 'index.json' in names:
+        for name in os.listdir(dst_dir):
+            if name not in names and re.fullmatch(r'\d{4}-\d{2}-\d{2}_\d{4}\.json', name):
+                os.remove(os.path.join(dst_dir, name))
 
 
 def emit(sessions, out_dir, site_dir, stamp='', timing=None):

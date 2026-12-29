@@ -56,6 +56,7 @@ DEFAULTS = {
         'quiet_min': 10,
         'time_window': '',
         'time_window_keep': [],
+        'exclude_sessions': [],
     },
     'site': {'dir': 'site', 'dist': 'dist'},
     'publish': {'remote': 'origin', 'branch': 'main'},
@@ -150,21 +151,24 @@ def _hhmm_in_window(minute, window):
     return minute >= lo or minute <= hi
 
 
-def filter_sessions(sessions, window, keep_ids=()):
-    """按开场时间过滤场次，返回 (保留, 剔除)。
+def filter_sessions(sessions, window, keep_ids=(), exclude_ids=(), *, tz=None):
+    """按场次名和开场时间过滤，返回 (保留, 剔除)。
 
-    只有开场时间落在 window 内才收录；keep_ids 里的场次（形如
-    "2026-11-02_1815"）无条件保留，用于傍晚/下午开播的正式场次。
+    排除名单优先。keep_ids 用于保留窗口外的正式场次。
+    字幕导出不限制时间窗，但也要跳过明确排除的录播。
     """
-    if not window:
+    if not window and not exclude_ids:
         return sessions, []
 
     keep = set(keep_ids or ())
+    exclude = set(exclude_ids or ())
     kept, dropped = [], []
     for s in sessions:
-        st = datetime.fromtimestamp(s['start'])
+        st = datetime.fromtimestamp(s['start'], tz)
         name = st.strftime('%Y-%m-%d_%H%M')
-        if name in keep or _hhmm_in_window(st.hour * 60 + st.minute, window):
+        if name in exclude:
+            dropped.append(s)
+        elif not window or name in keep or _hhmm_in_window(st.hour * 60 + st.minute, window):
             kept.append(s)
         else:
             dropped.append(s)

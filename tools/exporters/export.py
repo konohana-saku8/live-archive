@@ -33,13 +33,14 @@ def main():
         return 0
 
     sessions = common.split_sessions(rows, cfg['source']['session_gap_min'], cfg['source']['min_records'])
+    excluded = cfg['source'].get('exclude_sessions') or []
     sessions, dropped = common.filter_sessions(
         sessions, cfg['source'].get('time_window', ''),
-        cfg['source'].get('time_window_keep') or [])
+        cfg['source'].get('time_window_keep') or [], excluded)
     for s in dropped:
-        print('  跳过 %s （不在时间窗 %s 内）'
-              % (datetime.fromtimestamp(s['start']).strftime('%Y-%m-%d_%H%M'),
-                 cfg['source']['time_window']))
+        key = datetime.fromtimestamp(s['start']).strftime('%Y-%m-%d_%H%M')
+        reason = '场次排除名单' if key in excluded else '不在时间窗 %s 内' % cfg['source']['time_window']
+        print('  跳过 %s （%s）' % (key, reason))
     out_dir = os.path.join(cfg['site']['dir'], 'data', 'sessions')
 
     written, unchanged, kept = [], [], set()

@@ -76,7 +76,8 @@ def group_sessions(rows, cfg):
         groups.append({'start': cur[0]['ts'], 'end': cur[-1]['ts'], 'recs': cur})
     kept, _ = common.filter_sessions(
         groups, cfg['source'].get('time_window', ''),
-        cfg['source'].get('time_window_keep') or [])
+        cfg['source'].get('time_window_keep') or [],
+        cfg['source'].get('exclude_sessions') or [])
     return kept
 
 
