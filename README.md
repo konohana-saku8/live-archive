@@ -48,7 +48,7 @@ editor/
 ## 日常用法
 
 **直播结束后在本地手动整理一次。** 导出、构建并提交到本地，确认后在仓库根目录运行
-`git push origin main`。GitHub Pages 在下一个定时发布窗口检查更新，也可以手动发布。
+`git push origin main`。GitHub Pages 和 Cloudflare Workers 在下一个发布窗口更新，也可以手动发布。
 **不要跑 `publish.cmd --push` / `python tools/build/publish.py --push`**：它会重跑 export + build，并自动 commit
 一个只有时间戳的 data 提交；AI 收尾时 `dist/` 已最新，直接 push 即可。origin 的 fetch/push 走 443
 （`ssh://git@ssh.github.com:443/...`）。编辑器 Pull 和手机导出通过 live-capture 自动发现地址，首次配置和排错见 [手机连接](docs/pipeline/PHONE.md)。
@@ -124,12 +124,13 @@ git add vendor/hinome-dango
 
 ## 部署
 
-GitHub Pages 的 Source 选 **GitHub Actions**。[Deploy archive](.github/workflows/pages.yml)
-每天北京时间 **00:00、12:00** 检查 `main`。站点和构建输入没有变化时跳过构建。需要立即发布时，
+[Deploy archive](.github/workflows/pages.yml) 每天北京时间 **00:00、12:00** 检查 `main`。
+有站点或构建配置变更时，工作流发布 GitHub Pages，并将同一提交同步到 `release`，由 Cloudflare Workers 独立构建。
+平时只推送 `main`。需要立即发布时，
 在 [Actions → Deploy archive](https://github.com/konohana-saku8/live-archive/actions/workflows/pages.yml)
 选 **Run workflow**，使用 `main`。CI 沿用仓库中的 `site/data/subs`，无需本地数据库。
 
-Cloudflare Workers 继续在推送后独立构建和发布，详见[站点部署说明](docs/site/SITE.md#cloudflare-workers)。
+GitHub Pages 的 Source 选 **GitHub Actions**。Cloudflare 只监听 `release`，关闭预览构建，详见[站点部署说明](docs/site/SITE.md#cloudflare-workers)。
 
 ## 说明
 

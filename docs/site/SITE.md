@@ -117,13 +117,18 @@ subs 都落在 `.build/public/`），Vite 只负责打包与发布，产物路�
 
 [Deploy archive](../../.github/workflows/pages.yml) 每天北京时间 **00:00 和 12:00** 检查 `main`，对应 UTC 16:00 和 04:00。推送不会直接触发 GitHub Pages 发布。GitHub 在整点繁忙时可能延迟调度，详见[定时触发说明](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)。
 
-- 定时运行先查上一次已结束的工作流。上次成功且版本相同，或只有文档等无关文件变化时，跳过检出、安装、构建和部署。检查范围包括站点、工具、模型子模块、工作流与构建配置。
-- 首次运行或上次失败、取消时会重新构建。要立即发布或强制重建，请到 [Actions → Deploy archive](https://github.com/konohana-saku8/live-archive/actions/workflows/pages.yml) 选择 **Run workflow → main**。
-- 发布时运行一次 `npm ci` 和 `npm run build`，将 `dist/` 部署到 GitHub Pages。CI 没有数据库，使用仓库中的 `site/data/subs`。
+- 定时运行比较 `main`、上次已完成工作流的提交和 `release`。上次成功且只有文档等无关文件变化时，两个平台都跳过构建。检查范围包括站点、工具、模型子模块、工作流、Node / Python 版本和 Wrangler 等构建配置。
+- 需要发布时，两个任务并行处理同一提交。Pages 运行 `npm ci` 和 `npm run build`，将 `dist/` 部署到 GitHub Pages。同步任务只更新 `release` 分支，由 Workers Builds 自行检出和构建。两个平台各自使用仓库中的 `site/data/subs`，无需本地数据库。
+- 首次运行或上次工作流失败、取消时会重试。要立即发布，在 [Actions → Deploy archive](https://github.com/konohana-saku8/live-archive/actions/workflows/pages.yml) 选择 **Run workflow → main**。这会重建 Pages，若 `release` 已指向相同提交，Cloudflare 不会重复构建。
 
 ### Cloudflare Workers
 
-推送后，Workers Builds 独立构建并发布 `live-archive`。部署配置见 [wrangler.jsonc](../../wrangler.jsonc)。GitHub Pages 按自己的计划发布，因此两个站点的更新时间可能不同。
+在 [Cloudflare 控制台](https://dash.cloudflare.com/) 打开 **Workers & Pages → live-archive → Settings → Builds**，分别保存以下两项设置。
+
+- **Previews Base** 下关闭 **Builds for Preview branches**，避免 `main` 触发预览构建。
+- **Production** 下将 **Production branch** 设为 `release`，保留生产构建。构建命令为 `npm run build`，部署命令为 `npx wrangler deploy`。参见[分支设置](https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/)和 [wrangler.jsonc](../../wrangler.jsonc)。
+
+平时只推送 `main`。`release` 跟踪源码，首次发布时可由工作流创建。仅同步任务需要 `contents: write`，只允许快进。请勿在 `release` 单独提交。工作流无需 Cloudflare 密钥，也不会等待 Workers Builds 完成。若分支已同步但 Cloudflare 发布失败，在该 Worker 的构建记录中重试。
 
 ### Cloudflare Pages（旧部署方式）
 

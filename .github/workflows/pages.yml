@@ -23,6 +23,7 @@ jobs:
       contents: read
     outputs:
       publish: ${{ steps.changes.outputs.result }}
+      release_sha: ${{ steps.changes.outputs.release_sha }}
     steps:
       - name: Check for site changes
         id: changes
@@ -30,6 +31,21 @@ jobs:
         with:
           retries: 2
           script: |
+            const head = async branch => {
+              const { data } = await github.rest.git.getRef({ ...context.repo, ref: 'heads/' + branch });
+              return data.object.sha;
+            };
+            if (await head('main') !== context.sha) {
+              throw new Error('main 已更新，请从最新 main 启动发布，避免重跑旧版本。');
+            }
+            let release;
+            try {
+              release = await head('release');
+            } catch (error) {
+              if (error.status !== 404) throw error;
+              return true; // 首次发布，由同步任务创建 release。
+            }
+            core.setOutput('release_sha', release);
             if (context.eventName === 'workflow_dispatch') return true;
             const { data } = await github.rest.actions.listWorkflowRuns({
               ...context.repo, workflow_id: 'pages.yml', branch: 'main',
@@ -38,7 +54,7 @@ jobs:
             // 上次失败或取消时，即使没有新提交也要重试。
             const last = data.workflow_runs[0];
             if (!last || last.conclusion !== 'success') return true;
-            if (last.head_sha === context.sha) {
+            if (last.head_sha === context.sha && release === context.sha) {
               core.info('没有新提交，跳过构建。');
               return false;
             }
@@ -46,7 +62,8 @@ jobs:
             // 只比较根目录下的构建输入。目录的 Git 对象 ID 包含全部子目录和子模块指针。
             const inputs = new Set([
               'site', 'tools', 'vendor', '.gitmodules', '.gitattributes', '.github',
-              'package.json', 'package-lock.json', 'vite.config.mjs'
+              'package.json', 'package-lock.json', 'vite.config.mjs',
+              'wrangler.jsonc', '.node-version', 'runtime.txt'
             ]);
             async function fingerprint(sha) {
               const { data } = await github.rest.git.getTree({ ...context.repo, tree_sha: sha });
@@ -54,9 +71,33 @@ jobs:
               return data.tree.filter(entry => inputs.has(entry.path))
                 .map(entry => [entry.path, entry.mode, entry.sha].join(':')).sort().join('\n');
             }
-            const [before, after] = await Promise.all([last.head_sha, context.sha].map(fingerprint));
-            if (before === after) core.info('站点文件与构建配置未变，跳过构建。');
-            return before !== after;
+            const versions = new Set([last.head_sha, release, context.sha]);
+            const inputsByVersion = await Promise.all([...versions].map(fingerprint));
+            const changed = new Set(inputsByVersion).size > 1;
+            if (!changed) core.info('站点文件与构建配置未变，跳过构建。');
+            return changed;
+
+  sync-release:
+    name: Sync release for Cloudflare Workers
+    needs: check
+    if: needs.check.outputs.publish == 'true' && needs.check.outputs.release_sha != github.sha
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/github-script@v9
+        env:
+          RELEASE_SHA: ${{ needs.check.outputs.release_sha }}
+        with:
+          script: |
+            // 与 Pages 使用同一提交。只允许快进，不覆盖分叉或更新的 release。
+            const target = { ...context.repo, sha: context.sha };
+            if (process.env.RELEASE_SHA) {
+              await github.rest.git.updateRef({ ...target, ref: 'heads/release', force: false });
+            } else {
+              await github.rest.git.createRef({ ...target, ref: 'refs/heads/release' });
+            }
 
   deploy:
     needs: check
