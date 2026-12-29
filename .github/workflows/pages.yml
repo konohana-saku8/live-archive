@@ -1,34 +1,81 @@
 name: Deploy archive
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "site/**"
-      - "tools/**"
-      - "package.json"
-      - "package-lock.json"
-      - "vite.config.mjs"
-      - ".github/workflows/pages.yml"
+  schedule:
+    # UTC 04:00 / 16:00 对应北京时间 12:00 / 次日 00:00。
+    - cron: "0 4,16 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  build:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      publish: ${{ steps.changes.outputs.result }}
+    steps:
+      - name: Check for site changes
+        id: changes
+        uses: actions/github-script@v9
+        with:
+          retries: 2
+          script: |
+            if (context.eventName === 'workflow_dispatch') return true;
+            const { data } = await github.rest.actions.listWorkflowRuns({
+              ...context.repo, workflow_id: 'pages.yml', branch: 'main',
+              status: 'completed', per_page: 1
+            });
+            // 上次失败或取消时，即使没有新提交也要重试。
+            const last = data.workflow_runs[0];
+            if (!last || last.conclusion !== 'success') return true;
+            if (last.head_sha === context.sha) {
+              core.info('没有新提交，跳过构建。');
+              return false;
+            }
+
+            // 只比较根目录下的构建输入。目录的 Git 对象 ID 包含全部子目录和子模块指针。
+            const inputs = new Set([
+              'site', 'tools', 'vendor', '.gitmodules', '.gitattributes', '.github',
+              'package.json', 'package-lock.json', 'vite.config.mjs', 'wrangler.jsonc',
+              '.node-version', 'runtime.txt'
+            ]);
+            async function fingerprint(sha) {
+              const { data } = await github.rest.git.getTree({ ...context.repo, tree_sha: sha });
+              if (data.truncated) throw new Error('Incomplete repository tree');
+              return data.tree.filter(entry => inputs.has(entry.path))
+                .map(entry => [entry.path, entry.mode, entry.sha].join(':')).sort().join('\n');
+            }
+            const [before, after] = await Promise.all([last.head_sha, context.sha].map(fingerprint));
+            if (before === after) core.info('站点文件与构建配置未变，跳过构建。');
+            return before !== after;
+
+  deploy:
+    needs: check
+    if: needs.check.outputs.publish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: true
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -48,14 +95,15 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+      # 在首次手动验证成功后，再关闭 Cloudflare Workers Builds 的独立推送触发器。
+      - name: Deploy the same dist to Cloudflare Workers
+        if: vars.DEPLOY_CLOUDFLARE == 'true'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          : "${CLOUDFLARE_ACCOUNT_ID:?Missing CLOUDFLARE_ACCOUNT_ID}"
+          : "${CLOUDFLARE_API_TOKEN:?Missing CLOUDFLARE_API_TOKEN}"
+          ./node_modules/.bin/wrangler deploy

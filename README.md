@@ -47,9 +47,8 @@ editor/
 
 ## 日常用法
 
-**没有定时任务，直播结束后手动跑一次。**（原先有一个每小时 :20 的 Windows 计划任务，因为每次都会
-弹出控制台窗口，已移除。）流程是：导出 → 构建 → **提交到本地**（review 模式，不上传）；
-你确认内容没问题后，直接在仓库根 `git push origin main`，随后 GitHub Actions 自动发布。
+**直播结束后在本地手动整理一次。** 导出、构建并提交到本地，确认后在仓库根目录运行
+`git push origin main`。GitHub Pages 在下一个定时发布窗口检查更新，也可以手动发布。
 **不要跑 `publish.cmd --push` / `python tools/build/publish.py --push`**：它会重跑 export + build，并自动 commit
 一个只有时间戳的 data 提交；AI 收尾时 `dist/` 已最新，直接 push 即可。origin 的 fetch/push 走 443
 （`ssh://git@ssh.github.com:443/...`）。编辑器 Pull 和手机导出通过 live-capture 自动发现地址，首次配置和排错见 [手机连接](docs/pipeline/PHONE.md)。
@@ -125,10 +124,12 @@ git add vendor/hinome-dango
 
 ## 部署
 
-GitHub Pages，Source 选 **GitHub Actions**。`.github/workflows/pages.yml` 在 `site/**`、`tools/**`
-或构建配置（`package.json`、`vite.config.mjs`）有推送时，装好 Python 3.12 与 Node 22，
-执行 `npm ci && npm run build` 生成 `dist/` 并发布。CI 没有本地数据库，`gen_data.py` 会沿用
-仓库里已入库的 `site/data/subs`，因此不需要数据库也能构建成功。
+GitHub Pages 的 Source 选 **GitHub Actions**。[Deploy archive](.github/workflows/pages.yml)
+每天北京时间 **00:00、12:00** 检查 `main`。站点和构建输入没有变化时跳过构建。需要立即发布时，
+在 [Actions → Deploy archive](https://github.com/konohana-saku8/live-archive/actions/workflows/pages.yml)
+选 **Run workflow**，使用 `main`。CI 沿用仓库中的 `site/data/subs`，无需本地数据库。
+
+Cloudflare Workers 的推送触发器独立配置。复用同一份 `dist/` 的方法见[站点部署说明](docs/site/SITE.md#cloudflare-workers)。
 
 ## 说明
 
