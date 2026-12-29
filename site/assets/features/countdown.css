@@ -1,28 +1,50 @@
-.milestones{display:flex;align-items:center;gap:16px;margin-left:clamp(20px,3vw,48px);font:500 13px/1.25 var(--sans);white-space:nowrap}
-.milestone{display:flex;align-items:center;gap:6px;color:var(--ink);--tone:var(--fire)}
-.milestone.debut{--tone:#975819}
+/* 首页统计卡的首行。两项始终平分宽度，时钟使用等宽数字。 */
+.milestones{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  padding:14px 0 20px;border-bottom:1px solid var(--line);
+}
+.milestone{
+  --tone:var(--fire);
+  display:flex;align-items:center;justify-content:center;gap:clamp(20px,3vw,52px);
+  color:var(--ink);white-space:nowrap;
+}
+.milestone.debut{--tone:#99511c}
 html[data-theme="classic"] .milestone.debut{--tone:var(--gold)}
-.milestone+.milestone{border-inline-start:1px solid var(--line-strong);padding-inline-start:16px}
-.milestone svg{width:17px;height:17px;color:var(--tone);fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.milestone small{color:var(--dim);font:11px var(--mono)}
-.milestone strong{display:inline-flex;align-items:center;gap:4px;color:var(--tone);font-size:12px;line-height:1}
-.milestone b{font:600 18px/1 var(--jp);font-variant-numeric:tabular-nums}
-@media(min-width:1280px) and (max-width:1450px){
-  html[data-theme] .top .nav-search kbd,html[data-theme] .top .ns-text,html[data-theme] .top .nt-text{display:none}
-  .milestones{margin-left:20px}
+.milestone+.milestone{border-inline-start:1px solid var(--line)}
+.milestone-info{
+  display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 12px;
+  font:600 15px/1.25 var(--sans);
 }
-@media(max-width:1279px){
-  .top:has(.milestones){flex-wrap:wrap;row-gap:10px}
-  .milestones{order:10;flex:0 0 100%;margin:0;justify-content:center;border-top:1px solid var(--line);padding-top:8px}
-  html[data-theme] .letter-return{top:108px}
+.milestone svg{
+  grid-row:span 2;width:42px;height:42px;padding:10px;border-radius:50%;
+  color:var(--tone);background:color-mix(in srgb,var(--tone) 9%,transparent);
+  fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;
 }
-@media(max-width:440px){
-  .milestones{gap:10px;font-size:12px}
-  .milestone{gap:4px}
-  .milestone strong{gap:2px}
-  .milestone+.milestone{padding-inline-start:10px}
-  .milestone b{font-size:16px}
+.milestone time{color:var(--dim);font:12px var(--mono)}
+.milestone-timer,.milestone-greeting{
+  display:flex;align-items:baseline;gap:14px;color:var(--tone);
+  font:600 clamp(18px,1.75vw,24px)/1.25 var(--sans);font-variant-numeric:tabular-nums;
+}
+.milestone-timer span:empty{display:none}
+.milestone-timer b{font:500 .9em/1 var(--mono);letter-spacing:.025em}
+.milestone-greeting{white-space:normal;text-align:center}
+@media(max-width:940px){
+  .milestones{padding:12px 0 18px}
+  .milestone{flex-direction:column;gap:8px}
+  .milestone-info{display:flex;gap:8px;font-size:14px}
+  .milestone svg{width:18px;height:18px;padding:0;background:none}
+  .milestone-timer,.milestone-greeting{font-size:20px}
+}
+@media(max-width:640px){
+  .milestones{padding:9px 0 15px}
+  .milestone-info{gap:5px;font-size:clamp(11px,3.2vw,14px)}
   .milestone svg{width:15px;height:15px}
-  html:not([lang="zh-CN"]) .milestone small{display:none}
+  .milestone time{font-size:10px}
+  .milestone-timer,.milestone-greeting{gap:8px;font-size:clamp(14px,4vw,18px)}
+  .milestone-timer b{letter-spacing:0}
 }
-@media(max-width:370px){.milestone small{display:none}}
+@media(max-width:370px){
+  .milestone-info{gap:3px}
+  .milestone svg{width:13px;height:13px}
+  .milestone-timer,.milestone-greeting{gap:5px;font-size:13px}
+}

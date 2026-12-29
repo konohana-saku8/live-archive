@@ -30,7 +30,7 @@ function initMusic() {
     };
   }
   var KEY = 'hibane-bgm-v1';
-  var st = { collapsed: window.innerWidth < 720, vol: 30, loop: true };
+  var st = { collapsed: window.innerWidth < 720 || document.body.classList.contains('is-home'), vol: 30, loop: true };
   var saved = null;
   try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
   if (saved && typeof saved === 'object') {

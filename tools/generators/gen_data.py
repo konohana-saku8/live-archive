@@ -5,7 +5,7 @@
   .build/public/records/*.json   逐字稿按场次分片，档案页 / 搜索按需取
   .build/public/search/*.json    单字、双字到候选场次的倒排索引
   .build/public/stats*.json      统计概览及按需加载的区间聚合
-  .build/public/quotes.json      全量摘录，摘录页 / 时间线 / 搜索按需取
+  .build/public/quotes.json      全量摘录，摘录页 / 搜索按需取
   .build/public/diary/*.json     每篇日记的正文，日记详情页按需取
   .build/public/subs/*.json      双语字幕轨（按场次分文件，供外部工具取用）
   .build/public/brand/           站点图片（app.js 里有运行时拼出来的引用，整目录复制）
@@ -525,9 +525,7 @@ def _write_json(path, obj):
 def write_side(public_dir, q_out, diary_out):
     """摘录与日记正文也从 data.js 拆出来，返回 (摘录指纹, 日记正文指纹)。
 
-    首页真正要用的只有最近一场的三条摘录和一句随机引文，没必要为了它把
-    几百段摘录和所有日记正文一起下载。需要全文的页面（摘录 / 时间线 /
-    日记详情 / 搜索）再按需取：
+    首页只需场次和日记索引。摘录、日记详情和搜索再按需取正文：
 
       quotes.json          全部摘录
       diary/<key>.json     单篇日记的正文与具名观众
@@ -557,24 +555,6 @@ def write_side(public_dir, q_out, diary_out):
                            'scNames': d.get('scNames') or [], 'dmNames': d.get('dmNames') or []})
         h.update(txt.encode('utf-8'))
     return q_ver, h.hexdigest()[:10]
-
-
-def home_quotes(sess_out, q_out, limit=24):
-    """首页只带固定条数的摘录：最近一场三条 + 一份横跨存档的随机池。
-
-    随机池按时间均匀取样，保证「随机一句」不会总落在最近几场；条数固定，
-    首页体积就不再随摘录总数增长。
-    """
-    # 首页只放人工挑的段落：整场卡带 whole 标记，又长又密，不适合首屏
-    q_out = [q for q in q_out if not q.get('whole')]
-    if not q_out:
-        return {'latest': [], 'pool': []}
-    last_id = sess_out[-1]['id']
-    latest = [q for q in q_out if q['s'] == last_id][:3]
-    # 与前端原来的取句规则一致：长度适中的一句才适合放在首屏大引言里
-    pool = [q for q in q_out if 55 <= len(re.sub(r'\s', '', q['zh'])) <= 120] or q_out
-    step = max(1, len(pool) // limit)
-    return {'latest': latest, 'pool': pool[::step][:limit]}
 
 
 def data_js(data):
@@ -671,7 +651,7 @@ def main():
     chunk_bytes, rec_ver = write_chunks(public_dir, sess_out, recs_out)
     search_versions = write_search(public_dir, recs_out, sess_out)
 
-    # 摘录与日记正文同样按需取；首页要用的几句单独挑进 data.js
+    # 摘录与日记正文同样按需取
     quotes_ver, diary_ver = write_side(public_dir, q_out, diary_out)
 
     # capture 场次统计快照（export_stats.py 产出）：趋势页按需取，不进 data.js。
@@ -795,10 +775,8 @@ def main():
         },
         'topics': [[common.TOPIC_NAMES[i], common.TOPIC_COLORS[i]] for i in range(len(common.TOPIC_NAMES))],
         'sessions': sess_out,
-        # 日记索引：列表与时间线只读这里，正文在 diary/<key>.json
+        # 日记索引：列表只读这里，正文在 diary/<key>.json
         'diary': diary_index,
-        # 首页专用的小份摘录：最近一场三条 + 随机引文池（条数固定，不随摘录总数涨）
-        'home': home_quotes(sess_out, q_out),
         # 动态不再单独成页，已经挂在各自那篇日记的 dyn 字段里（meta.dynamicCount 仍给总数）
     }
 

@@ -23,7 +23,7 @@ site/
   index.html             页面骨架，构建时替换 {{TITLE}} {{DESC}} {{STREAMER}}
   assets/                app.js（应用入口）、style.css、search.mjs（检索索引查询）、stats-charts.js（图表）
     core/                路由、数据加载、页面生命周期、日历和格式化
-    pages/               首页、日记、摘录、时间线、存档、数据、关于
+    pages/               首页、存档、日记、摘录、数据、支线、番外、关于
     features/            搜索浮层、逐字稿、分享卡片、导航、音乐和离线支持等
   brand/                 头像与 favicon
   data/

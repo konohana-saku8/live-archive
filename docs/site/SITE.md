@@ -18,7 +18,7 @@ vite.config.mjs           dev server / dist 构建；启动时自动调 tools/ge
 site/
   index.html              {{TITLE}} {{DESC}} {{STREAMER}} 构建时替换，版本号构建后注入
   assets/app.js           初始化页面路由和全站交互
-  assets/core/router.js   前端 hash 路由：#/ #/diary #/quotes #/timeline #/archive #/stats #/annual #/christmas #/about（#/rhythm 重定向到摘录页）
+  assets/core/router.js   前端 hash 路由 #/ #/archive #/diary #/quotes #/stats #/quests #/extras #/christmas #/gate #/dango #/about
   assets/stats-charts.js  数据趋势页的图表模块（renderStats 动态 import）
   assets/style.css
   annual/                 年度报告分片及 manifest.json，每年独立更新

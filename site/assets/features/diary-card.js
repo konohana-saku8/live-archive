@@ -1,4 +1,4 @@
-import { weekday, ui } from '../core/i18n.js';
+import { ui } from '../core/i18n.js';
 import { esc } from '../core/format.js';
 
 /* ---------- diary ---------- */
@@ -13,18 +13,4 @@ function diaryHref(d) {
   return '#/diary/' + encodeURIComponent(d.key);
 }
 
-function latestDiaryCard(d) {
-  return '<article class="dcard">' +
-    '<div class="dhead">' +
-      '<div class="ddate">' + esc(d.dateLong) + ' <em>' + esc(weekday(d.week)) + '</em></div>' +
-      '<div class="dinfo">' + diaryInfo(d) + '</div>' +
-    '</div>' +
-    '<h3 class="dtitle">' + esc(d.title) + '</h3>' +
-    (d.tagline ? '<div class="dtag">' + esc(d.tagline) + '</div>' : '') +
-    '<p class="dexcerpt">' + esc(d.summary || '') + '</p>' +
-    '<div class="dlinks"><a href="' + diaryHref(d) + `">${ui('读全文 →')}</a>` +
-      '<a href="#/archive/' + d.s + `">${ui('逐字稿 →')}</a></div>` +
-  '</article>';
-}
-
-export { diaryHref, diaryInfo, latestDiaryCard };
+export { diaryHref, diaryInfo };

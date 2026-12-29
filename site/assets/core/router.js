@@ -7,7 +7,6 @@ import { renderStats } from '../pages/stats.js';
 import { D } from './data.js';
 import { app, beginPage, quiet } from './view.js';
 import { renderQuotes } from '../pages/quotes.js';
-import { renderTimeline } from '../pages/timeline.js';
 import { renderArchivePage } from '../pages/archive.js';
 import { renderDiary } from '../pages/diary.js';
 import { renderAbout } from '../pages/about.js';
@@ -73,7 +72,6 @@ function route() {
   else if (r.view === 'extras') { setNav('extras'); renderExtras(); }
   else if (r.view === 'dango') { setNav('dango'); renderDango(); }
   else if (r.view === 'gate') { setNav('gate'); renderGate(); }
-  else if (r.view === 'timeline') { setNav('timeline'); renderTimeline(); }
   else if (r.view === 'stats') { setNav('stats'); renderStats(); }
   else if (r.view === 'christmas') { setNav('christmas'); renderChristmas(); }
   // 存档只有一个页面：日历选日 → 选场次 → 同页展开逐字稿
@@ -86,8 +84,7 @@ function route() {
   }
   else if (r.view === 'diary') { setNav('diary'); renderDiary(r.seg1); }
   // 旧链接引导到仍存在的栏目，别静悄悄回首页：
-  // 动态并进日记，问答并进摘录，主题入口已撤掉。
-  else if (r.view === 'dynamics') { location.replace('#/diary'); return; }
+  else if (r.view === 'dynamics' || r.view === 'timeline') { location.replace('#/diary'); return; }
   else if (r.view === 'qa') { location.replace('#/quotes'); return; }
   else if (r.view === 'topics' || r.view === 'annual') { location.replace('#/'); return; }
   else if (r.view === 'about') { setNav('about'); renderAbout(); }

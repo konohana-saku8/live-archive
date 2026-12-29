@@ -4,9 +4,8 @@ const D = window.DATA;
 
 /* ---------- 按需数据 ----------
    逐字稿按场次拆进 records/<key>.json；摘录全量在 quotes.json；日记正文在
-   diary/<key>.json。data.js 只留场次表、日记索引与首页要用的几句摘录，
-   所以首页的体积不随场次 / 摘录条数增长。内容不变时 URL 上的 ?v= 也不变，
-   可以放心吃长缓存。 */
+   diary/<key>.json。首页只用索引和统计数据，正文在打开对应页面或搜索时加载。
+   文件内容不变时 URL 上的 ?v= 也不变，可以放心吃长缓存。 */
 const records = { sess: {}, inflight: {} };
 
 function chunkURL(sid) {
@@ -51,7 +50,7 @@ function loadSession(sid) {
 const lookupRecords = createLookup(D, loadSession);
 
 /* ---------- 摘录与日记正文 ----------
-   这两块不进 data.js：摘录页 / 时间线 / 搜索才要摘录，
+   这两块不进 data.js：摘录页 / 搜索才要摘录，
    日记详情才要正文。取到后挂回 D.quotes 与日记条目上，后续渲染仍按原字段取。 */
 const quotes = { rows: null, inflight: null, failed: false };
 const diaries = { all: false, allInflight: null, inflight: {} };

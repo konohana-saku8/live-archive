@@ -301,7 +301,7 @@ html[data-theme="pink"] .sd-note::before{
   background:var(--fire);vertical-align:middle;animation:sdpulse 1s ease-in-out infinite;
 }
 @keyframes sdpulse{0%,100%{opacity:.25}50%{opacity:1}}
-/* 按需数据页的载入占位（摘录 / 问答 / 时间线 / 日记详情） */
+/* 按需数据页的载入占位（摘录 / 日记详情） */
 html[data-theme="pink"] .td-loading{padding:64px 0 80px;text-align:center;color:var(--dim-2);font-size:12.5px;letter-spacing:.08em}
 html[data-theme="pink"] .td-loading::before{
   content:'';display:inline-block;width:6px;height:6px;margin-right:8px;border-radius:50%;
@@ -342,8 +342,6 @@ html[data-theme="pink"] .foot-bot #footMeta{margin-left:auto;white-space:nowrap;
 }
 
 /* ---------- hero ---------- */
-/* 之前是单栏，1440 宽的屏幕上右侧整片空着；改成「左文案 / 右色带」两栏，
-   右侧把每场压成一条一格一分钟的话题带，既是数据也当导航。 */
 html[data-theme="pink"] .hero{
   position:relative;padding:76px 0 54px;
   display:grid;grid-template-columns:minmax(0,1fr);row-gap:26px;align-items:start;
@@ -421,31 +419,26 @@ html[data-theme="pink"] .hero-links{
 html[data-theme="pink"] .hero-links:hover{border-color:rgba(197,49,54,.34);box-shadow:0 30px 60px -40px rgba(197,49,54,.35),inset 0 1px 0 rgba(255,255,255,.06)}
 html[data-theme="pink"] a.hl{
   position:relative;display:flex;align-items:center;gap:15px;
-  padding:14px 52px 14px 16px;text-decoration:none;min-width:246px;
+  padding:10px 38px 10px 14px;text-decoration:none;
   transition:background .22s;
 }
 html[data-theme="pink"] a.hl + a.hl{border-left:1px solid var(--line)}
 html[data-theme="pink"] a.hl:hover{background:rgba(197,49,54,.075)}
 html[data-theme="pink"] a.hl .thumb{
-  display:block;width:116px;height:65px;flex:0 0 auto;
+  display:block;width:80px;height:45px;flex:0 0 auto;
   border-radius:12px;object-fit:cover;background:rgba(105,40,50,.2);
   box-shadow:0 6px 18px -8px rgba(105,40,50,.2),inset 0 0 0 1px rgba(255,255,255,.07);
   transition:transform .25s;
 }
 html[data-theme="pink"] a.hl:hover .thumb{transform:translateY(-1px)}
 html[data-theme="pink"] a.hl .thumb.round{
-  width:52px;height:52px;border-radius:50%;
+  width:38px;height:38px;border-radius:50%;
   box-shadow:0 0 0 1px rgba(197,49,54,.4),0 0 0 5px rgba(197,49,54,.08),0 8px 20px -12px rgba(105,40,50,.2);
 }
 html[data-theme="pink"] a.hl .hl-cap{display:flex;flex-direction:column;gap:5px;line-height:1.12}
 html[data-theme="pink"] a.hl .hl-cap b{
   display:flex;align-items:center;font-size:15px;font-weight:600;letter-spacing:.06em;color:var(--ink);
 }
-html[data-theme="pink"] a.hl .hl-cap em{
-  font-style:normal;font-family:var(--mono);font-size:11.5px;
-  letter-spacing:.02em;color:var(--dim-2);transition:color .2s;
-}
-html[data-theme="pink"] a.hl:hover .hl-cap em{color:var(--dim)}
 /* 外链角标：平时很淡，悬停才亮，不喧宾夺主 */
 html[data-theme="pink"] a.hl .hl-arrow{
   position:absolute;top:14px;right:15px;font-style:normal;font-size:12px;
@@ -463,23 +456,6 @@ html[data-theme="pink"] a.hl .hl-dot{
   100%{box-shadow:0 0 0 0 rgba(197,49,54,0)}
 }
 @media(prefers-reduced-motion:reduce){html[data-theme="pink"] a.hl .hl-dot{animation:none}}
-@media(max-width:860px){
-  html[data-theme="pink"] a.hl{min-width:0;padding:13px 44px 13px 14px;gap:12px}
-  html[data-theme="pink"] a.hl .thumb{width:92px;height:52px}
-  html[data-theme="pink"] a.hl .thumb.round{width:44px;height:44px}
-  html[data-theme="pink"] a.hl .hl-cap b{font-size:14px}
-  html[data-theme="pink"] a.hl .hl-cap em{font-size:10.5px}
-}
-@media(max-width:640px){
-  html[data-theme="pink"] .hero-links{width:100%;flex-direction:column}
-  html[data-theme="pink"] a.hl + a.hl{border-left:0;border-top:1px solid var(--line)}
-  html[data-theme="pink"] a.hl{padding:12px 40px 12px 13px}
-  html[data-theme="pink"] a.hl .thumb{width:84px;height:47px}
-  html[data-theme="pink"] a.hl .thumb.round{width:40px;height:40px}
-  html[data-theme="pink"] a.hl .hl-cap b{font-size:13.5px}
-  html[data-theme="pink"] a.hl .hl-cap em{font-size:10px}
-}
-
 /* 圣诞页保留节日挂饰，顶部轻压高光；文字改用浅色压在深绿底上。 */
 html[data-theme="pink"] body.is-christmas .amb-veil{
   background:linear-gradient(180deg,rgba(15,47,33,.48),rgba(15,47,33,.20) 290px,transparent 520px)
@@ -563,42 +539,6 @@ html[data-theme="pink"] .xmas-pull blockquote .xmas-pull-zh{font-family:var(--sa
 
 html[data-theme="pink"] .xmas-body{max-width:680px;padding:0 0 30px}
 @media(max-width:720px){html[data-theme="pink"] .xmas-body{max-width:100%;padding-bottom:16px}}
-
-/* ---------- 大引言：隔一段打一次节奏，别让整页都是等宽卡片 ---------- */
-html[data-theme="pink"] .pull{
-  margin:0;padding:42px 0 38px 26px;position:relative;
-  border-top:1px solid var(--line);border-bottom:1px solid var(--line);
-}
-/* 左侧一道橙色渐隐竖线，和摘录页的条目是同一套语言 */
-html[data-theme="pink"] .pull::before{
-  content:"";position:absolute;left:0;top:40px;bottom:36px;width:2px;border-radius:2px;
-  background:linear-gradient(180deg,var(--fire),rgba(197,49,54,0) 88%);
-}
-html[data-theme="pink"] .pull blockquote{
-  position:relative;margin:0;max-width:900px;
-  font-family:var(--jp);font-size:clamp(20px,2.3vw,28px);line-height:1.92;
-  color:var(--ink-2);letter-spacing:.01em;
-}
-html[data-theme="pink"] .pull figcaption{
-  display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:22px;
-  font-family:var(--mono);font-size:11px;color:var(--dim-2);letter-spacing:.05em;
-}
-html[data-theme="pink"] .pull figcaption span{
-  font-family:var(--sans);font-size:10.5px;letter-spacing:.14em;
-  color:var(--tagc,var(--fire-soft));
-  border:1px solid var(--tagc,rgba(197,49,54,.3));border-radius:999px;padding:2px 9px;
-}
-html[data-theme="pink"] .pull figcaption a{color:var(--dim);transition:color .2s}
-html[data-theme="pink"] .pull figcaption a:hover{color:var(--fire-soft)}
-html[data-theme="pink"] .pull figcaption em{font-style:normal;opacity:.75}
-
-/* 首屏收尾的大引言：横贯两栏，落在折叠线之前，一进来就能看到一句原话 */
-html[data-theme="pink"] .hero > .pull{
-  grid-column:1/-1;margin-top:8px;
-  padding:34px 0 30px 26px;
-}
-html[data-theme="pink"] .hero > .pull::before{top:32px;bottom:28px}
-html[data-theme="pink"] .is-home .hero > .pull blockquote{max-width:1120px;font-size:clamp(16px,1.55vw,20px)}
 
 /* ---------- section ---------- */
 html[data-theme="pink"] .sec{margin-top:64px}
@@ -710,52 +650,6 @@ html[data-theme="pink"] .qsentinel{height:1px;width:100%}
   html[data-theme="pink"] .qreply.on{padding-left:13px}
 }
 
-/* 场次卡片高度一致，用 grid 行优先排列；多列瀑布流（columns）是列优先，
-   跨页时日期顺序会看着乱跳 */
-html[data-theme="pink"] .sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-html[data-theme="pink"] .sgrid .qcard{margin:0}
-@media(max-width:1080px){html[data-theme="pink"] .sgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:700px){html[data-theme="pink"] .sgrid{grid-template-columns:minmax(0,1fr)}}
-html[data-theme="pink"] .qcard{
-  display:block;
-  break-inside:avoid;margin:0 0 18px;padding:24px 24px 20px;
-  background:linear-gradient(170deg,rgba(255,255,255,.045),rgba(255,255,255,.014));
-  border:1px solid var(--line);border-radius:14px;
-  position:relative;overflow:hidden;transition:.25s;
-}
-html[data-theme="pink"] .qcard::before{
-  content:"";position:absolute;left:0;top:0;bottom:0;width:2px;
-  background:linear-gradient(180deg,var(--fire),transparent 78%);opacity:.55;transition:.25s;
-}
-html[data-theme="pink"] .qcard:hover{transform:translateY(-3px);border-color:rgba(197,49,54,.3);box-shadow:0 22px 46px -30px rgba(105,40,50,.2)}
-html[data-theme="pink"] .qcard:hover::before{opacity:1}
-html[data-theme="pink"] .qcard .tag{
-  display:inline-block;font-size:10.5px;letter-spacing:.16em;
-  color:var(--tagc,var(--fire-soft));
-  border:1px solid var(--tagc,rgba(197,49,54,.3));border-radius:999px;padding:2px 9px;margin-bottom:16px;
-}
-html[data-theme="pink"] .qcard .jp{
-  font-family:var(--jp);font-size:14.5px;line-height:1.95;color:var(--dim);
-  margin:0 0 14px;letter-spacing:.01em;white-space:pre-line;
-}
-html[data-theme="pink"] .qcard .zh{
-  font-size:16px;line-height:1.85;color:var(--ink);margin:0;
-  font-weight:500;white-space:pre-line;
-}
-html[data-theme="pink"] .qcard .note{
-  margin:14px 0 0;padding-top:13px;border-top:1px dashed var(--line);
-  font-size:12px;color:var(--dim-2);line-height:1.75;
-}
-/* 场次卡片上的话题色带：比首屏那条更细，只作纹理 */
-html[data-theme="pink"] .qcard .hb{height:6px;margin-top:13px;border-radius:2px;filter:saturate(.78) brightness(.96)}
-html[data-theme="pink"] .qcard:hover .hb{filter:saturate(1.05) brightness(1.05)}
-html[data-theme="pink"] .qcard .meta{
-  display:flex;align-items:center;justify-content:space-between;gap:10px;
-  margin-top:15px;font-size:11px;color:var(--dim-2);letter-spacing:.06em;font-family:var(--mono);
-}
-html[data-theme="pink"] .qcard .meta a{color:var(--dim);transition:.2s}
-html[data-theme="pink"] .qcard .meta a:hover{color:var(--fire-soft)}
-
 html[data-theme="pink"] .filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 30px;align-items:center}
 html[data-theme="pink"] .flabel{font-size:12px;color:var(--dim);margin-right:2px;letter-spacing:.1em}
 html[data-theme="pink"] .chip{
@@ -782,8 +676,6 @@ html[data-theme="pink"] .slot{
 }
 html[data-theme="pink"] .chip.on .slot{color:#fffaf0;background:rgba(26,13,7,.14);border-color:rgba(26,13,7,.22)}
 html[data-theme="pink"] .cs-day .slot{margin:5px 0 0}
-/* 场次卡上的日期本身就是一枚胶囊，里面再套一枚太挤，改成同色的后缀文字 */
-html[data-theme="pink"] .qcard .tag .slot{border:0;background:none;padding:0;margin-left:8px;opacity:.72}
 html[data-theme="pink"] .shead .slot{font-size:11px;margin-left:14px;padding:2px 7px}
 
 /* 摘录分页加载 */
@@ -794,42 +686,6 @@ html[data-theme="pink"] .morebtn{
 }
 html[data-theme="pink"] .morebtn:hover{border-color:rgba(197,49,54,.55);background:rgba(197,49,54,.08);color:var(--ink);transform:translateY(-1px)}
 html[data-theme="pink"] .mhint{font-family:var(--mono);font-size:11px;color:var(--dim-2);letter-spacing:.05em}
-
-/* ---------- 采集端指标说明（首屏指标栏下） ---------- */
-html[data-theme="pink"] .ov-note{margin:10px 2px 0;font-size:11.5px;color:var(--dim-2);letter-spacing:.04em}
-
-/* ---------- session card (home) ---------- */
-html[data-theme="pink"] .latest{
-  display:grid;grid-template-columns:1.05fr .95fr;gap:0;
-  border:1px solid var(--line);border-radius:16px;overflow:hidden;
-  background:linear-gradient(160deg,rgba(177,65,57,.045),rgba(255,255,255,.008));
-}
-@media(max-width:900px){html[data-theme="pink"] .latest{grid-template-columns:1fr}}
-html[data-theme="pink"] .latest-l{padding:34px}
-html[data-theme="pink"] .latest-l .date{font-family:var(--mono);font-size:12px;color:var(--fire-soft);letter-spacing:.14em}
-html[data-theme="pink"] .latest-l h3{font-family:var(--jp);font-size:29px;margin:10px 0 6px;font-weight:500}
-html[data-theme="pink"] .latest-l .sub{color:var(--dim);font-size:13px}
-html[data-theme="pink"] .latest-l .nums{display:flex;gap:26px;margin:24px 0 22px}
-html[data-theme="pink"] .latest-l .nums div b{display:block;font-size:20px;font-family:var(--jp);font-weight:500}
-html[data-theme="pink"] .latest-l .nums div span{font-size:10.5px;letter-spacing:.16em;color:var(--dim-2)}
-html[data-theme="pink"] .latest-r{padding:26px 30px;border-left:1px solid var(--line);background:rgba(243,161,143,.11)}
-@media(max-width:900px){html[data-theme="pink"] .latest-r{border-left:none;border-top:1px solid var(--line)}}
-html[data-theme="pink"] .lr-head{
-  display:flex;align-items:baseline;justify-content:space-between;gap:10px;
-  margin-bottom:16px;font-size:11px;letter-spacing:.16em;color:var(--dim-2);
-}
-html[data-theme="pink"] .lr-head em{font-style:normal;font-family:var(--mono);font-size:9.5px;letter-spacing:.03em;opacity:.85}
-html[data-theme="pink"] .latest-r .qmini{display:block;position:relative;padding-left:15px;margin-bottom:18px;transition:.2s}
-html[data-theme="pink"] .latest-r .qmini:last-child{margin-bottom:0}
-html[data-theme="pink"] .latest-r .qmini::before{
-  content:"";position:absolute;left:0;top:6px;bottom:5px;width:1px;
-  background:var(--line-strong);transition:background .2s;
-}
-html[data-theme="pink"] .latest-r .qmini:hover::before{background:var(--fire)}
-html[data-theme="pink"] .latest-r .qmini p{margin:0 0 4px;font-size:14px;line-height:1.7;color:var(--ink-2);transition:color .2s}
-html[data-theme="pink"] .latest-r .qmini:hover p{color:var(--ink)}
-html[data-theme="pink"] .latest-r .qmini span{font-size:10.5px;color:var(--dim-2);font-family:var(--mono);transition:color .2s}
-html[data-theme="pink"] .latest-r .qmini:hover span{color:var(--fire-soft)}
 
 /* ---------- 单场逐字稿：就地渲染在存档页日历下方，不再有侧栏列表 ---------- */
 html[data-theme="pink"] .arch-single{max-width:940px;margin-top:44px;padding-top:30px;border-top:1px solid var(--line-strong)}
@@ -900,29 +756,6 @@ html[data-theme="pink"] .empty{padding:60px 0;text-align:center;color:var(--dim-
 
 /* ---------- diary ---------- */
 html[data-theme="pink"] .dlist{max-width:820px;display:flex;flex-direction:column;gap:26px}
-/* 首页「日记」：左边当天一篇，右边把前几篇列出来，别让半屏空着 */
-html[data-theme="pink"] .dgrid{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:22px;align-items:start}
-@media(max-width:960px){html[data-theme="pink"] .dgrid{grid-template-columns:minmax(0,1fr)}}
-html[data-theme="pink"] .dside{
-  padding:22px 22px 18px;border:1px solid var(--line);border-radius:16px;
-  background:linear-gradient(175deg,rgba(255,255,255,.032),rgba(255,255,255,.008));
-}
-html[data-theme="pink"] .ds-head{font-size:11px;letter-spacing:.18em;color:var(--dim-2);margin-bottom:14px}
-html[data-theme="pink"] .ds-item{
-  display:block;padding:10px 0;border-top:1px solid var(--line);
-  transition:.18s;
-}
-html[data-theme="pink"] .ds-item:hover{padding-left:6px}
-html[data-theme="pink"] .ds-item em{
-  display:block;font-style:normal;font-family:var(--mono);font-size:10px;
-  color:var(--dim-2);letter-spacing:.06em;margin-bottom:3px;transition:color .18s;
-}
-html[data-theme="pink"] .ds-item:hover em{color:var(--fire-soft)}
-html[data-theme="pink"] .ds-item b{display:block;font-size:12.5px;font-weight:400;line-height:1.6;color:var(--dim)}
-html[data-theme="pink"] .ds-item:hover b{color:var(--ink)}
-html[data-theme="pink"] .ds-more{display:block;margin-top:14px;font-size:11px;letter-spacing:.06em;color:var(--dim-2);transition:.2s}
-html[data-theme="pink"] .ds-more:hover{color:var(--fire-soft)}
-html[data-theme="pink"] .ds-empty{font-size:12px;color:var(--dim-2)}
 html[data-theme="pink"] .dentry,html[data-theme="pink"] .dcard{
   padding:30px 34px 26px;
   background:var(--paper);
@@ -1168,7 +1001,6 @@ html[data-theme="pink"] .about code{font-family:var(--mono);font-size:12px;backg
   html[data-theme="pink"] .stat + .stat{padding-left:0}
   html[data-theme="pink"] .stat:nth-child(2n){border-right:none;padding-left:14px}
   html[data-theme="pink"] .stat b{font-size:25px}
-  html[data-theme="pink"] .latest-l,html[data-theme="pink"] .latest-r{padding:22px}
   html[data-theme="pink"] .shead h2{font-size:26px}
   html[data-theme="pink"] .tr{grid-template-columns:50px 6px 1fr;gap:10px}
   html[data-theme="pink"] .brand-text em{display:none}
@@ -1479,70 +1311,9 @@ html[data-theme="pink"] .scback{display:inline-block;margin-top:10px;font-size:1
 html[data-theme="pink"] .scback:hover{color:var(--fire-soft)}
 
 /* ---------- 首页收录热力图 ---------- */
-html[data-theme="pink"] .hm{padding:22px 24px 16px;border:1px solid var(--line);border-radius:14px;
-  background:rgba(255,255,255,.02);max-width:760px}
-html[data-theme="pink"] .hm-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
-html[data-theme="pink"] .hm-head b{display:block;font-size:14px;color:var(--ink-2)}
-html[data-theme="pink"] .hm-head>div>span{font-size:11px;color:var(--dim-2)}
-html[data-theme="pink"] .hm-legend{display:flex;align-items:center;gap:4px}
-html[data-theme="pink"] .hm-legend i{width:11px;height:11px;border-radius:2px;display:inline-block}
-html[data-theme="pink"] .hm-legend span{font-size:10px;color:var(--dim-2);margin-left:5px}
-html[data-theme="pink"] .hm-body{display:flex;gap:9px}
-html[data-theme="pink"] .hm-days{display:flex;flex-direction:column;gap:3px;padding-top:20px;font-size:10px;color:var(--dim-2);flex:none}
-html[data-theme="pink"] .hm-days span{height:15px;line-height:15px;text-align:center}
-html[data-theme="pink"] .hm-main{min-width:0}
-html[data-theme="pink"] .hm-months{display:flex;gap:4px;margin-bottom:5px;font-size:10px;color:var(--dim-2)}
-html[data-theme="pink"] .hm-months span{width:15px;flex:none}
-html[data-theme="pink"] .hm-grid{display:flex;gap:4px}
-html[data-theme="pink"] .hm-col{display:flex;flex-direction:column;gap:3px}
-html[data-theme="pink"] .hm-cell{width:15px;height:15px;border-radius:2px;background:rgba(255,255,255,.06);
-  transition:transform .12s,box-shadow .12s}
-html[data-theme="pink"] .hm-cell.lv1{background:rgba(197,49,54,.28)}
 html[data-theme="pink"] .hm-cell.lv2{background:rgba(197,49,54,.6)}
 html[data-theme="pink"] .hm-cell.lv3{background:var(--fire);box-shadow:0 0 7px rgba(197,49,54,.5)}
-html[data-theme="pink"] .hm-cell[href]:hover{transform:scale(1.25);box-shadow:0 0 0 1px var(--fire-soft)}
-@media(max-width:720px){
-  html[data-theme="pink"] .hm{padding:18px 14px 12px;overflow-x:auto}
-  html[data-theme="pink"] .hm-body{gap:7px}
-  html[data-theme="pink"] .hm-cell,html[data-theme="pink"] .hm-months span{width:14px}
-  html[data-theme="pink"] .hm-cell{height:14px}
-  html[data-theme="pink"] .hm-days{padding-top:19px}
-  html[data-theme="pink"] .hm-col,html[data-theme="pink"] .hm-grid,html[data-theme="pink"] .hm-months{gap:3px}
-}
-
-/* ---------- 统一时间线 ---------- */
-html[data-theme="pink"] .tl-count{max-width:1080px;margin:0 auto;padding:0 0 8px;font:11px var(--mono);color:var(--dim-2)}
-html[data-theme="pink"] .tl-days{max-width:1080px;margin:0 auto;padding:0 0 90px}
-html[data-theme="pink"] .tl-day{margin-bottom:38px}
-html[data-theme="pink"] .tl-day>h3{display:flex;align-items:baseline;gap:12px;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
-html[data-theme="pink"] .tl-day>h3 b{font:600 19px var(--mono);color:var(--fire-soft)}
-html[data-theme="pink"] .tl-day>h3 span{font-size:11px;color:var(--dim-2)}
-html[data-theme="pink"] .tl-row{display:grid;grid-template-columns:72px 18px minmax(0,1fr);gap:10px;position:relative;padding-bottom:14px}
-html[data-theme="pink"] .tl-hour{font:11px var(--mono);color:var(--dim-2);text-align:right;padding-top:12px}
-html[data-theme="pink"] .tl-node{position:relative;display:flex;justify-content:center;padding-top:17px}
-html[data-theme="pink"] .tl-node::before{content:"";position:absolute;top:0;bottom:-14px;width:2px;background:rgba(197,49,54,.38)}
-html[data-theme="pink"] .tl-row:last-child .tl-node::before{bottom:17px}
-html[data-theme="pink"] .tl-node::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--fire-soft);box-shadow:0 0 0 3px var(--bg),0 0 9px rgba(197,49,54,.5);z-index:1}
-html[data-theme="pink"] .kind-diary .tl-node::after{background:var(--fire)}
-html[data-theme="pink"] .kind-dyn .tl-node::after{background:#a89bc9;box-shadow:0 0 0 3px var(--bg),0 0 9px rgba(168,155,201,.45)}
-html[data-theme="pink"] .tl-card{padding:11px 16px 13px;border:1px solid var(--line);border-radius:16px;background:var(--paper);min-width:0}
-html[data-theme="pink"] .tl-kicker{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--dim-2)}
-html[data-theme="pink"] .tl-kicker em{font-style:normal;color:var(--dim-2)}
-html[data-theme="pink"] .tl-kicker a{margin-left:auto;color:var(--fire-soft);text-decoration:none;font-size:11px}
-html[data-theme="pink"] .tl-card h4{margin:6px 0 2px;font-size:14.5px;color:var(--ink)}
-html[data-theme="pink"] .tl-text{margin:5px 0 0;font-size:13px;color:var(--dim);line-height:1.75}
-html[data-theme="pink"] .tl-jp{margin:6px 0 0;font-family:var(--jp);font-size:14px;color:var(--ink-2);line-height:1.8;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-html[data-theme="pink"] .tl-q{margin:6px 0;padding:6px 10px;border-left:2px solid #5b83ab;background:rgba(90,130,175,.07);font-size:12px;color:var(--dim);border-radius:0 6px 6px 0}
-html[data-theme="pink"] .tl-q b{color:#365f81;margin-right:8px}
-/* 时间线引用块里的「弹幕」小标，SC 不加标 */
-html[data-theme="pink"] .tl-dm{display:inline-block;margin-right:6px;padding:0 3px;vertical-align:1px;
-  font-size:9px;color:#365f81;border:1px solid rgba(140,180,225,.3);border-radius:3px}
-@media(max-width:640px){
-  html[data-theme="pink"] .tl-row{grid-template-columns:52px 14px minmax(0,1fr);gap:6px}
-  html[data-theme="pink"] .tl-hour{font-size:10px}
-  html[data-theme="pink"] .tl-card{padding:10px 12px}
-}
-
+html[data-theme="pink"] .hm-cell[href]:hover{transform:scale(1.1);box-shadow:0 0 0 1px var(--fire-soft)}
 /* 摘录右上角：复制 + 生成图片卡片 */
 html[data-theme="pink"] .quote .qacts{flex:none;display:flex;gap:3px;opacity:.55;transition:.2s}
 html[data-theme="pink"] .quote:hover .qacts,html[data-theme="pink"] .qacts:focus-within{opacity:1}
@@ -1560,7 +1331,6 @@ html[data-theme="pink"] .kw.on i{color:var(--fire-soft)}
 @media(prefers-reduced-motion:reduce){
   html[data-theme="pink"] .glow{animation:none}
   html[data-theme="pink"] .rv{opacity:1;transform:none;transition:none}
-  html[data-theme="pink"] .qcard:hover{transform:none}
   /* 氛围层保留静态画面，关掉一切位移与粒子 */
   html[data-theme="pink"] .amb-scene,html[data-theme="pink"] .amb-embers,html[data-theme="pink"] .hero-links{transform:none}
   html[data-theme="pink"] .hero-links{transition:none}
@@ -1582,20 +1352,15 @@ html[data-theme="pink"]{
   --glass-edge:rgba(171,75,65,.19);
   --glass-shine:inset 0 1px 0 #fff,0 12px 32px -18px #973a4638;
 }
-html[data-theme="pink"] .hero-links,html[data-theme="pink"] .glass,html[data-theme="pink"] .qcard,html[data-theme="pink"] .latest,html[data-theme="pink"] .dside,html[data-theme="pink"] .hm,html[data-theme="pink"] .sd,html[data-theme="pink"] .stats,html[data-theme="pink"] .dgrid .dcard{
+html[data-theme="pink"] .hero-links,html[data-theme="pink"] .glass,html[data-theme="pink"] .latest,html[data-theme="pink"] .hm,html[data-theme="pink"] .sd,html[data-theme="pink"] .stats{
   -webkit-backdrop-filter:var(--glass-blur);
   backdrop-filter:var(--glass-blur);
   border-color:var(--glass-edge);
   background:var(--glass-warm),var(--glass-face);
   box-shadow:var(--glass-shine);
 }
-/* 悬浮态保留原来的上浮与暖色描边，但别把玻璃底盖掉 */
-html[data-theme="pink"] .qcard:hover{
-  border-color:rgba(197,49,54,.34);
-  box-shadow:var(--glass-shine),0 22px 46px -30px rgba(105,40,50,.2);
-}
 @media(max-width:720px){
-  html[data-theme="pink"] .glass,html[data-theme="pink"] .qcard,html[data-theme="pink"] .latest,html[data-theme="pink"] .dside,html[data-theme="pink"] .hm,html[data-theme="pink"] .bgm,html[data-theme="pink"] .sd,html[data-theme="pink"] .stats,html[data-theme="pink"] .dgrid .dcard{
+  html[data-theme="pink"] .glass,html[data-theme="pink"] .latest,html[data-theme="pink"] .hm,html[data-theme="pink"] .bgm,html[data-theme="pink"] .sd,html[data-theme="pink"] .stats{
     -webkit-backdrop-filter:none;backdrop-filter:none;
   }
 }
@@ -1734,18 +1499,6 @@ html[data-theme="pink"] .st-circle-figure .st-circle-note{font-size:12px;margin:
   .extras-compact+.hero{padding-top:16px}
 }
 
-/* 首页立绘与直播间的云纹共用底色，文字、链接始终在独立区域。 */
-html[data-theme="pink"] .is-home .hero-copy{position:relative}
-html[data-theme="pink"] .is-home .hero-copy::before{
-  content:"";position:absolute;z-index:-1;pointer-events:none;
-  top:-119px;right:0;width:43%;height:396px;
-  background:url("../brand/hinome-cutout.png") center top/auto 96% no-repeat;
-  mask-image:linear-gradient(black 81%,transparent 96%);
-}
-html[data-theme="pink"] .is-home .hero-copy>.lead{max-width:min(58%,610px)}
-html[data-theme="pink"] .is-home .hero h1{font-size:clamp(48px,6.3vw,80px)}
-html[data-theme="pink"] .is-home .hero-copy>.stats{position:relative;margin-top:38px}
-html[data-theme="pink"] .is-home .hero>.pull{background:#fffaf4bd;border-radius:18px;padding-inline:28px}
 html[data-theme="pink"] .brand-mark{border-radius:50% 46% 48% 43%;box-shadow:0 0 0 3px #ffeee4,0 0 0 4px #e7b49d}
 html[data-theme="pink"] .stat b{color:#a12d39}
 html[data-theme="pink"] .stat b .cv{color:inherit}
@@ -1759,20 +1512,6 @@ html[data-theme="pink"] a.hl .hl-arrow{opacity:.78}
 html[data-theme="pink"] .bgm input[type=range],html[data-theme="pink"] .xmas-bgm input[type=range]{--rail:#9f595138}
 html[data-theme="pink"] .bgm input[type=range]::-webkit-slider-thumb{background:var(--fire)}
 html[data-theme="pink"] .bgm-panel,html[data-theme="pink"] .bgm-chip,html[data-theme="pink"] .totop{box-shadow:0 3px 16px #8b38361a}
-@media(min-width:861px) and (max-width:1210px){
-  html[data-theme="pink"] .is-home .hero-copy::before{top:-22px;height:280px;width:38%}
-}
-@media(max-width:860px){
-  html[data-theme="pink"] .is-home .hero-copy::before{top:-19px;height:278px;width:39%}
-}
-@media(max-width:640px){
-  html[data-theme="pink"] .is-home .hero-copy::before{top:-18px;height:165px;width:37%;right:-8px;background-size:auto 104%}
-  html[data-theme="pink"] .is-home .hero h1{font-size:clamp(31px,8.3vw,46px)}
-  html[data-theme="pink"] .is-home .hero-copy>.kicker{font-size:9px;letter-spacing:.15em;margin:18px 0 14px}
-  html[data-theme="pink"] .is-home .hero-copy>.lead{margin-top:68px;max-width:100%;font-size:14px}
-  html[data-theme="pink"] .is-home .hero-copy>.stats{margin-top:20px}
-}
-
 /* ---------- 云纹亮色主题的脚本配色（标签 / 话题 / 图表） ---------- */
 html[data-theme="pink"] .amb-mobile{display:none}
 html[data-theme="pink"]{
@@ -2187,7 +1926,7 @@ html[data-theme="classic"] .sd-note::before{
   background:var(--fire);vertical-align:middle;animation:sdpulse 1s ease-in-out infinite;
 }
 @keyframes sdpulse{0%,100%{opacity:.25}50%{opacity:1}}
-/* 按需数据页的载入占位（摘录 / 问答 / 时间线 / 日记详情） */
+/* 按需数据页的载入占位（摘录 / 日记详情） */
 html[data-theme="classic"] .td-loading{padding:64px 0 80px;text-align:center;color:var(--dim-2);font-size:12.5px;letter-spacing:.08em}
 html[data-theme="classic"] .td-loading::before{
   content:'';display:inline-block;width:6px;height:6px;margin-right:8px;border-radius:50%;
@@ -2228,8 +1967,6 @@ html[data-theme="classic"] .foot-bot #footMeta{margin-left:auto;white-space:nowr
 }
 
 /* ---------- hero ---------- */
-/* 之前是单栏，1440 宽的屏幕上右侧整片空着；改成「左文案 / 右色带」两栏，
-   右侧把每场压成一条一格一分钟的话题带，既是数据也当导航。 */
 html[data-theme="classic"] .hero{
   position:relative;padding:76px 0 54px;
   display:grid;grid-template-columns:minmax(0,1fr);row-gap:26px;align-items:start;
@@ -2319,31 +2056,26 @@ html[data-theme="classic"] .hero-links{
 html[data-theme="classic"] .hero-links:hover{border-color:rgba(255,122,69,.34);box-shadow:0 30px 60px -40px rgba(255,122,69,.35),inset 0 1px 0 rgba(255,255,255,.06)}
 html[data-theme="classic"] a.hl{
   position:relative;display:flex;align-items:center;gap:15px;
-  padding:14px 52px 14px 16px;text-decoration:none;min-width:246px;
+  padding:10px 38px 10px 14px;text-decoration:none;
   transition:background .22s;
 }
 html[data-theme="classic"] a.hl + a.hl{border-left:1px solid var(--line)}
 html[data-theme="classic"] a.hl:hover{background:rgba(255,122,69,.075)}
 html[data-theme="classic"] a.hl .thumb{
-  display:block;width:116px;height:65px;flex:0 0 auto;
+  display:block;width:80px;height:45px;flex:0 0 auto;
   border-radius:12px;object-fit:cover;background:rgba(0,0,0,.35);
   box-shadow:0 6px 18px -8px rgba(0,0,0,.95),inset 0 0 0 1px rgba(255,255,255,.07);
   transition:transform .25s;
 }
 html[data-theme="classic"] a.hl:hover .thumb{transform:translateY(-1px)}
 html[data-theme="classic"] a.hl .thumb.round{
-  width:52px;height:52px;border-radius:50%;
+  width:38px;height:38px;border-radius:50%;
   box-shadow:0 0 0 1px rgba(255,122,69,.4),0 0 0 5px rgba(255,122,69,.08),0 8px 20px -12px rgba(0,0,0,.9);
 }
 html[data-theme="classic"] a.hl .hl-cap{display:flex;flex-direction:column;gap:5px;line-height:1.12}
 html[data-theme="classic"] a.hl .hl-cap b{
   display:flex;align-items:center;font-size:15px;font-weight:600;letter-spacing:.06em;color:var(--ink);
 }
-html[data-theme="classic"] a.hl .hl-cap em{
-  font-style:normal;font-family:var(--mono);font-size:11.5px;
-  letter-spacing:.02em;color:var(--dim-2);transition:color .2s;
-}
-html[data-theme="classic"] a.hl:hover .hl-cap em{color:var(--dim)}
 /* 外链角标：平时很淡，悬停才亮，不喧宾夺主 */
 html[data-theme="classic"] a.hl .hl-arrow{
   position:absolute;top:14px;right:15px;font-style:normal;font-size:12px;
@@ -2361,23 +2093,6 @@ html[data-theme="classic"] a.hl .hl-dot{
   100%{box-shadow:0 0 0 0 rgba(255,122,69,0)}
 }
 @media(prefers-reduced-motion:reduce){html[data-theme="classic"] a.hl .hl-dot{animation:none}}
-@media(max-width:860px){
-  html[data-theme="classic"] a.hl{min-width:0;padding:13px 44px 13px 14px;gap:12px}
-  html[data-theme="classic"] a.hl .thumb{width:92px;height:52px}
-  html[data-theme="classic"] a.hl .thumb.round{width:44px;height:44px}
-  html[data-theme="classic"] a.hl .hl-cap b{font-size:14px}
-  html[data-theme="classic"] a.hl .hl-cap em{font-size:10.5px}
-}
-@media(max-width:640px){
-  html[data-theme="classic"] .hero-links{width:100%;flex-direction:column}
-  html[data-theme="classic"] a.hl + a.hl{border-left:0;border-top:1px solid var(--line)}
-  html[data-theme="classic"] a.hl{padding:12px 40px 12px 13px}
-  html[data-theme="classic"] a.hl .thumb{width:84px;height:47px}
-  html[data-theme="classic"] a.hl .thumb.round{width:40px;height:40px}
-  html[data-theme="classic"] a.hl .hl-cap b{font-size:13.5px}
-  html[data-theme="classic"] a.hl .hl-cap em{font-size:10px}
-}
-
 /* 圣诞预告：用直播官方绿底 + 红色 COMMENTS 书签拼成的背景，文案收在左侧绿底上 */
 html[data-theme="classic"] body.is-christmas{--scene:url("../brand/scene-christmas.webp")}
 html[data-theme="classic"] body.is-christmas .amb-scene{opacity:.94;background-position:center top}
@@ -2446,42 +2161,6 @@ html[data-theme="classic"] .xmas-pull blockquote .xmas-pull-zh{font-family:var(-
 
 html[data-theme="classic"] .xmas-body{max-width:680px;padding:0 0 30px}
 @media(max-width:720px){html[data-theme="classic"] .xmas-body{max-width:100%;padding-bottom:16px}}
-
-/* ---------- 大引言：隔一段打一次节奏，别让整页都是等宽卡片 ---------- */
-html[data-theme="classic"] .pull{
-  margin:0;padding:42px 0 38px 26px;position:relative;
-  border-top:1px solid var(--line);border-bottom:1px solid var(--line);
-}
-/* 左侧一道橙色渐隐竖线，和摘录页的条目是同一套语言 */
-html[data-theme="classic"] .pull::before{
-  content:"";position:absolute;left:0;top:40px;bottom:36px;width:2px;border-radius:2px;
-  background:linear-gradient(180deg,var(--fire),rgba(255,122,69,0) 88%);
-}
-html[data-theme="classic"] .pull blockquote{
-  position:relative;margin:0;max-width:900px;
-  font-family:var(--jp);font-size:clamp(20px,2.3vw,28px);line-height:1.92;
-  color:var(--ink-2);letter-spacing:.01em;
-}
-html[data-theme="classic"] .pull figcaption{
-  display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:22px;
-  font-family:var(--mono);font-size:11px;color:var(--dim-2);letter-spacing:.05em;
-}
-html[data-theme="classic"] .pull figcaption span{
-  font-family:var(--sans);font-size:10.5px;letter-spacing:.14em;
-  color:var(--tagc,var(--fire-soft));
-  border:1px solid var(--tagc,rgba(255,122,69,.3));border-radius:999px;padding:2px 9px;
-}
-html[data-theme="classic"] .pull figcaption a{color:var(--dim);transition:color .2s}
-html[data-theme="classic"] .pull figcaption a:hover{color:var(--fire-soft)}
-html[data-theme="classic"] .pull figcaption em{font-style:normal;opacity:.75}
-
-/* 首屏收尾的大引言：横贯两栏，落在折叠线之前，一进来就能看到一句原话 */
-html[data-theme="classic"] .hero > .pull{
-  grid-column:1/-1;margin-top:8px;
-  padding:34px 0 30px 26px;
-}
-html[data-theme="classic"] .hero > .pull::before{top:32px;bottom:28px}
-html[data-theme="classic"] .is-home .hero > .pull blockquote{max-width:1120px;font-size:clamp(16px,1.55vw,20px)}
 
 /* ---------- section ---------- */
 html[data-theme="classic"] .sec{margin-top:64px}
@@ -2593,52 +2272,6 @@ html[data-theme="classic"] .qsentinel{height:1px;width:100%}
   html[data-theme="classic"] .qreply.on{padding-left:13px}
 }
 
-/* 场次卡片高度一致，用 grid 行优先排列；多列瀑布流（columns）是列优先，
-   跨页时日期顺序会看着乱跳 */
-html[data-theme="classic"] .sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-html[data-theme="classic"] .sgrid .qcard{margin:0}
-@media(max-width:1080px){html[data-theme="classic"] .sgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:700px){html[data-theme="classic"] .sgrid{grid-template-columns:minmax(0,1fr)}}
-html[data-theme="classic"] .qcard{
-  display:block;
-  break-inside:avoid;margin:0 0 18px;padding:24px 24px 20px;
-  background:linear-gradient(170deg,rgba(255,255,255,.045),rgba(255,255,255,.014));
-  border:1px solid var(--line);border-radius:14px;
-  position:relative;overflow:hidden;transition:.25s;
-}
-html[data-theme="classic"] .qcard::before{
-  content:"";position:absolute;left:0;top:0;bottom:0;width:2px;
-  background:linear-gradient(180deg,var(--fire),transparent 78%);opacity:.55;transition:.25s;
-}
-html[data-theme="classic"] .qcard:hover{transform:translateY(-3px);border-color:rgba(255,122,69,.3);box-shadow:0 22px 46px -30px rgba(0,0,0,.9)}
-html[data-theme="classic"] .qcard:hover::before{opacity:1}
-html[data-theme="classic"] .qcard .tag{
-  display:inline-block;font-size:10.5px;letter-spacing:.16em;
-  color:var(--tagc,var(--fire-soft));
-  border:1px solid var(--tagc,rgba(255,122,69,.3));border-radius:999px;padding:2px 9px;margin-bottom:16px;
-}
-html[data-theme="classic"] .qcard .jp{
-  font-family:var(--jp);font-size:14.5px;line-height:1.95;color:var(--dim);
-  margin:0 0 14px;letter-spacing:.01em;white-space:pre-line;
-}
-html[data-theme="classic"] .qcard .zh{
-  font-size:16px;line-height:1.85;color:var(--ink);margin:0;
-  font-weight:500;white-space:pre-line;
-}
-html[data-theme="classic"] .qcard .note{
-  margin:14px 0 0;padding-top:13px;border-top:1px dashed var(--line);
-  font-size:12px;color:var(--dim-2);line-height:1.75;
-}
-/* 场次卡片上的话题色带：比首屏那条更细，只作纹理 */
-html[data-theme="classic"] .qcard .hb{height:6px;margin-top:13px;border-radius:2px;filter:saturate(.78) brightness(.96)}
-html[data-theme="classic"] .qcard:hover .hb{filter:saturate(1.05) brightness(1.05)}
-html[data-theme="classic"] .qcard .meta{
-  display:flex;align-items:center;justify-content:space-between;gap:10px;
-  margin-top:15px;font-size:11px;color:var(--dim-2);letter-spacing:.06em;font-family:var(--mono);
-}
-html[data-theme="classic"] .qcard .meta a{color:var(--dim);transition:.2s}
-html[data-theme="classic"] .qcard .meta a:hover{color:var(--fire-soft)}
-
 html[data-theme="classic"] .filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 30px;align-items:center}
 html[data-theme="classic"] .flabel{font-size:12px;color:var(--dim);margin-right:2px;letter-spacing:.1em}
 html[data-theme="classic"] .chip{
@@ -2665,8 +2298,6 @@ html[data-theme="classic"] .slot{
 }
 html[data-theme="classic"] .chip.on .slot{color:#3a220f;background:rgba(26,13,7,.14);border-color:rgba(26,13,7,.22)}
 html[data-theme="classic"] .cs-day .slot{margin:5px 0 0}
-/* 场次卡上的日期本身就是一枚胶囊，里面再套一枚太挤，改成同色的后缀文字 */
-html[data-theme="classic"] .qcard .tag .slot{border:0;background:none;padding:0;margin-left:8px;opacity:.72}
 html[data-theme="classic"] .shead .slot{font-size:11px;margin-left:14px;padding:2px 7px}
 
 /* 摘录分页加载 */
@@ -2677,42 +2308,6 @@ html[data-theme="classic"] .morebtn{
 }
 html[data-theme="classic"] .morebtn:hover{border-color:rgba(255,122,69,.55);background:rgba(255,122,69,.08);color:#fff;transform:translateY(-1px)}
 html[data-theme="classic"] .mhint{font-family:var(--mono);font-size:11px;color:var(--dim-2);letter-spacing:.05em}
-
-/* ---------- 采集端指标说明（首屏指标栏下） ---------- */
-html[data-theme="classic"] .ov-note{margin:10px 2px 0;font-size:11.5px;color:var(--dim-2);letter-spacing:.04em}
-
-/* ---------- session card (home) ---------- */
-html[data-theme="classic"] .latest{
-  display:grid;grid-template-columns:1.05fr .95fr;gap:0;
-  border:1px solid var(--line);border-radius:16px;overflow:hidden;
-  background:linear-gradient(160deg,rgba(255,255,255,.04),rgba(255,255,255,.008));
-}
-@media(max-width:900px){html[data-theme="classic"] .latest{grid-template-columns:1fr}}
-html[data-theme="classic"] .latest-l{padding:34px}
-html[data-theme="classic"] .latest-l .date{font-family:var(--mono);font-size:12px;color:var(--fire-soft);letter-spacing:.14em}
-html[data-theme="classic"] .latest-l h3{font-family:var(--jp);font-size:29px;margin:10px 0 6px;font-weight:500}
-html[data-theme="classic"] .latest-l .sub{color:var(--dim);font-size:13px}
-html[data-theme="classic"] .latest-l .nums{display:flex;gap:26px;margin:24px 0 22px}
-html[data-theme="classic"] .latest-l .nums div b{display:block;font-size:20px;font-family:var(--jp);font-weight:500}
-html[data-theme="classic"] .latest-l .nums div span{font-size:10.5px;letter-spacing:.16em;color:var(--dim-2)}
-html[data-theme="classic"] .latest-r{padding:26px 30px;border-left:1px solid var(--line);background:rgba(0,0,0,.18)}
-@media(max-width:900px){html[data-theme="classic"] .latest-r{border-left:none;border-top:1px solid var(--line)}}
-html[data-theme="classic"] .lr-head{
-  display:flex;align-items:baseline;justify-content:space-between;gap:10px;
-  margin-bottom:16px;font-size:11px;letter-spacing:.16em;color:var(--dim-2);
-}
-html[data-theme="classic"] .lr-head em{font-style:normal;font-family:var(--mono);font-size:9.5px;letter-spacing:.03em;opacity:.85}
-html[data-theme="classic"] .latest-r .qmini{display:block;position:relative;padding-left:15px;margin-bottom:18px;transition:.2s}
-html[data-theme="classic"] .latest-r .qmini:last-child{margin-bottom:0}
-html[data-theme="classic"] .latest-r .qmini::before{
-  content:"";position:absolute;left:0;top:6px;bottom:5px;width:1px;
-  background:var(--line-strong);transition:background .2s;
-}
-html[data-theme="classic"] .latest-r .qmini:hover::before{background:var(--fire)}
-html[data-theme="classic"] .latest-r .qmini p{margin:0 0 4px;font-size:14px;line-height:1.7;color:var(--ink-2);transition:color .2s}
-html[data-theme="classic"] .latest-r .qmini:hover p{color:var(--ink)}
-html[data-theme="classic"] .latest-r .qmini span{font-size:10.5px;color:var(--dim-2);font-family:var(--mono);transition:color .2s}
-html[data-theme="classic"] .latest-r .qmini:hover span{color:var(--fire-soft)}
 
 /* ---------- 单场逐字稿：就地渲染在存档页日历下方，不再有侧栏列表 ---------- */
 html[data-theme="classic"] .arch-single{max-width:940px;margin-top:44px;padding-top:30px;border-top:1px solid var(--line-strong)}
@@ -2783,29 +2378,6 @@ html[data-theme="classic"] .empty{padding:60px 0;text-align:center;color:var(--d
 
 /* ---------- diary ---------- */
 html[data-theme="classic"] .dlist{max-width:820px;display:flex;flex-direction:column;gap:26px}
-/* 首页「日记」：左边当天一篇，右边把前几篇列出来，别让半屏空着 */
-html[data-theme="classic"] .dgrid{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:22px;align-items:start}
-@media(max-width:960px){html[data-theme="classic"] .dgrid{grid-template-columns:minmax(0,1fr)}}
-html[data-theme="classic"] .dside{
-  padding:22px 22px 18px;border:1px solid var(--line);border-radius:16px;
-  background:linear-gradient(175deg,rgba(255,255,255,.032),rgba(255,255,255,.008));
-}
-html[data-theme="classic"] .ds-head{font-size:11px;letter-spacing:.18em;color:var(--dim-2);margin-bottom:14px}
-html[data-theme="classic"] .ds-item{
-  display:block;padding:10px 0;border-top:1px solid var(--line);
-  transition:.18s;
-}
-html[data-theme="classic"] .ds-item:hover{padding-left:6px}
-html[data-theme="classic"] .ds-item em{
-  display:block;font-style:normal;font-family:var(--mono);font-size:10px;
-  color:var(--dim-2);letter-spacing:.06em;margin-bottom:3px;transition:color .18s;
-}
-html[data-theme="classic"] .ds-item:hover em{color:var(--fire-soft)}
-html[data-theme="classic"] .ds-item b{display:block;font-size:12.5px;font-weight:400;line-height:1.6;color:var(--dim)}
-html[data-theme="classic"] .ds-item:hover b{color:var(--ink)}
-html[data-theme="classic"] .ds-more{display:block;margin-top:14px;font-size:11px;letter-spacing:.06em;color:var(--dim-2);transition:.2s}
-html[data-theme="classic"] .ds-more:hover{color:var(--fire-soft)}
-html[data-theme="classic"] .ds-empty{font-size:12px;color:var(--dim-2)}
 html[data-theme="classic"] .dentry,html[data-theme="classic"] .dcard{
   padding:30px 34px 26px;
   background:linear-gradient(170deg,rgba(30,22,17,.58),rgba(16,11,9,.58));
@@ -3051,7 +2623,6 @@ html[data-theme="classic"] .about code{font-family:var(--mono);font-size:12px;ba
   html[data-theme="classic"] .stat + .stat{padding-left:0}
   html[data-theme="classic"] .stat:nth-child(2n){border-right:none;padding-left:14px}
   html[data-theme="classic"] .stat b{font-size:25px}
-  html[data-theme="classic"] .latest-l,html[data-theme="classic"] .latest-r{padding:22px}
   html[data-theme="classic"] .shead h2{font-size:26px}
   html[data-theme="classic"] .tr{grid-template-columns:50px 6px 1fr;gap:10px}
   html[data-theme="classic"] .brand-text em{display:none}
@@ -3362,70 +2933,9 @@ html[data-theme="classic"] .scback{display:inline-block;margin-top:10px;font-siz
 html[data-theme="classic"] .scback:hover{color:var(--fire-soft)}
 
 /* ---------- 首页收录热力图 ---------- */
-html[data-theme="classic"] .hm{padding:22px 24px 16px;border:1px solid var(--line);border-radius:14px;
-  background:rgba(255,255,255,.02);max-width:760px}
-html[data-theme="classic"] .hm-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
-html[data-theme="classic"] .hm-head b{display:block;font-size:14px;color:var(--ink-2)}
-html[data-theme="classic"] .hm-head>div>span{font-size:11px;color:var(--dim-2)}
-html[data-theme="classic"] .hm-legend{display:flex;align-items:center;gap:4px}
-html[data-theme="classic"] .hm-legend i{width:11px;height:11px;border-radius:2px;display:inline-block}
-html[data-theme="classic"] .hm-legend span{font-size:10px;color:var(--dim-2);margin-left:5px}
-html[data-theme="classic"] .hm-body{display:flex;gap:9px}
-html[data-theme="classic"] .hm-days{display:flex;flex-direction:column;gap:3px;padding-top:20px;font-size:10px;color:var(--dim-2);flex:none}
-html[data-theme="classic"] .hm-days span{height:15px;line-height:15px;text-align:center}
-html[data-theme="classic"] .hm-main{min-width:0}
-html[data-theme="classic"] .hm-months{display:flex;gap:4px;margin-bottom:5px;font-size:10px;color:var(--dim-2)}
-html[data-theme="classic"] .hm-months span{width:15px;flex:none}
-html[data-theme="classic"] .hm-grid{display:flex;gap:4px}
-html[data-theme="classic"] .hm-col{display:flex;flex-direction:column;gap:3px}
-html[data-theme="classic"] .hm-cell{width:15px;height:15px;border-radius:2px;background:rgba(255,255,255,.06);
-  transition:transform .12s,box-shadow .12s}
-html[data-theme="classic"] .hm-cell.lv1{background:rgba(255,122,69,.28)}
 html[data-theme="classic"] .hm-cell.lv2{background:rgba(255,122,69,.6)}
 html[data-theme="classic"] .hm-cell.lv3{background:var(--fire);box-shadow:0 0 7px rgba(255,122,69,.5)}
-html[data-theme="classic"] .hm-cell[href]:hover{transform:scale(1.25);box-shadow:0 0 0 1px var(--fire-soft)}
-@media(max-width:720px){
-  html[data-theme="classic"] .hm{padding:18px 14px 12px;overflow-x:auto}
-  html[data-theme="classic"] .hm-body{gap:7px}
-  html[data-theme="classic"] .hm-cell,html[data-theme="classic"] .hm-months span{width:14px}
-  html[data-theme="classic"] .hm-cell{height:14px}
-  html[data-theme="classic"] .hm-days{padding-top:19px}
-  html[data-theme="classic"] .hm-col,html[data-theme="classic"] .hm-grid,html[data-theme="classic"] .hm-months{gap:3px}
-}
-
-/* ---------- 统一时间线 ---------- */
-html[data-theme="classic"] .tl-count{max-width:1080px;margin:0 auto;padding:0 0 8px;font:11px var(--mono);color:var(--dim-2)}
-html[data-theme="classic"] .tl-days{max-width:1080px;margin:0 auto;padding:0 0 90px}
-html[data-theme="classic"] .tl-day{margin-bottom:38px}
-html[data-theme="classic"] .tl-day>h3{display:flex;align-items:baseline;gap:12px;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
-html[data-theme="classic"] .tl-day>h3 b{font:600 19px var(--mono);color:var(--fire-soft)}
-html[data-theme="classic"] .tl-day>h3 span{font-size:11px;color:var(--dim-2)}
-html[data-theme="classic"] .tl-row{display:grid;grid-template-columns:72px 18px minmax(0,1fr);gap:10px;position:relative;padding-bottom:14px}
-html[data-theme="classic"] .tl-hour{font:11px var(--mono);color:var(--dim-2);text-align:right;padding-top:12px}
-html[data-theme="classic"] .tl-node{position:relative;display:flex;justify-content:center;padding-top:17px}
-html[data-theme="classic"] .tl-node::before{content:"";position:absolute;top:0;bottom:-14px;width:2px;background:rgba(255,122,69,.38)}
-html[data-theme="classic"] .tl-row:last-child .tl-node::before{bottom:17px}
-html[data-theme="classic"] .tl-node::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--fire-soft);box-shadow:0 0 0 3px var(--bg),0 0 9px rgba(255,122,69,.5);z-index:1}
-html[data-theme="classic"] .kind-diary .tl-node::after{background:var(--fire)}
-html[data-theme="classic"] .kind-dyn .tl-node::after{background:#a89bc9;box-shadow:0 0 0 3px var(--bg),0 0 9px rgba(168,155,201,.45)}
-html[data-theme="classic"] .tl-card{padding:11px 16px 13px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(170deg,rgba(30,22,17,.58),rgba(16,11,9,.58));min-width:0}
-html[data-theme="classic"] .tl-kicker{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--dim-2)}
-html[data-theme="classic"] .tl-kicker em{font-style:normal;color:var(--dim-2)}
-html[data-theme="classic"] .tl-kicker a{margin-left:auto;color:var(--fire-soft);text-decoration:none;font-size:11px}
-html[data-theme="classic"] .tl-card h4{margin:6px 0 2px;font-size:14.5px;color:var(--ink)}
-html[data-theme="classic"] .tl-text{margin:5px 0 0;font-size:13px;color:var(--dim);line-height:1.75}
-html[data-theme="classic"] .tl-jp{margin:6px 0 0;font-family:var(--jp);font-size:14px;color:var(--ink-2);line-height:1.8;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-html[data-theme="classic"] .tl-q{margin:6px 0;padding:6px 10px;border-left:2px solid #5b83ab;background:rgba(90,130,175,.07);font-size:12px;color:var(--dim);border-radius:0 6px 6px 0}
-html[data-theme="classic"] .tl-q b{color:#8fb6dc;margin-right:8px}
-/* 时间线引用块里的「弹幕」小标，SC 不加标 */
-html[data-theme="classic"] .tl-dm{display:inline-block;margin-right:6px;padding:0 3px;vertical-align:1px;
-  font-size:9px;color:#8fb6dc;border:1px solid rgba(140,180,225,.3);border-radius:3px}
-@media(max-width:640px){
-  html[data-theme="classic"] .tl-row{grid-template-columns:52px 14px minmax(0,1fr);gap:6px}
-  html[data-theme="classic"] .tl-hour{font-size:10px}
-  html[data-theme="classic"] .tl-card{padding:10px 12px}
-}
-
+html[data-theme="classic"] .hm-cell[href]:hover{transform:scale(1.1);box-shadow:0 0 0 1px var(--fire-soft)}
 /* 摘录右上角：复制 + 生成图片卡片 */
 html[data-theme="classic"] .quote .qacts{flex:none;display:flex;gap:3px;opacity:.55;transition:.2s}
 html[data-theme="classic"] .quote:hover .qacts,html[data-theme="classic"] .qacts:focus-within{opacity:1}
@@ -3443,7 +2953,6 @@ html[data-theme="classic"] .kw.on i{color:var(--fire-soft)}
 @media(prefers-reduced-motion:reduce){
   html[data-theme="classic"] .glow{animation:none}
   html[data-theme="classic"] .rv{opacity:1;transform:none;transition:none}
-  html[data-theme="classic"] .qcard:hover{transform:none}
   /* 氛围层保留静态画面，关掉一切位移与粒子 */
   html[data-theme="classic"] .amb-scene,html[data-theme="classic"] .amb-embers,html[data-theme="classic"] .hero-links{transform:none}
   html[data-theme="classic"] .hero-links{transition:none}
@@ -3472,20 +2981,15 @@ html[data-theme="classic"]{
 /* .bgm 不进这一组：它是左下角小控件，自身已有实色底 + drop-shadow；
    套上玻璃底会让收起的圆钮背后多出一块灰色直角，还白白逐帧重采样。 */
 /* 内容卡（.dentry/.dcard 等）用自己的深灰半透明底，不进毛玻璃组 */
-html[data-theme="classic"] .glass,html[data-theme="classic"] .qcard,html[data-theme="classic"] .latest,html[data-theme="classic"] .dside,html[data-theme="classic"] .hm,html[data-theme="classic"] .sd,html[data-theme="classic"] .stats,html[data-theme="classic"] .dgrid .dcard{
+html[data-theme="classic"] .glass,html[data-theme="classic"] .latest,html[data-theme="classic"] .hm,html[data-theme="classic"] .sd,html[data-theme="classic"] .stats{
   -webkit-backdrop-filter:var(--glass-blur);
   backdrop-filter:var(--glass-blur);
   border-color:var(--glass-edge);
   background:var(--glass-warm),var(--glass-face);
   box-shadow:var(--glass-shine);
 }
-/* 悬浮态保留原来的上浮与暖色描边，但别把玻璃底盖掉 */
-html[data-theme="classic"] .qcard:hover{
-  border-color:rgba(255,122,69,.34);
-  box-shadow:var(--glass-shine),0 22px 46px -30px rgba(0,0,0,.9);
-}
 @media(max-width:720px){
-  html[data-theme="classic"] .glass,html[data-theme="classic"] .qcard,html[data-theme="classic"] .latest,html[data-theme="classic"] .dside,html[data-theme="classic"] .hm,html[data-theme="classic"] .bgm,html[data-theme="classic"] .sd,html[data-theme="classic"] .stats,html[data-theme="classic"] .dgrid .dcard{
+  html[data-theme="classic"] .glass,html[data-theme="classic"] .latest,html[data-theme="classic"] .hm,html[data-theme="classic"] .bgm,html[data-theme="classic"] .sd,html[data-theme="classic"] .stats{
     -webkit-backdrop-filter:none;backdrop-filter:none;
   }
 }
@@ -3641,6 +3145,81 @@ html[data-theme="classic"] .nav-theme:focus-visible{outline:2px solid var(--fire
   html[data-theme="classic"] .nav-search{margin-left:8px}
 }
 
+/* 首页只显示入口、统计和最近一场，正文留在各自的页面。 */
+html[data-theme] .is-home main{padding-bottom:60px}
+html[data-theme] .is-home .hero{padding:clamp(32px,5vw,66px) 0 22px;gap:28px}
+html[data-theme] .is-home .hero-cta{margin-top:26px}
+html[data-theme] .is-home .stats{margin:0}
+@media(min-width:641px){
+  html[data-theme] .is-home .stat-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+html[data-theme="pink"] .is-home .hero-copy{position:relative}
+html[data-theme="pink"] .is-home .hero-copy::before{
+  content:"";position:absolute;z-index:-1;pointer-events:none;
+  bottom:-34px;right:0;width:43%;height:calc(100% + 130px);
+  background:url("../brand/hinome-cutout.png") center bottom/contain no-repeat;
+  mask-image:linear-gradient(black 84%,transparent 98%);
+}
+html[data-theme="pink"] .is-home .hero h1{font-size:clamp(46px,6.3vw,80px)}
+.stat-foot,.home-head,.home-actions{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.stat-foot{padding:12px 0 8px;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+.stat-foot a,.home-head a,.home-actions a{color:var(--fire-soft);font-size:13px}
+.stat-foot a:hover,.home-head a:hover,.home-actions a:hover{text-decoration:underline;text-underline-offset:4px}
+.home-recent{display:grid;grid-template-columns:1.15fr 1fr;gap:22px}
+.home-recent section{display:flex;flex-direction:column;min-width:0;padding:24px 28px;border:1px solid var(--line);border-radius:14px}
+.home-head h2{margin:0;font-size:15px;font-weight:600}
+.home-date,.home-time{font:13px/1.5 var(--mono);color:var(--dim)}
+.home-date{margin-top:24px}
+.home-recent h3{margin:10px 0;font:500 clamp(21px,2vw,28px)/1.5 var(--jp);text-wrap:balance;overflow-wrap:anywhere}
+.home-actions{justify-content:flex-start;gap:24px;margin-top:auto;padding-top:22px}
+.hm-body{display:flex;gap:12px;margin-block:auto;padding-top:12px}
+.hm-days,.hm-col{display:flex;flex-direction:column;gap:4px}
+.hm-days,.hm-months{font-size:11px;color:var(--dim);line-height:18px;white-space:nowrap}
+.hm-days{padding-top:24px;text-align:center;flex:none}
+.hm-main{min-width:0;flex:1;overflow-x:auto;padding:2px 2px 4px}
+.hm-months,.hm-grid{display:flex;gap:5px}
+.hm-months{margin-bottom:4px}
+.hm-col,.hm-months span{flex:1 0 18px}
+.hm-cell{height:18px;border-radius:4px;background:var(--line);transition:transform .15s}
+@media(max-width:860px){
+  .home-recent{grid-template-columns:minmax(0,1fr);gap:16px}
+  html[data-theme] .is-home .stat{padding-inline:12px}
+  html[data-theme] .is-home .stat b{font-size:24px}
+}
+@media(max-width:640px){
+  html[data-theme] .is-home .hero{padding:24px 0 16px;gap:22px}
+  html[data-theme] .hero-links{width:100%}
+  html[data-theme] a.hl{flex:1;min-width:0;padding:10px 8px;gap:7px;justify-content:center}
+  html[data-theme] a.hl .hl-arrow{position:static}
+  html[data-theme] a.hl .thumb{width:52px;height:32px;border-radius:7px}
+  html[data-theme] a.hl .thumb.round{width:31px;height:31px;border-radius:50%}
+  html[data-theme] a.hl .hl-cap b{font-size:13px;letter-spacing:0}
+  html[data-theme] a.hl .hl-dot{display:none}
+  html[data-theme="pink"] .is-home .hero-copy::before{height:calc(100% + 22px);right:-7px;bottom:-20px;width:39%}
+  html[data-theme] .is-home .hero h1{font-size:clamp(29px,8.3vw,46px)}
+  html[data-theme] .is-home .hero-copy>.kicker{font-size:9px;letter-spacing:.11em;margin:12px 0 14px}
+  html[data-theme] .is-home .hero-cta{gap:8px;margin-top:20px}
+  html[data-theme] .is-home .hero-cta .btn{font-size:13px;padding:10px 13px;letter-spacing:0}
+  html[data-theme] .is-home .stat{padding:12px 0 12px 12px}
+  html[data-theme] .is-home .stat:nth-child(odd){padding-left:0}
+  html[data-theme] .is-home .stat > span{font-size:12px}
+  html[data-theme] .is-home .stat em{margin-top:2px}
+  html[data-theme] .is-home .stat-row.totals .stat{flex:1;padding-inline:3px;text-align:center}
+  html[data-theme] .is-home .stat-row.totals .stat:not(:last-child){border-right:1px solid var(--line)}
+  html[data-theme] .is-home .stat-row.totals b{font-size:clamp(16px,4.6vw,21px)}
+  html[data-theme] .is-home .stat-row.totals i{display:none}
+  html[data-theme] .is-home .stat-row.totals .stat > span{font-size:11px;letter-spacing:0}
+  .stat-foot{font-size:11px;gap:4px}
+  .home-recent section{padding:19px}
+  .hm-body{gap:8px}
+  .hm-grid,.hm-months{gap:4px}
+}
+@media(max-width:370px){
+  html[data-theme] a.hl .hl-arrow{display:none}
+  html[data-theme] a.hl .thumb:not(.round){width:42px;height:28px}
+  html[data-theme] .is-home .hero-cta .btn{font-size:12px;padding-inline:10px}
+}
+
 /* 两套主题共用的窄屏排版 */
 html[data-theme] .st-page{padding-top:clamp(18px,3vw,38px)}
 html[data-theme] .st-ticks span{white-space:nowrap}
@@ -3650,7 +3229,6 @@ html[data-theme] .st-ticks span{white-space:nowrap}
   html[data-theme] .stat b i{font-size:12px}
   html[data-theme] .stat{min-width:0;padding-right:5px}
   html[data-theme] .stat:nth-child(2n){padding-left:10px}
-  html[data-theme] .stat-row:last-child .stat:nth-last-child(-n+2){border-bottom:none}
   html[data-theme="pink"] body.is-christmas .christmas-preview .hero-copy{
     padding:18px 14px;background:rgba(21,53,39,.83);border:1px solid #ffe9af52;border-radius:18px
   }
@@ -4016,10 +3594,14 @@ html[data-theme] .hinome-origin blockquote p+p{margin-top:8px}
 .language-control svg{position:absolute;width:18px;height:18px;pointer-events:none;z-index:1}
 .language-control:hover,.language-control:focus-within{color:var(--fire)}
 html[lang="en"] .top .nav a,html[lang="ja"] .top .nav a{letter-spacing:0}
-html[lang="en"] .stats .stat-row:first-child i{display:none}
+html[lang="en"] .stats .stat-row.totals i{display:none}
 html[lang="en"] .stats .stat-row .stat b i{letter-spacing:0;font-size:12px}
 html[lang="en"] .stats .stat-row .stat span{letter-spacing:0;white-space:normal}
-html[lang="en"] .hero-copy h1.en-home-title{font-size:clamp(40px,6vw,76px);letter-spacing:-.035em;white-space:normal}
+html[lang="en"] .is-home .hero h1{font-size:clamp(32px,5.4vw,72px);letter-spacing:-.035em}
+@media(max-width:640px){
+  html[lang="en"] .is-home .hero h1 .accent{display:block}
+  html[lang="en"] .is-home .stat-row.totals .stat > span{overflow-wrap:anywhere}
+}
 html[lang="en"] .hero-sm h1{overflow-wrap:anywhere}
 html[lang="en"] .hm-days{width:26px}
 html[lang="en"] .extra-copy strong{letter-spacing:0}

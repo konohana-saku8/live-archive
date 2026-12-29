@@ -1,5 +1,5 @@
 // 引用数组：老条目只有 sc / dm 各一条，新条目用 refs 带多条。
-// 统一从这里取，卡片、复制、卡片图、时间线、搜索都用同一口径。
+// 统一从这里取，卡片、复制、卡片图、搜索都用同一口径。
 function quoteRefs(q) {
   if (q && q.refs && q.refs.length) {
     return q.refs.map(function (r) {
