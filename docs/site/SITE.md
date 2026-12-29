@@ -115,7 +115,7 @@ subs 都落在 `.build/public/`），Vite 只负责打包与发布，产物路�
 
 ### GitHub Pages
 
-[Deploy archive](../../.github/workflows/pages.yml) 每天北京时间 **00:00 和 12:00** 检查 `main`，对应 UTC 16:00 和 04:00。推送只更新仓库。GitHub 在整点繁忙时可能延迟调度，详见[定时触发说明](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)。
+[Deploy archive](../../.github/workflows/pages.yml) 每天北京时间 **00:00 和 12:00** 检查 `main`，对应 UTC 16:00 和 04:00。推送不会直接触发 GitHub Pages 发布。GitHub 在整点繁忙时可能延迟调度，详见[定时触发说明](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)。
 
 - 定时运行先查上一次已结束的工作流。上次成功且版本相同，或只有文档等无关文件变化时，跳过检出、安装、构建和部署。检查范围包括站点、工具、模型子模块、工作流与构建配置。
 - 首次运行或上次失败、取消时会重新构建。要立即发布或强制重建，请到 [Actions → Deploy archive](https://github.com/konohana-saku8/live-archive/actions/workflows/pages.yml) 选择 **Run workflow → main**。
@@ -123,11 +123,7 @@ subs 都落在 `.build/public/`），Vite 只负责打包与发布，产物路�
 
 ### Cloudflare Workers
 
-Workers Builds 的 Git 推送触发器和 GitHub Actions 分开管理。若要让 `live-archive` Worker 共用 GitHub Pages 的定时构建产物，按以下顺序切换。
-
-1. 在仓库 **Settings → Secrets and variables → Actions** 新增两个 Secrets，分别为 `CLOUDFLARE_ACCOUNT_ID` 和 `CLOUDFLARE_API_TOKEN`。令牌只授予目标账号发布 Worker 所需的权限，参照 [Cloudflare 部署指南](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)。
-2. 在 **Variables** 中设置 `DEPLOY_CLOUDFLARE=true`。手动运行一次 **Deploy archive**，确认 GitHub Pages 和 Worker 都发布成功。工作流使用项目锁定的 Wrangler 和 [wrangler.jsonc](../../wrangler.jsonc) 直接发布同一份 `dist/`。
-3. 在 Cloudflare 的 `live-archive` Worker 设置里停用原来的 Git 自动构建触发器，避免推送时再次发布。要回到独立发布，先恢复原触发器，再移除 `DEPLOY_CLOUDFLARE`。
+推送后，Workers Builds 独立构建并发布 `live-archive`。部署配置见 [wrangler.jsonc](../../wrangler.jsonc)。GitHub Pages 按自己的计划发布，因此两个站点的更新时间可能不同。
 
 ### Cloudflare Pages（旧部署方式）
 

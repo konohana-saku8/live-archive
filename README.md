@@ -129,7 +129,7 @@ GitHub Pages 的 Source 选 **GitHub Actions**。[Deploy archive](.github/workfl
 在 [Actions → Deploy archive](https://github.com/konohana-saku8/live-archive/actions/workflows/pages.yml)
 选 **Run workflow**，使用 `main`。CI 沿用仓库中的 `site/data/subs`，无需本地数据库。
 
-Cloudflare Workers 的推送触发器独立配置。复用同一份 `dist/` 的方法见[站点部署说明](docs/site/SITE.md#cloudflare-workers)。
+Cloudflare Workers 继续在推送后独立构建和发布，详见[站点部署说明](docs/site/SITE.md#cloudflare-workers)。
 
 ## 说明
 
