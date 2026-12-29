@@ -58,5 +58,18 @@
 .quest-post header small{font:12px var(--mono);color:var(--dim)}
 .quest-post header>small{margin-left:auto}
 .quest-post .quest-translation{border-top:1px dashed var(--line-strong);margin-top:14px;padding-top:12px;line-height:1.95;font-family:var(--sans);color:var(--fire-soft)}
+.quest-figure{margin:18px 0 24px}
+.quest-figure img{display:block;max-width:100%;height:auto;margin:auto;border-radius:10px;box-shadow:0 0 0 1px var(--line)}
+.quest-figure figcaption{margin:12px auto 0;max-width:95%;font-size:14px;line-height:1.8;color:var(--dim);text-align:center;text-wrap:pretty}
+.quest-thread{list-style:none;margin:24px 0;padding:0 0 0 6px}
+.quest-thread li{position:relative;border-left:1px solid var(--line-strong);padding:0 0 24px 20px}
+.quest-thread li:last-child{padding-bottom:0;border-color:transparent}
+.quest-thread li:before{content:"";position:absolute;left:-5px;top:11px;width:9px;height:9px;border-radius:50%;background:var(--fire)}
+.quest-thread li>a{display:inline-flex;flex-wrap:wrap;align-items:center;gap:0 12px;font-weight:600;color:var(--fire-soft)}
+.quest-thread li>a small{font:12px/1.8 var(--mono);color:var(--dim)}
+.quest-thread p{margin:4px 0}
+.quest-thread details{color:var(--dim);font:14px/1.9 var(--jp)}
+.quest-thread summary{width:fit-content;cursor:pointer;font:13px/2 var(--sans)}
+.quest-thread details div{margin-top:6px;padding:12px 16px;background:var(--panel);border-radius:8px}
 .quest-related{display:block;max-width:680px;margin:28px auto 0;padding:18px 0;border-top:1px solid var(--line-strong);line-height:1.8}
 .quest-cover h1{text-wrap:balance}

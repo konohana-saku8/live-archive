@@ -125,14 +125,15 @@ function festival() {
   `};
 }
 
-function story({id,title,art,content,topic,date,relatedId}) {
+function story({id,title,art,content,topic,date,updated,relatedId}) {
   const {sources,body} = content(cite,post);
   const related = quests.find(q=>q.id===relatedId);
   return `<article class="quest-story">
     <a href="#/quests">←　${name()}</a>
     <header class="quest-cover">
       <div class="quest-id">No. ${id}　 /　 ${topic}</div>
-      <h1 lang="zh-CN">${title}</h1><time>${date}</time>${art}
+      <h1 lang="zh-CN">${title}</h1><time>${date}</time>
+      ${updated ? `<time> · ${tr('更新','更新','Updated')} ${updated}</time>` : ''}${art}
     </header>
     <div class="quest-prose" lang="zh-CN">
       ${body}
