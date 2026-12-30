@@ -13,7 +13,7 @@ description: 火羽（hibane-hinome）直播结束后的收尾流程——定位
 2. **不改逐字稿原文。** `site/data/sessions/*.json` 是机器导出记录。硬错走 `tools/fixes/asr_fixes.py::FIXES`，数据库原始记录也不手改。
 3. **摘要与摘录人工审核。** `diary.json` 的 `summary` / `title`、摘录的选段与 `title` / `note` 都人工读完全文写定。脚本只做机械搬运（写 JSON、按 `sel` 重建正文、导出、构建）。
 4. **引用按她真正念到 / 回应的时刻定位**，不能用 SC / 弹幕的发出时刻。SC 和弹幕都要搜。见 [EXCERPT_RULES.md 第 4 条](../../docs/rules/EXCERPT_RULES.md)。
-5. **人名按手机库 `sc_message.uname` 校准**，日记分 `scNames` / `dmNames`。开播前动态必须进日记（`export_dynamics.py` → `diary[].dyn`）。
+5. **按平台核对动态。** B 站场查开播动态，按手机库 `sc_message.uname` 校准人名，分 `scNames` / `dmNames`。YouTube 场查 @hinomedayo 的开播预告和下播感想，分别放在正文前后，每条附日文和中文译文。
 6. **tag 不设白名单**，2–4 字、同类同名。`人生` `劝解` `吐槽` `科普` `自嘲` `努力` 等只是常用值，遇到新类别直接新造。
 7. **一次改动一次提交。** 用户还没确认上一批就别顺手带别的改动。
 
@@ -23,7 +23,7 @@ description: 火羽（hibane-hinome）直播结束后的收尾流程——定位
 | --- | --- | --- |
 | 1 | 导出新场次。发现误删立即停查，可能仍在播时先告知用户。 | [采集](references/collection.md) |
 | 2 | 分段读完目标场次全文，标记误识、误译和回应位置。 | [全文与日记](references/diary.md) |
-| 3 | 核对手机库，依次导出动态、纯手机统计快照、融合历史。离线保留旧统计并报告，继续其余工作。 | [采集](references/collection.md) |
+| 3 | YouTube 场核对直播前后两条 X 帖子。B 站场核对手机库，依次导出动态、纯手机统计快照、融合历史。离线保留旧统计并报告。 | [采集](references/collection.md) |
 | 4 | 日记最新在前，先写本场重点。长篇按话题加小标题，删去重复铺垫。2026-12-27 凌晨场起，中文正文附引用锚点（页面显示为可点击的上标引用标记，不显示时间戳），按需添加有来源的科普词条。 | [全文与日记](references/diary.md) |
 | 5 | 摘录按时间正序入库，核对选段完整性和观众引用。 | [摘录](references/excerpts.md) |
 | 6 | 构建并核对产物数量、场次匹配和改动范围。 | [校验](references/validation.md) |

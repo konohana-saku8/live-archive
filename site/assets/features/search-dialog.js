@@ -34,8 +34,12 @@ function initSearch() {
   }
   function has(text, term) { return String(text || '').toLowerCase().indexOf(term.toLowerCase()) >= 0; }
   function sessOf(i) { return D.sessions[i] || { date: '', dateLong: '', week: '' }; }
-  function dText(d) {
-    return [d.title, d.tagline, d.summary, Object.values(d.headings || {}).join(' '), (d.body || []).join(' ')].join(' ');
+  function diaryExtras(d) {
+    const parts = Object.values(d.headings || {});
+    for (const post of [d.youtube?.before, d.youtube?.after]) {
+      if (post) parts.push(post.jp, post.zh);
+    }
+    return parts;
   }
 
   // 搜索语法：tag:话题  date:11-24  sc:关键词  dm:关键词  jp:日文  zh:译文，
@@ -130,12 +134,13 @@ function initSearch() {
       var dRows = [], dTotal = 0;
       D.diary.forEach(function (d) {
         if (F.date && d.date.indexOf(F.date) < 0 && d.dateLong.indexOf(F.date) < 0) return;
-        if (ql && !has(dText(d), ql)) return;
+        const extra = diaryExtras(d);
+        if (ql && !has([d.title, d.tagline, d.summary, ...extra, ...(d.body || [])].join(' '), ql)) return;
         dTotal++;
         if (dRows.length < LIMIT.diary) dRows.push({
           label: ui('日记'), meta: d.dateLong + ' ' + weekday(d.week),
           text: snip(d.title + ' — ' + (d.summary || ''), term, 68),
-          sub: (term && Object.values(d.headings || {}).find(title => has(title, term))) || '',
+          sub: term ? snip(extra.find(text => has(text, term)), term, 68) : '',
           href: '#/diary/' + encodeURIComponent(d.key)
         });
       });

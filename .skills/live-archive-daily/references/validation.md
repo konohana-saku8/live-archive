@@ -10,6 +10,7 @@ python tools/build/build.py
 ```
 
 - 不应出现 `!! 找不到对应场次的摘录`。核对场次和摘录数量，确认 `meta.quoteCount` 等于 `dist/quotes.json` 条数。产物格式见 [SITE.md](../../../docs/site/SITE.md)。
+- YouTube 场检查 `dist/diary/<session>.json` 的 `youtube`。核实回放和 X 原帖链接、北京时间与译文，预告在正文前，感想在正文后。同日 B 站场的动态须仍在对应日记里。
 - 若 `site/data/subs/index.json` 只有本次生成的 `updated` 变化，排除这项噪声。保留构建前已有修改，不整文件回退。
 - 若 `dist/` 被占用，先确认占用进程。仅停止自己启动且影响构建的临时服务，不中断用户预览。CI 哈希差异先查 CRLF/LF，其他异常见 [PITFALLS.md](../../../docs/notes/PITFALLS.md)。
 

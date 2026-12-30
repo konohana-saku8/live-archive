@@ -99,6 +99,7 @@ function loadDiaryBody(d) {
     .then(function (blob) {
       d.glossary = (blob && blob.glossary) || [];
       d.headings = (blob && blob.headings) || {};
+      d.youtube = (blob && blob.youtube) || null;
       d.body = (blob && blob.body) || [];
       d.names = (blob && blob.names) || [];
       d.scNames = (blob && blob.scNames) || [];

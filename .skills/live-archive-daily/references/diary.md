@@ -6,7 +6,10 @@
 
 ## 4. 写日记
 
-`site/data/diary.json` 是 list，**最新放最前面**。人工读完全文后写 `title` / `tagline` / `body` / `summary`。按库补 `scNames` / `dmNames`（SC 与弹幕两种样式别混）。动态由 `gen_data.py` 按日期挂到 `diary[].dyn`。保留她说话的语气与上下文。见 [WRITING-RULES.md](../../../docs/rules/WRITING-RULES.md)。
+`site/data/diary.json` 是 list，**最新放最前面**。人工读完全文后写 `title` / `tagline` / `body` / `summary`。按库补 `scNames` / `dmNames`（SC 与弹幕两种样式别混）。保留她说话的语气与上下文。见 [WRITING-RULES.md](../../../docs/rules/WRITING-RULES.md)。
+
+- B 站动态由 `gen_data.py` 按日期和开播时间挂到 `diary[].dyn`。
+- YouTube 场明确填写 `session` 和 [`youtube`](../../../docs/site/SITE.md#数据文件-schema)，预告写在 `before`，感想写在 `after`。每条保留原帖 ID、本人日文和人工中文翻译。自动附上的视频标题和短链可用回放入口代替。正文不重复抄帖，直播里说的话仍单独挂逐字稿引用。
 
 核对人名或动态时按[采集第 3 步](collection.md)查证。
 

@@ -154,6 +154,20 @@ function diaryBody(d) {
   }).join('');
 }
 
+function xPost(post, label) {
+  if (!post) return '';
+  return `<section class="dyn-inline diary-x">
+    <div class="di-head">
+      <b>${label}</b><span>X · @hinomedayo · ${esc(post.time)}</span>
+      <a class="dyn-src" href="${esc(post.url)}" target="_blank" rel="noopener noreferrer">${ui('查看原帖 ↗')}</a>
+    </div>
+    <div class="dyn-body">
+      <p class="jp" lang="ja">${esc(post.jp)}</p>
+      <p class="zh" lang="zh-CN">${esc(post.zh)}</p>
+    </div>
+  </section>`;
+}
+
 // 详情页：全文 + 场次信息 + 上下篇，正文按段落排
 function renderDiaryPage(d) {
   var i = D.diary.indexOf(d);
@@ -161,6 +175,10 @@ function renderDiaryPage(d) {
   var older = i < D.diary.length - 1 ? D.diary[i + 1] : null;
 
   var body = diaryBody(d);
+  const youtube = d.youtube;
+  const replay = youtube
+    ? ` · <a href="https://www.youtube.com/watch?v=${esc(youtube.videoId)}" target="_blank" rel="noopener noreferrer">${tr('YouTube 回放','YouTube アーカイブ','YouTube replay')} ↗</a>`
+    : '';
   // 开播前后在 B 站发的动态：日记正文常直接引用它，所以放在正文前面当背景资料。
   // 没有动态的那几篇（10 月）就不出这一栏
   var dyns = d.dyn || [];
@@ -205,10 +223,11 @@ function renderDiaryPage(d) {
         '<div class="kicker">STREAM DIARY</div>' +
         '<h1 class="dtitle-lg">' + esc(d.title) + '</h1>' +
         (d.tagline ? '<p class="lead">' + esc(d.tagline) + '</p>' : '') +
-        '<div class="dinfo dmeta-row"><span class="diary-stamp">' + esc(d.dateLong) + ' <em>' + esc(weekday(d.week)) + '</em></span> · ' + diaryInfo(d) + '</div>' +
+        '<div class="dinfo dmeta-row"><span class="diary-stamp">' + esc(d.dateLong) + ' <em>' + esc(weekday(d.week)) + '</em></span> · ' + diaryInfo(d) + replay + '</div>' +
       '</div>' +
     '</section>' +
     dynBlock +
+    xPost(youtube?.before, tr('开播前','配信前','Before the stream')) +
     '<article class="dfull">' +
       '<div class="dbody">' + body + '</div>' +
       '<div class="dlinks">' +
@@ -216,6 +235,7 @@ function renderDiaryPage(d) {
         `<a href="#/diary">${ui('全部日记')}</a>` +
       '</div>' +
     '</article>' +
+    xPost(youtube?.after, tr('下播后','配信後','After the stream')) +
     nav;
 
   app.querySelectorAll('.diary-term').forEach(button => {

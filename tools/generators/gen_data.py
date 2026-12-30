@@ -270,6 +270,32 @@ def split_diary_body(lines, key):
     return paragraphs, headings
 
 
+def youtube_diary(source, key):
+    """预告与感想由编辑按场次核对。构建只用已确认的推文，不读取本地 X 缓存。"""
+    video_id = source.get('videoId')
+    if not isinstance(video_id, str) or not re.fullmatch(r'[A-Za-z0-9_-]{11}', video_id):
+        raise ValueError(f'{key} 请检查 YouTube 视频 ID')
+    result = {'videoId': video_id}
+    for phase in ('before', 'after'):
+        if phase not in source:
+            continue
+        post = source[phase]
+        pid = post.get('id')
+        if (not isinstance(pid, str) or not re.fullmatch(r'[0-9]{18,19}', pid)
+                or not all(isinstance(post.get(k), str) and post[k].strip() for k in ('jp', 'zh'))):
+            raise ValueError(f'{key} 请检查 X {phase} 的原帖 ID、日文与中文译文')
+        # 与 export_x.mjs 一致，从 Snowflake 取发布时间。跨日预告保留月日。
+        stamp = datetime.fromtimestamp(((int(pid) >> 22) + 1288834974657) / 1000, BUILD_TZ)
+        result[phase] = {
+            'time': stamp.strftime('%H:%M' if stamp.date().isoformat() == key[:10] else '%m-%d %H:%M'),
+            'url': f'https://x.com/hinomedayo/status/{pid}',
+            'jp': post['jp'], 'zh': post['zh'],
+        }
+    if 'before' in source and 'after' in source and int(source['before']['id']) >= int(source['after']['id']):
+        raise ValueError(f'{key} X 开播预告应早于下播感想')
+    return result
+
+
 def collect(site_dir):
     """site/data/ 下的场次、摘录、日记、动态合成页面用的数据结构。"""
     with open(os.path.join(site_dir, 'data', 'profile.json'), encoding='utf-8') as f:
@@ -383,6 +409,8 @@ def collect(site_dir):
     for d in diary_raw:
         want = (d.get('session') or '').strip()
         wid = by_file.get(want + '.json') if want else None
+        if 'youtube' in d and wid is None:
+            raise ValueError(f'{want} YouTube 日记必须指定有效的 session')
         if wid is not None:
             hit = sess_out[wid]
         else:
@@ -410,6 +438,7 @@ def collect(site_dir):
                 seen.add(term)
         diary_out.append({
             'glossary': glossary,
+            'youtube': youtube_diary(d['youtube'], want) if 'youtube' in d else None,
             's': hit['id'], 'key': hit['key'],
             'date': hit['date'], 'dateLong': hit['dateLong'],
             'week': hit['week'], 'start': hit['start'], 'end': hit['end'],
@@ -426,7 +455,7 @@ def collect(site_dir):
             'dmNames': d.get('dmNames') or [],
         })
 
-    # 动态挂到当天那篇日记：11-05、11-22 这种一天里有两条动态的，
+    # B 站动态只分配给当天的 B 站日记。11-05、11-22 这种一天里有两条动态的，
     # 按时间就近归到那一天的某一场（例如 16:32 那条归 16:33 那场，00:07 归 00:11 那场）。
     # 没有日记的日期（或没有动态的日记）两边都不勉强凑。
     def _mins(t):
@@ -435,7 +464,8 @@ def collect(site_dir):
 
     by_date = {}
     for d in diary_out:
-        by_date.setdefault(d['date'], []).append(d)
+        if not d['youtube']:
+            by_date.setdefault(d['date'], []).append(d)
     for group in by_date.values():
         group.sort(key=lambda x: _mins(x['start']))
     for dyn in dynamics_out:
@@ -571,6 +601,7 @@ def write_side(public_dir, q_out, diary_out):
     for d in diary_out:
         txt = _write_json(os.path.join(d_dir, d['key'] + '.json'),
                           {**({'glossary': d['glossary']} if d.get('glossary') else {}),
+                           **({'youtube': d['youtube']} if d.get('youtube') else {}),
                            **({'headings': d['headings']} if d['headings'] else {}),
                            'body': d['body'], 'names': d.get('names') or [],
                            'scNames': d.get('scNames') or [], 'dmNames': d.get('dmNames') or []})
@@ -759,7 +790,7 @@ def main():
     # data.js 里的日记只留索引（标题 / 摘要 / 动态），正文另外成文件
     diary_index = []
     for d in diary_out:
-        item = {k: v for k, v in d.items() if k not in ('body', 'names', 'glossary', 'headings')}
+        item = {k: v for k, v in d.items() if k not in ('body', 'names', 'glossary', 'headings', 'youtube')}
         item['n'] = len(d['body'])
         item['qn'] = q_by_s.get(d['s'], 0)
         diary_index.append(item)

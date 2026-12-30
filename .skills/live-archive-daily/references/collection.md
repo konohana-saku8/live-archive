@@ -8,7 +8,16 @@ cd D:/HibaneHinome/live-archive && python tools/exporters/export.py
 
 导出幂等（内容没变不落盘）。末行 `清掉` 必须是 0。出现「移除」立刻停，先查 DB 路径 / 时间窗 / 切场配置，别继续构建。末尾记录距今不足 10 分钟说明可能还在播，先告诉用户。见 [WORKFLOW.md](../../../docs/pipeline/WORKFLOW.md)。
 
-## 3. 取手机库的 SC 与动态，并更新数据页
+## 3. 按直播平台核对动态
+
+### YouTube 场
+
+1. 找到ひのめ本场 YouTube 回放，记下视频 ID 和实际直播起止时间。录制有时晚于开播，回放补录日期也可能与直播日期不同。
+2. 运行 `node tools/exporters/export_x.mjs --user hinomedayo --limit 15 --headless`，检查 `.data/x/hinomedayo.json` 中本人发布的预告和下播感想。若抓取失败或文字截断，打开 [@hinomedayo 的公开主页](https://x.com/hinomedayo) 和原帖核对。历史场还可查 `.data/x/hinomedayo_posts.jsonl`。凭据和原始缓存留在本地。
+3. 按视频链接、游戏内容、发帖时刻核实两条帖子的归属。日期统一按北京时间（比日本慢一小时），留意前一天的预告和跨午夜的感想。若有多条预告，优先选直链本次直播、附本人留言的那条。
+4. 按[日记格式](diary.md)收录。交付前再查一次缺失的帖子，仍未核实就只收已核实的一侧，并说明缺哪条、为何未收录。不要用逐字稿补写推文。
+
+### B 站场与手机统计
 
 单独刷新统计从此处开始。只查引用时只需连接与只读查询。
 
