@@ -34,7 +34,9 @@ function initSearch() {
   }
   function has(text, term) { return String(text || '').toLowerCase().indexOf(term.toLowerCase()) >= 0; }
   function sessOf(i) { return D.sessions[i] || { date: '', dateLong: '', week: '' }; }
-  function dText(d) { return [d.title, d.tagline, d.summary, (d.body || []).join(' ')].join(' '); }
+  function dText(d) {
+    return [d.title, d.tagline, d.summary, Object.values(d.headings || {}).join(' '), (d.body || []).join(' ')].join(' ');
+  }
 
   // 搜索语法：tag:话题  date:11-24  sc:关键词  dm:关键词  jp:日文  zh:译文，
   // 可以混用，剩下的词仍按全文检索。没有前缀时行为和以前完全一样。
@@ -133,7 +135,8 @@ function initSearch() {
         if (dRows.length < LIMIT.diary) dRows.push({
           label: ui('日记'), meta: d.dateLong + ' ' + weekday(d.week),
           text: snip(d.title + ' — ' + (d.summary || ''), term, 68),
-          sub: '', href: '#/diary/' + encodeURIComponent(d.key)
+          sub: (term && Object.values(d.headings || {}).find(title => has(title, term))) || '',
+          href: '#/diary/' + encodeURIComponent(d.key)
         });
       });
       if (dTotal) groups.push({ name: ui('日记'), total: dTotal, rows: dRows });

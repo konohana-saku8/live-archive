@@ -252,6 +252,24 @@ def load_sessions(site_dir):
     return out
 
 
+def split_diary_body(lines, key):
+    """小标题跟随下一段，正文下标和段落计数只按实际段落算。"""
+    paragraphs, headings = [], {}
+    for line in lines:
+        if not line.strip() and len(paragraphs) in headings:
+            raise ValueError(f'{key} 日记小标题后需紧跟正文')
+        if line == '##' or line.startswith('## '):
+            title = line[2:].strip()
+            if not title or len(paragraphs) in headings or re.search(r'\[\d\d:\d\d:\d\d\]', title):
+                raise ValueError(f'{key} 请检查日记小标题及分段。标题须有文字，引用请放在正文中。')
+            headings[len(paragraphs)] = title
+        else:
+            paragraphs.append(line)
+    if len(paragraphs) in headings:
+        raise ValueError(f'{key} 最后一个日记小标题下缺少正文')
+    return paragraphs, headings
+
+
 def collect(site_dir):
     """site/data/ 下的场次、摘录、日记、动态合成页面用的数据结构。"""
     with open(os.path.join(site_dir, 'data', 'profile.json'), encoding='utf-8') as f:
@@ -372,12 +390,13 @@ def collect(site_dir):
         if not hit:
             skipped_diary.append(d['date'] + (' / ' + want if want else ''))
             continue
+        paragraphs, headings = split_diary_body(d['body'], hit['key'])
         glossary = d.get('glossary') or []
         if hit['key'] >= '2026-12-26':
             if want != hit['key']:
                 raise ValueError(f"日记场次不匹配: {want} / {hit['key']}")
             times = {row[0] for row in sessions[wid]['records']}
-            body = '\n'.join(d['body'])
+            body = '\n'.join(paragraphs)
             for t in re.findall(r'\[([0-9:]+)\]', body):
                 if ':' in t and t not in times:
                     raise ValueError(f'{want} 逐字稿不存在时间戳 [{t}]')
@@ -398,7 +417,8 @@ def collect(site_dir):
             'title': d['title'], 'tagline': d.get('tagline', ''),
             # 列表页只显示 summary（一两句），全文放在详情页
             'summary': d.get('summary', ''),
-            'body': d['body'],
+            'body': paragraphs,
+            'headings': headings,
             # 正文里出现的观众 uname，仅用于前端 .dname 轻排版；
             # scNames / dmNames 决定 SC 与弹幕发送者各自用哪套样式
             'names': d.get('names') or [],
@@ -551,6 +571,7 @@ def write_side(public_dir, q_out, diary_out):
     for d in diary_out:
         txt = _write_json(os.path.join(d_dir, d['key'] + '.json'),
                           {**({'glossary': d['glossary']} if d.get('glossary') else {}),
+                           **({'headings': d['headings']} if d['headings'] else {}),
                            'body': d['body'], 'names': d.get('names') or [],
                            'scNames': d.get('scNames') or [], 'dmNames': d.get('dmNames') or []})
         h.update(txt.encode('utf-8'))
@@ -738,7 +759,7 @@ def main():
     # data.js 里的日记只留索引（标题 / 摘要 / 动态），正文另外成文件
     diary_index = []
     for d in diary_out:
-        item = {k: v for k, v in d.items() if k not in ('body', 'names', 'glossary')}
+        item = {k: v for k, v in d.items() if k not in ('body', 'names', 'glossary', 'headings')}
         item['n'] = len(d['body'])
         item['qn'] = q_by_s.get(d['s'], 0)
         diary_index.append(item)

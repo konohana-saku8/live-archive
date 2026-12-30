@@ -110,7 +110,9 @@ function diaryEntry(d) {
 // 在纯文本上定位词条和引用锚点，再分别转义，避免观众名匹配到 HTML 属性。
 // 源文件里的 [HH:MM:SS] 只做定位：页面渲染成上标引用标记（同一时间同号），不显示时间。
 function diaryBody(d) {
-  if (d.key < '2026-12-26') return d.body.map(p => '<p>' + diaryText(p,d) + '</p>').join('');
+  const headings = d.headings || {};
+  const heading = i => headings[i] ? '<h2>' + esc(headings[i]) + '</h2>' : '';
+  if (d.key < '2026-12-26') return d.body.map((p,i) => heading(i) + '<p>' + diaryText(p,d) + '</p>').join('');
   const notes = d.glossary || [];
   const used = new Set();
   const refNo = {};
@@ -120,7 +122,7 @@ function diaryBody(d) {
       if (!refNo[m[1]]) refNo[m[1]] = ++refCount;
     }
   });
-  return d.body.map(p => {
+  return d.body.map((p, index) => {
     const parts = [];
     for (const m of p.matchAll(/\[(\d{2}:\d{2}:\d{2})\]/g)) {
       parts.push({start:m.index, end:m.index+m[0].length, time:m[1]});
@@ -148,7 +150,7 @@ function diaryBody(d) {
       }
       pos = end;
     }
-    return '<p>' + html + diaryText(p.slice(pos),d) + '</p>' + cards;
+    return heading(index) + '<p>' + html + diaryText(p.slice(pos),d) + '</p>' + cards;
   }).join('');
 }
 
