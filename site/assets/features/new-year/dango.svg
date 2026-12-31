@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 150">
+  <defs>
+    <radialGradient id="peach" cx=".44" cy=".04" r=".99">
+      <stop stop-color="#ffe0a3"/><stop offset=".65" stop-color="#ffa66e"/><stop offset="1" stop-color="#ec7054"/>
+    </radialGradient>
+    <linearGradient id="eye" x2="0" y2="1">
+      <stop stop-color="#401628"/><stop offset=".48" stop-color="#88321e"/>
+      <stop offset=".78" stop-color="#ffb719"/><stop offset="1" stop-color="#ffe670"/>
+    </linearGradient>
+    <linearGradient id="petal" x2="0" y2="1">
+      <stop stop-color="#ff673a"/><stop offset="1" stop-color="#ae0926"/>
+    </linearGradient>
+    <g id="eyespot">
+      <ellipse rx="5.8" ry="15.6" fill="url(#eye)" stroke="#692124" stroke-width="1.2"/>
+      <ellipse rx="3.9" ry="5.6" cy="-6" fill="#fff9d7"/>
+      <circle r="1.55" cx="1" cy="9" fill="#fffdd8"/>
+    </g>
+    <path id="petalshape" d="M-9 0Q-14-19 0-19T9 0Q0 11-9 0" fill="url(#petal)" stroke="#ba2930" stroke-width=".7"/>
+    <g id="bloom">
+      <use href="#petalshape"/><use href="#petalshape" transform="rotate(72)"/>
+      <use href="#petalshape" transform="rotate(144)"/><use href="#petalshape" transform="rotate(216)"/>
+      <use href="#petalshape" transform="rotate(288)"/>
+    </g>
+    <path id="star" d="M0-11Q1-1 8 0 1 1 0 11-1 1-8 0-1-1 0-11" fill="#e6a537"/>
+    <g id="firework" fill="none" stroke="#df9734" stroke-linecap="round">
+      <circle r="30" stroke-dasharray="1 6.85" stroke-width="2.5"/>
+      <circle r="19" stroke-dasharray="1 8.95" stroke-width="13"/>
+      <circle r="10" stroke-dasharray="1 4.23" stroke-width="2.5"/>
+      <circle r="4" fill="#ffe69a"/>
+    </g>
+  </defs>
+  <use href="#firework" transform="translate(310 45) scale(1.25)"/>
+  <use href="#firework" transform="translate(109 51) scale(.79)"/>
+  <use href="#star" x="61" y="74"/><use href="#star" x="157" y="22"/>
+  <use href="#star" transform="translate(282 86) scale(.65)"/>
+  <path fill="#f58768" d="M119 99q-13 0-15-11 12 2 15 11M204 11q-5 10-14 8 5-10 14-8M71 32q4-8-3-14-4 8 3 14"/>
+  <path d="M86 111h84m-47-8h35m137-10h68m-95 9h69" stroke="#efbd63" fill="none" stroke-width="6" stroke-linecap="round"/>
+  <!-- 火羽团子和山茶花 -->
+  <path fill="url(#peach)" stroke="#dc7443" stroke-width="1.8" d="M127 109C126 73 156 35 199 35S270 74 270 109Q270 144 202 144T127 109Z"/>
+  <path d="M151 61q11-14 30-18" fill="none" stroke="#fff7cf" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+  <g transform="rotate(-5 190 95)">
+    <use href="#eyespot" x="168" y="91"/><use href="#eyespot" x="202" y="91"/>
+    <g fill="#f46368" opacity=".85">
+      <ellipse cx="149" cy="103" rx="10" ry="5"/><ellipse cx="221" cy="103" rx="10" ry="5"/>
+    </g>
+  </g>
+  <g fill="none" stroke-linecap="round">
+    <path stroke="#9a1830" stroke-width="3" d="M248 55q-4 40 8 27t-8-27q21 36 22 16 0-6-22-16M248 60q-3 25-1 49m4-50q8 28 9 54"/>
+    <path stroke="#fccc48" stroke-width="2" d="M249 65l2 30m-1-30 5 26"/>
+    <path stroke="#ffd459" stroke-width="4" d="M247 100v13m13-9 1 14"/>
+  </g>
+  <g transform="translate(244 50) rotate(12)">
+    <use href="#bloom" transform="scale(1.18)"/>
+    <use href="#bloom" transform="rotate(36) scale(.8)"/>
+    <circle r="8" fill="#ff631a"/>
+    <path d="M0-3 4-1 3 3-2 4-4-1Z" fill="#ffbe28" stroke="#fff18a" stroke-width="3" stroke-dasharray="1 3.5" stroke-linecap="round"/>
+  </g>
+  <!-- 云纹和飘带 -->
+  <path fill="#ffe2a7" d="M0 150q29-27 64-17 16-27 57-11 40-15 70 13 40-16 75-10 41-14 94-38v63Z"/>
+  <path fill="#fff8df" d="M0 150q29-21 65-13 15-25 54-10 42-15 70 15 79-22 171-39v47Z"/>
+  <path fill="#bc2a37" stroke="#f7bd58" stroke-width="3" d="M83 153C137 102 253 168 369 76v80Z"/>
+  <path d="M188 151Q300 135 364 95M214 153Q316 136 366 102" stroke="#ffd795" fill="none" stroke-width="1.5"/>
+  <path d="M263 152Q330 131 365 109V153" fill="#ed6649"/>
+</svg>

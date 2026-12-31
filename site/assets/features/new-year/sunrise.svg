@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 150">
+  <defs>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#f25039"/><stop offset="1" stop-color="#ffbc41"/>
+    </linearGradient>
+    <pattern id="waves" width="32" height="16" patternUnits="userSpaceOnUse">
+      <path d="M0 16a16 16 0 0 1 32 0M4 16a12 12 0 0 1 24 0M8 16a8 8 0 0 1 16 0M12 16a4 4 0 0 1 8 0" fill="none" stroke="#ffe092" stroke-opacity=".5"/>
+    </pattern>
+    <g id="plum">
+      <path fill="currentColor" d="M-6-8a7 7 0 1 1 12 0A7 7 0 1 1 9 3a7 7 0 1 1-9 7A7 7 0 1 1-9 3 7 7 0 1 1-6-8"/>
+      <path stroke="#ffdb83" stroke-width="1.3" d="M0-8V0L8-3M-8-3 0 0-5 6M0 0 5 6"/>
+      <circle r="3.5" fill="#ffcf5c"/>
+    </g>
+    <path id="spark" d="M0-9Q1 0 7 0 1 1 0 9-1 1-7 0-1 0 0-9" fill="#e7aa38"/>
+  </defs>
+  <!-- 初日、富士与云霞 -->
+  <circle cx="170" cy="73" r="61" fill="#ffdd8e" fill-opacity=".34" stroke="#dfa544" stroke-width=".8"/>
+  <circle cx="170" cy="73" r="51" fill="url(#sun)"/>
+  <path d="M202 52h55m-59 8h27m20 0h33M81 78h53" fill="none" stroke="#fff5d2" stroke-linecap="round" stroke-width="4"/>
+  <path d="M0 99Q41 88 63 92T105 101Q193 69 230 98T321 117Q247 120 205 145H0" fill="#e6a173" opacity=".65"/>
+  <path fill="#5c7488" d="M-4 124Q62 102 107 52L130 51Q159 85 240 114L185 139H-4Z"/>
+  <path fill="#8e9eae" d="m110 58 12 4-22 26 13-6-39 30H30Q91 84 110 58"/>
+  <path fill="#42536d" d="m128 57 6 16 16 24-13-10 19 24 68 1Q159 84 128 57"/>
+  <path fill="#fffbeb" d="m107 52 9 1 6-3 8 1q12 15 33 27l-21-6 5 9-19-14-2 12-10-10-16 17 4-14-31 13q19-15 34-33"/>
+  <path fill="#ffd2a5" d="m107 52 9 1-13 15 2-6-15 11z"/>
+  <g fill="none" stroke-linecap="round">
+    <path stroke="#f6d584" stroke-width="6" d="M-3 69h54M29 76h42m96 24h92m-25 7h43"/>
+    <path stroke="#fff7d9" stroke-width="6" d="M26 101h54m-23 7h80m-19-4h47m-3 9h47"/>
+    <path stroke="#96452f" stroke-width="2" d="M240 31q6-1 11 4 3-6 10-6m1-10q4 0 7 3 4-5 9-5"/>
+  </g>
+  <!-- 朱红青海波与金边 -->
+  <path fill="#ffcf78" d="M0 90C109 165 155 84 232 119Q281 142 357 150H0"/>
+  <path fill="#b72836" d="M0 96C109 171 155 90 232 125Q281 147 350 150H0"/>
+  <path fill="url(#waves)" d="M0 96C109 171 155 90 232 125Q281 147 350 150H0"/>
+  <path fill="#e55942" d="M0 126Q41 139 91 133T200 150H0"/>
+  <path fill="#863335" d="M-3 53Q34 33 57 16L90 4 55 12Q34 24-3 40M11 43 36 46 60 38 37 43Z"/>
+  <use href="#plum" x="27" y="26" color="#be2037"/>
+  <use href="#plum" transform="translate(61 15) scale(.75)" color="#fff8dc"/>
+  <use href="#plum" transform="translate(54 40) scale(.64)" color="#ef5943"/>
+  <use href="#spark" x="93" y="29"/><use href="#spark" x="286" y="80"/>
+  <use href="#spark" transform="translate(301 67) scale(.55)"/>
+  <path fill="#ef8268" d="M78 44q10-1 13 8-10-1-13-8m188 31q-8 0-9 10 8-2 9-10"/>
+</svg>

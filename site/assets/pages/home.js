@@ -4,9 +4,25 @@ import { byDay, dayKeys, pad2 } from '../core/calendar.js';
 import { D } from '../core/data.js';
 import { app, countUp, onPageLeave, setFoot } from '../core/view.js';
 import { mountCountdown } from '../features/countdown.js';
+import '../features/new-year/banner.css';
 import { diaryHref } from '../features/diary-card.js';
 
 let counted = false;
+
+// 倒计时传入的是北京时间的日历日（以 UTC 零点表示），后台恢复时也会校准。
+function updateNewYear(today) {
+  const banner = app.querySelector('.new-year');
+  if (today < Date.UTC(2026, 11, 31) || today >= Date.UTC(2027, 0, 5)) {
+    banner?.remove();
+    return;
+  }
+  if (banner) return;
+  app.insertAdjacentHTML('afterbegin', `
+    <aside class="new-year">
+      <span>2027</span>
+      <strong>${tr('大小姐新年快乐', 'お嬢様、あけましておめでとう！', 'Happy New Year, Hinome!')}</strong>
+    </aside>`);
+}
 
 // 收录热力图：按周排列的方格，颜色深浅表示那天收录了几场。
 // 主播几乎每天开播，这张图记的是整理进度，不是开播与否。
@@ -152,7 +168,7 @@ function renderHome() {
     </section>
     <div class="home-recent">${latestSession()}${heatmapHTML()}</div>`;
 
-  onPageLeave(mountCountdown(app.querySelector('.milestones')));
+  onPageLeave(mountCountdown(app.querySelector('.milestones'), updateNewYear));
   if (!counted) { countUp(); counted = true; }
   setFoot();
 }

@@ -66,7 +66,7 @@ function renderDay(section, today) {
   }).filter(Boolean);
 }
 
-export function mountCountdown(section) {
+export function mountCountdown(section, onDayChange) {
   let currentDay, updates, timeout;
   function tick() {
     clearTimeout(timeout);
@@ -76,6 +76,7 @@ export function mountCountdown(section) {
     if (currentDay !== today) {
       updates = renderDay(section, today);
       currentDay = today;
+      onDayChange?.(today);
     }
     for (const update of updates) update(now);
     timeout = setTimeout(tick, 1000 - Date.now() % 1000);
