@@ -3722,7 +3722,7 @@ html[data-theme] .top .nav .stream-links a.on:after{content:"✓";margin-left:au
   html[data-theme] .top .nav>a{padding:11px 16px}
 }
 
-.dfull + .diary-x.dyn-inline{margin-top:14px}
+html[data-theme] .dfull + .dyn-inline{margin-top:14px}
 .diary-x .di-head{flex-wrap:wrap}
 .diary-x .dyn-src{margin-inline-start:auto}
 .diary-x .dyn-body{padding-bottom:12px;overflow-wrap:anywhere}

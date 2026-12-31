@@ -108,11 +108,11 @@ function diaryEntry(d) {
 }
 
 // 在纯文本上定位词条和引用锚点，再分别转义，避免观众名匹配到 HTML 属性。
-// 源文件里的 [HH:MM:SS] 只做定位：页面渲染成上标引用标记（同一时间同号），不显示时间。
+// [HH:MM:SS] 在直播日记指向逐字稿，在纯动态日记指向原帖。同一时间同号。
 function diaryBody(d) {
   const headings = d.headings || {};
   const heading = i => headings[i] ? '<h2>' + esc(headings[i]) + '</h2>' : '';
-  if (d.key < '2026-12-26') return d.body.map((p,i) => heading(i) + '<p>' + diaryText(p,d) + '</p>').join('');
+  if (d.s != null && d.key < '2026-12-26') return d.body.map((p,i) => heading(i) + '<p>' + diaryText(p,d) + '</p>').join('');
   const notes = d.glossary || [];
   const used = new Set();
   const refNo = {};
@@ -137,7 +137,11 @@ function diaryBody(d) {
     for (const {start,end,time,i} of parts) {
       if (start < pos) continue;
       html += diaryText(p.slice(pos,start),d);
-      if (time) {
+      if (time && d.s == null) {
+        const post = d.dyn.find(x => x.refTime === time);
+        const label = ui('查看原帖 ↗') + ' ' + time;
+        html += `<a class="diary-ref" title="${label}" aria-label="${label}" href="${esc(post.url)}" target="_blank" rel="noopener noreferrer">${refNo[time]}</a>`;
+      } else if (time) {
         const label = tr('查看逐字稿','文字起こしを見る','Open transcript');
         html += `<a class="diary-ref" title="${label} ${time}" aria-label="${label} ${time}" href="#/archive/${d.s}?t=${encodeURIComponent(time)}">${refNo[time]}</a>`;
       } else {
@@ -179,13 +183,13 @@ function renderDiaryPage(d) {
   const replay = youtube
     ? ` · <a href="https://www.youtube.com/watch?v=${esc(youtube.videoId)}" target="_blank" rel="noopener noreferrer">${tr('YouTube 回放','YouTube アーカイブ','YouTube replay')} ↗</a>`
     : '';
-  // 开播前后在 B 站发的动态：日记正文常直接引用它，所以放在正文前面当背景资料。
-  // 没有动态的那几篇（10 月）就不出这一栏
+  // 直播预告在正文前。纯动态日记先读正文，再看逐条原帖。
+  const postsOnly = d.s == null;
   var dyns = d.dyn || [];
+  const dynCaption = postsOnly ? 'Bilibili' : dyns.length + ' ' + ui('条 · 开播前后在 B 站发的');
   var dynBlock = dyns.length
     ? '<section class="dyn-inline">' +
-        `<div class="di-head"><b>${ui('动态')}</b><span>` + dyns.length +
-          ` ${ui('条 · 开播前后在 B 站发的')}</span></div>` +
+        `<div class="di-head"><b>${ui('动态')}</b><span>${dynCaption}</span></div>` +
         dyns.map(function (x) {
           return '<article class="dyn-card">' +
             '<div class="dyn-side"><b>' + esc(x.time || '') + '</b><span>B 站</span></div>' +
@@ -220,21 +224,22 @@ function renderDiaryPage(d) {
     '<section class="hero hero-sm">' +
       '<div class="hero-copy dwrap">' +
         `<a class="back" href="#/diary">${ui('← 全部日记')}</a>` +
-        '<div class="kicker">STREAM DIARY</div>' +
+        (postsOnly ? '<div class="kicker">DIARY</div>' : '<div class="kicker">STREAM DIARY</div>') +
         '<h1 class="dtitle-lg">' + esc(d.title) + '</h1>' +
         (d.tagline ? '<p class="lead">' + esc(d.tagline) + '</p>' : '') +
         '<div class="dinfo dmeta-row"><span class="diary-stamp">' + esc(d.dateLong) + ' <em>' + esc(weekday(d.week)) + '</em></span> · ' + diaryInfo(d) + replay + '</div>' +
       '</div>' +
     '</section>' +
-    dynBlock +
+    (postsOnly ? '' : dynBlock) +
     xPost(youtube?.before, tr('开播前','配信前','Before the stream')) +
     '<article class="dfull">' +
       '<div class="dbody">' + body + '</div>' +
       '<div class="dlinks">' +
-        '<a href="#/archive/' + d.s + `">${ui('这一场的逐字稿 →')}</a>` +
+        (postsOnly ? '' : `<a href="#/archive/${d.s}">${ui('这一场的逐字稿 →')}</a>`) +
         `<a href="#/diary">${ui('全部日记')}</a>` +
       '</div>' +
     '</article>' +
+    (postsOnly ? dynBlock : '') +
     xPost(youtube?.after, tr('下播后','配信後','After the stream')) +
     nav;
 

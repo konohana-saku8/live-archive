@@ -296,6 +296,33 @@ def youtube_diary(source, key):
     return result
 
 
+def posts_diary(entry, dynamics):
+    """未开播时，正文锚点指向当天发布的 B 站动态，日记以完整日期为键。"""
+    day = datetime.strptime(entry['date'], '%Y-%m-%d')
+    key = day.date().isoformat()
+    if entry.get('session') or 'youtube' in entry:
+        raise ValueError(f'{key} 纯动态日记不能绑定直播场次')
+    paragraphs, headings = split_diary_body(entry['body'], key)
+    refs = set(re.findall(r'\[(\d{2}:\d{2}:\d{2})\]', '\n'.join(paragraphs)))
+    posts = []
+    for post in dynamics:
+        if post['date'] != key:
+            continue
+        time = datetime.fromtimestamp(post['ts'], BUILD_TZ).strftime('%H:%M:%S')
+        if time in refs:
+            if not post.get('url', '').startswith('https://'):
+                raise ValueError(f'{key} {time} 缺少动态原帖链接')
+            posts.append({**post, 'refTime': time})
+    if not refs or len(posts) != len(refs) or {p['refTime'] for p in posts} != refs:
+        raise ValueError(f'{key} 请核对日记引用，每个时间须对应一条当日动态')
+    return {
+        's': None, 'key': key, 'date': key[5:], 'dateLong': key.replace('-', '.'),
+        'week': common.WEEK[day.weekday()], 'dyn': posts,
+        'title': entry['title'], 'tagline': entry.get('tagline', ''),
+        'summary': entry.get('summary', ''), 'body': paragraphs, 'headings': headings,
+    }
+
+
 def collect(site_dir):
     """site/data/ 下的场次、摘录、日记、动态合成页面用的数据结构。"""
     with open(os.path.join(site_dir, 'data', 'profile.json'), encoding='utf-8') as f:
@@ -406,7 +433,15 @@ def collect(site_dir):
     # 所以日记里可以写 "session": "2026-11-11_0904" 显式指定场次文件。
     by_file = {s['_file']: i for i, s in enumerate(sessions)}
     skipped_diary, diary_out = [], []
+    reserved_posts = set()
     for d in diary_raw:
+        if d.get('postsOnly'):
+            daily = posts_diary(d, dynamics_out)
+            if any(other['key'] == daily['key'] for other in diary_out):
+                raise ValueError(f"{daily['key']} 纯动态日记重复")
+            reserved_posts.update(post['id'] for post in daily['dyn'])
+            diary_out.append(daily)
+            continue
         want = (d.get('session') or '').strip()
         wid = by_file.get(want + '.json') if want else None
         if 'youtube' in d and wid is None:
@@ -464,12 +499,14 @@ def collect(site_dir):
 
     by_date = {}
     for d in diary_out:
-        if not d['youtube']:
-            by_date.setdefault(d['date'], []).append(d)
+        if d['s'] is not None and not d['youtube']:
+            by_date.setdefault(d['key'][:10], []).append(d)
     for group in by_date.values():
         group.sort(key=lambda x: _mins(x['start']))
     for dyn in dynamics_out:
-        cands = by_date.get(str(dyn.get('date', ''))[5:])   # 2026-11-22 -> 11-22
+        if dyn['id'] in reserved_posts:
+            continue
+        cands = by_date.get(dyn.get('date'))
         if not cands:
             continue
         target = cands[0] if len(cands) == 1 else min(
