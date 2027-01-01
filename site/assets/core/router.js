@@ -9,7 +9,7 @@ import { app, beginPage, quiet } from './view.js';
 import { renderQuotes } from '../pages/quotes.js';
 import { renderArchivePage } from '../pages/archive.js';
 import { renderDiary } from '../pages/diary.js';
-import { renderAbout } from '../pages/about.js';
+import { renderAbout, openBook } from '../pages/about.js';
 import { renderHome } from '../pages/home.js';
 
 /* ---------- router ---------- */
@@ -87,7 +87,11 @@ function route() {
   else if (r.view === 'dynamics' || r.view === 'timeline') { location.replace('#/diary'); return; }
   else if (r.view === 'qa') { location.replace('#/quotes'); return; }
   else if (r.view === 'topics' || r.view === 'annual') { location.replace('#/'); return; }
-  else if (r.view === 'about') { setNav('about'); renderAbout(); }
+  else if (r.view === 'about') {
+    setNav('about');
+    if (r.seg1 === 'book') openBook(r.q);
+    else renderAbout();
+  }
   else { setNav('home'); renderHome(); }
   window.scrollTo(0, 0);
   playPageIn();

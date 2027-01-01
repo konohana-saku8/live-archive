@@ -674,7 +674,8 @@ def content_version(data, site_dir):
             if name.endswith(('.js', '.mjs', '.css', '.html', '.json')):
                 rel = os.path.relpath(os.path.join(directory, name), site_dir)
                 sources.append(rel.replace(os.sep, '/'))
-    for rel in [*sorted(sources), 'sw.js', '../package-lock.json']:
+    # 设定集作为独立页面的 JSON 模块按需加载，不在 data.js 中。
+    for rel in [*sorted(sources), 'data/hinome-book.json', 'sw.js', '../package-lock.json']:
         h.update(rel.encode('utf-8') + b'\0')
         # 按 LF 归一化后再算：工作区若是 CRLF，本地与 CI 算出的版本号会不一致
         with open(os.path.join(site_dir, rel), encoding='utf-8') as f:

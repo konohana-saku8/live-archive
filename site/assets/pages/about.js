@@ -1,7 +1,8 @@
-import { ui, tr } from '../core/i18n.js';
+import { ui, tr, siteTitle } from '../core/i18n.js';
 import { D } from '../core/data.js';
-import { app, setFoot } from '../core/view.js';
+import { app, setFoot, pageTok, loadingPage, failPage } from '../core/view.js';
 import { esc, num } from '../core/format.js';
+import './hinome-book.css';
 
 /* ---------- about ---------- */
 function renderAbout() {
@@ -16,8 +17,11 @@ function renderAbout() {
           <dl>
             <dt>${ui('日语名')}</dt><dd lang="ja">火羽ひのめ</dd>
             <dt>${ui('中文名')}</dt><dd>待定（出道时）</dd>
+            <dt>${ui('生日')}</dt><dd><a href="#/about/book?p=3">${tr('10 月 12 日','10 月 12 日','October 12')}</a></dd>
+            <dt>${ui('身高')}</dt><dd><a href="#/about/book?p=4">163 cm</a></dd>
             <dt>${ui('首次试播')}</dt><dd>2021 年 1 月 26 日</dd>
           </dl>
+          <a class="hinome-book-link" href="#/about/book">${ui('大小姐的设定集')} <span aria-hidden="true">→</span></a>
         </div>
         <figure class="hinome-debut">
           <a href="brand/hinome-debut.png" target="_blank" rel="noopener" aria-label="${ui('查看火羽初代立绘原图')}">
@@ -73,4 +77,18 @@ function renderAbout() {
   setFoot();
 }
 
-export { renderAbout };
+async function openBook(query) {
+  const tok = pageTok;
+  const title = ui('大小姐的设定集');
+  document.title = title + ' · ' + siteTitle(D.meta.title);
+  loadingPage('火羽ひのめ', title);
+  try {
+    const { renderBook } = await import('./hinome-book.js');
+    if (tok === pageTok) renderBook(query);
+  } catch (error) {
+    console.error(error);
+    if (tok === pageTok) failPage(tr('设定集没能加载，请刷新重试。','読み込めませんでした。再読み込みしてください。','Could not load the book. Please refresh.'));
+  }
+}
+
+export { renderAbout, openBook };

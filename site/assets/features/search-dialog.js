@@ -14,7 +14,8 @@ function initSearch() {
   var scope = document.getElementById('searchScope');
   if (!D || !openBtn || !dlg || !mask || !input || !box) return;
 
-  var LIMIT = { rec: 8, quote: 6, diary: 5, session: 4 };
+  var LIMIT = { rec: 8, quote: 6, diary: 5, session: 4, book: 5 };
+  let searchBook, bookRequest;
   var items = [], sel = -1, timer = 0;
 
   function markEsc(s, q) {
@@ -127,6 +128,29 @@ function initSearch() {
     });
     if (qTotal) groups.push({ name: ui('摘录'), total: qTotal, rows: qRows });
 
+    let bookPending = false;
+    if (!quoteOnly) {
+      if (!bookRequest) {
+        bookRequest = import('../pages/hinome-book.js').then(module => {
+          searchBook = module.searchBook;
+        }).catch(() => { searchBook = null; });
+      }
+      if (searchBook === undefined) bookPending = bookRequest;
+      else if (searchBook) {
+        const hits = searchBook(term, F);
+        const name = ui('大小姐的设定集');
+        if (!F.date && !F.jp && !F.zh && (ql === '设定集' || ql === '大小姐的设定集' || ql === name.toLowerCase())) {
+          groups.push({ name, total: 1, rows: [{ label:'火羽ひのめ', meta:'', text:name, href:'#/about/book' }] });
+        } else if (hits.length) {
+          const rows = hits.slice(0, LIMIT.book).map(hit => ({
+            label: hit.chapter, meta: hit.entry.date, href: hit.href,
+            text: hit.entry.title, sub: snip(hit.snippet, term || F.jp || F.zh, 68)
+          }));
+          groups.push({ name, total:hits.length, rows });
+        }
+      }
+    }
+
     var diaryPending = false;
     if (!quoteOnly && !F.jp && !F.zh) {
       // 正文在 diary/<key>.json：还没拉齐时先按标题 / 摘要出结果，正文到了再补
@@ -161,7 +185,7 @@ function initSearch() {
     }
 
     return {
-      groups: groups, recTotal: recTotal, term: term,
+      groups: groups, recTotal: recTotal, term: term, bookPending,
       incomplete: lookup && lookup.incomplete, recPending: recPending, quotePending: quotePending, diaryPending: diaryPending
     };
   }
@@ -169,7 +193,7 @@ function initSearch() {
   function render(q) {
     items = []; sel = -1;
     if (!q) {
-      box.innerHTML = `<div class="sd-empty">${ui('输入关键词，检索逐字稿、摘录、日记与场次。')}</div>`;
+      box.innerHTML = `<div class="sd-empty">${ui('输入关键词，检索逐字稿、摘录、设定集、日记与场次。')}</div>`;
       if (cnt) cnt.textContent = ui('输入关键词开始检索');
       return;
     }
@@ -196,6 +220,7 @@ function initSearch() {
     }
     var pending = [];
     if (res.quotePending) pending.push(ui('摘录'));
+    if (res.bookPending) pending.push(ui('大小姐的设定集'));
     if (res.diaryPending) pending.push(ui('日记正文'));
     if (res.recPending) pending.push(ui('逐字稿'));
     var hasPending = pending.length > 0;
@@ -216,6 +241,7 @@ function initSearch() {
 
       var jobs = [];
       if (res.quotePending) jobs.push(loadQuotes());
+      if (res.bookPending) jobs.push(res.bookPending);
       if (res.diaryPending) jobs.push(loadAllDiary());
       if (res.recPending) jobs.push(res.recPending);
       // 单项失败不重试，避免反复渲染；成功的部分下一次渲染就会补进结果

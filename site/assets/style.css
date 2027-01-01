@@ -3567,6 +3567,14 @@ html[data-theme] .xmas-bgm input[type=range]{background:linear-gradient(90deg,#a
 .hinome-profile dl{display:grid;grid-template-columns:max-content 1fr;gap:8px 24px;font-size:14px;margin:0}
 .hinome-profile dt{color:var(--dim)}
 .hinome-profile dd{margin:0}
+.hinome-profile dd a{text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:4px}
+.hinome-profile dd a:hover{color:var(--fire)}
+html[data-theme] .hinome-book-link{
+  display:inline-flex;align-items:center;gap:12px;padding:8px 15px;margin-top:20px;
+  border:1px solid var(--line-strong);background:var(--panel);border-radius:8px;
+  color:var(--fire-soft);font:600 15px/1.6 var(--jp)
+}
+.hinome-book-link:hover{border-color:var(--fire)}
 .hinome-origin{padding:26px 0 18px}
 .hinome-origin h3{margin:0 0 14px;font:500 23px/1.5 var(--jp)}
 .hinome-origin a{color:var(--fire);text-decoration:underline;text-underline-offset:3px}
@@ -3583,6 +3591,7 @@ html[data-theme] .hinome-origin blockquote p+p{margin-top:8px}
   .hinome-profile h1{font-size:clamp(24px,7vw,34px)}
   html[data-theme] .hinome-profile .about-lead{font-size:14px!important;line-height:1.6}
   .hinome-profile dl{gap:7px 6px;font-size:12px}
+  html[data-theme] .hinome-book-link{font-size:14px;gap:5px;padding:7px 10px;margin-top:14px}
   .hinome-debut{padding:4px}
   .hinome-debut figcaption{font-size:13px}
   .hinome-debut small{font-size:10px}
